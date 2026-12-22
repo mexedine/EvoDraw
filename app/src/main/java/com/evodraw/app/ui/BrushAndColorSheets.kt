@@ -1,0 +1,543 @@
+package com.evodraw.app.ui
+
+import android.graphics.Color as AndroidColor
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ShowChart
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AutoFixOff
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Circle
+import androidx.compose.material.icons.rounded.Create
+import androidx.compose.material.icons.rounded.CropSquare
+import androidx.compose.material.icons.rounded.Gesture
+import androidx.compose.material.icons.rounded.HorizontalRule
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import com.evodraw.app.model.BrushType
+import com.evodraw.app.model.CanvasPattern
+import com.evodraw.app.model.DrawStroke
+import com.evodraw.app.model.ShapeTool
+import com.evodraw.app.model.StrokePoint
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun BrushStudioSheet(
+    selectedBrush: BrushType,
+    selectedShapeTool: ShapeTool,
+    brushSize: Float,
+    brushAlpha: Float,
+    selectedColorArgb: Long,
+    canvasBgColor: Color,
+    canvasPattern: CanvasPattern,
+    onSelectBrush: (BrushType) -> Unit,
+    onSelectShape: (ShapeTool) -> Unit,
+    onSizeChange: (Float) -> Unit,
+    onAlphaChange: (Float) -> Unit,
+    onDismiss: () -> Unit,
+    onHapticTap: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text("Brush & Tool Studio", style = MaterialTheme.typography.titleLarge)
+
+            // Live Stroke Preview
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                tonalElevation = 2.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(92.dp)
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawCanvasPattern(canvasBgColor, canvasPattern, size.width, size.height)
+                    }
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                    ) {
+                        val samplePoints = listOf(
+                            StrokePoint(size.width * 0.12f, size.height * 0.65f),
+                            StrokePoint(size.width * 0.34f, size.height * 0.25f),
+                            StrokePoint(size.width * 0.62f, size.height * 0.72f),
+                            StrokePoint(size.width * 0.88f, size.height * 0.35f)
+                        )
+                        drawEvoStroke(
+                            DrawStroke(
+                                id = 0L,
+                                points = samplePoints,
+                                colorArgb = selectedColorArgb,
+                                strokeWidth = brushSize,
+                                alpha = brushAlpha,
+                                brushType = selectedBrush,
+                                shapeTool = selectedShapeTool,
+                                spraySeed = 12345
+                            )
+                        )
+                    }
+                }
+            }
+
+            Text("Brush Style", style = MaterialTheme.typography.titleSmall)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                BrushType.entries.forEach { brush ->
+                    FilterChip(
+                        selected = selectedBrush == brush,
+                        onClick = {
+                            onHapticTap()
+                            onSelectBrush(brush)
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = brushIcon(brush),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        label = { Text(brush.label) }
+                    )
+                }
+            }
+
+            Text("Shape Mode", style = MaterialTheme.typography.titleSmall)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ShapeTool.entries.forEach { shape ->
+                    FilterChip(
+                        selected = selectedShapeTool == shape,
+                        onClick = {
+                            onHapticTap()
+                            onSelectShape(shape)
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = shapeIcon(shape),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        label = { Text(shape.label) }
+                    )
+                }
+            }
+
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Brush Size", style = MaterialTheme.typography.titleSmall)
+                    Text("${brushSize.roundToInt()} px", style = MaterialTheme.typography.bodyMedium)
+                }
+                Slider(
+                    value = brushSize,
+                    onValueChange = onSizeChange,
+                    valueRange = 2f..96f
+                )
+            }
+
+            Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Opacity", style = MaterialTheme.typography.titleSmall)
+                    Text("${(brushAlpha * 100).roundToInt()}%", style = MaterialTheme.typography.bodyMedium)
+                }
+                Slider(
+                    value = brushAlpha,
+                    onValueChange = onAlphaChange,
+                    valueRange = 0.05f..1f
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun ColorStudioSheet(
+    selectedBrushColorArgb: Long,
+    recentColors: List<Long>,
+    canvasBackgroundArgb: Long,
+    uiAccentArgb: Long,
+    onSelectBrushColor: (Long) -> Unit,
+    onSelectCanvasColor: (Long) -> Unit,
+    onSelectAccentColor: (Long) -> Unit,
+    onDismiss: () -> Unit,
+    onHapticTap: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var targetTab by remember { mutableIntStateOf(0) }
+
+    val activeColorArgb = when (targetTab) {
+        0 -> selectedBrushColorArgb
+        1 -> canvasBackgroundArgb
+        else -> uiAccentArgb
+    }
+
+    val initialHsv = remember(targetTab, activeColorArgb) {
+        val hsv = FloatArray(3)
+        AndroidColor.colorToHSV(activeColorArgb.toInt(), hsv)
+        hsv
+    }
+
+    var hue by remember(targetTab) { mutableFloatStateOf(initialHsv[0]) }
+    var sat by remember(targetTab) { mutableFloatStateOf(initialHsv[1]) }
+    var value by remember(targetTab) { mutableFloatStateOf(initialHsv[2]) }
+    var hexText by remember(targetTab, activeColorArgb) {
+        mutableStateOf(String.format("#%06X", activeColorArgb.toInt() and 0xFFFFFF))
+    }
+
+    fun applyColor(argb: Long) {
+        when (targetTab) {
+            0 -> onSelectBrushColor(argb)
+            1 -> onSelectCanvasColor(argb)
+            else -> onSelectAccentColor(argb)
+        }
+    }
+
+    fun applyHsv(h: Float, s: Float, v: Float) {
+        val intColor = AndroidColor.HSVToColor(floatArrayOf(h, s, v))
+        val argb = (intColor.toLong() and 0xFFFFFFFFL) or 0xFF000000L
+        hexText = String.format("#%06X", argb.toInt() and 0xFFFFFF)
+        applyColor(argb)
+    }
+
+    val curatedColors = remember {
+        listOf(
+            0xFF111827L, 0xFF4B5563L, 0xFF9CA3AFL, 0xFFFFFFFFL,
+            0xFFEF4444L, 0xFFF97316L, 0xFFF59E0BL, 0xFFEAB308L,
+            0xFF22C55EL, 0xFF10B981L, 0xFF06B6D4L, 0xFF3B82F6L,
+            0xFF6366F1L, 0xFF8B5CF6L, 0xFFEC4899L, 0xFFF43F5EL,
+            0xFFFDF6E3L, 0xFFFEF3C7L, 0xFFDBEAFEL, 0xFF0F172AL
+        )
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text("Color Studio", style = MaterialTheme.typography.titleLarge)
+
+            TabRow(selectedTabIndex = targetTab) {
+                listOf("Brush Ink", "Canvas Paper", "UI Accent").forEachIndexed { idx, label ->
+                    Tab(
+                        selected = targetTab == idx,
+                        onClick = {
+                            onHapticTap()
+                            targetTab = idx
+                        },
+                        text = { Text(label, maxLines = 1) }
+                    )
+                }
+            }
+
+            if (targetTab == 0 && recentColors.isNotEmpty()) {
+                Text("Recent Ink Colors", style = MaterialTheme.typography.titleSmall)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
+                    recentColors.forEach { c ->
+                        ColorSwatchCircle(
+                            color = Color(c.toInt()),
+                            selected = c == selectedBrushColorArgb,
+                            onClick = {
+                                onHapticTap()
+                                val hsv = FloatArray(3)
+                                AndroidColor.colorToHSV(c.toInt(), hsv)
+                                hue = hsv[0]
+                                sat = hsv[1]
+                                value = hsv[2]
+                                applyColor(c)
+                            }
+                        )
+                    }
+                }
+            }
+
+            Text("Studio Palette", style = MaterialTheme.typography.titleSmall)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                curatedColors.forEach { c ->
+                    ColorSwatchCircle(
+                        color = Color(c.toInt()),
+                        selected = c == activeColorArgb,
+                        onClick = {
+                            onHapticTap()
+                            val hsv = FloatArray(3)
+                            AndroidColor.colorToHSV(c.toInt(), hsv)
+                            hue = hsv[0]
+                            sat = hsv[1]
+                            value = hsv[2]
+                            applyColor(c)
+                        }
+                    )
+                }
+            }
+
+            Text("Custom Color Mixer", style = MaterialTheme.typography.titleSmall)
+
+            // 2D Saturation / Value Picker Pad
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(140.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+                    .pointerInput(hue) {
+                        detectTapGestures { offset ->
+                            val newSat = (offset.x / size.width).coerceIn(0f, 1f)
+                            val newVal = 1f - (offset.y / size.height).coerceIn(0f, 1f)
+                            sat = newSat
+                            value = newVal
+                            applyHsv(hue, newSat, newVal)
+                        }
+                    }
+                    .pointerInput(hue) {
+                        detectDragGestures { change, _ ->
+                            change.consume()
+                            val newSat = (change.position.x / size.width).coerceIn(0f, 1f)
+                            val newVal = 1f - (change.position.y / size.height).coerceIn(0f, 1f)
+                            sat = newSat
+                            value = newVal
+                            applyHsv(hue, newSat, newVal)
+                        }
+                    }
+            ) {
+                val hueColor = Color(AndroidColor.HSVToColor(floatArrayOf(hue, 1f, 1f)))
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawRect(
+                        brush = Brush.horizontalGradient(listOf(Color.White, hueColor))
+                    )
+                    drawRect(
+                        brush = Brush.verticalGradient(listOf(Color.Transparent, Color.Black))
+                    )
+                    val cx = sat * size.width
+                    val cy = (1f - value) * size.height
+                    drawCircle(
+                        color = Color.White,
+                        radius = 12f,
+                        center = Offset(cx, cy),
+                        style = Stroke(width = 3.5f)
+                    )
+                    drawCircle(
+                        color = Color.Black,
+                        radius = 14f,
+                        center = Offset(cx, cy),
+                        style = Stroke(width = 1.5f)
+                    )
+                }
+            }
+
+            // Hue rainbow bar
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+                    .pointerInput(sat, value) {
+                        detectTapGestures { offset ->
+                            val newHue = ((offset.x / size.width).coerceIn(0f, 1f)) * 360f
+                            hue = newHue
+                            applyHsv(newHue, sat, value)
+                        }
+                    }
+                    .pointerInput(sat, value) {
+                        detectDragGestures { change, _ ->
+                            change.consume()
+                            val newHue = ((change.position.x / size.width).coerceIn(0f, 1f)) * 360f
+                            hue = newHue
+                            applyHsv(newHue, sat, value)
+                        }
+                    }
+            ) {
+                val rainbow = remember {
+                    listOf(
+                        Color.Red, Color.Yellow, Color.Green,
+                        Color.Cyan, Color.Blue, Color.Magenta, Color.Red
+                    )
+                }
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawRect(brush = Brush.horizontalGradient(rainbow))
+                    val x = (hue / 360f) * size.width
+                    drawCircle(
+                        color = Color.White,
+                        radius = 11f,
+                        center = Offset(x, size.height / 2f),
+                        style = Stroke(width = 3.5f)
+                    )
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(activeColorArgb.toInt()))
+                        .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
+                )
+                OutlinedTextField(
+                    value = hexText,
+                    onValueChange = { input ->
+                        hexText = input.uppercase().take(7)
+                        val clean = hexText.removePrefix("#")
+                        if (clean.length == 6) {
+                            clean.toLongOrNull(16)?.let { rgb ->
+                                val argb = 0xFF000000L or rgb
+                                val hsv = FloatArray(3)
+                                AndroidColor.colorToHSV(argb.toInt(), hsv)
+                                hue = hsv[0]
+                                sat = hsv[1]
+                                value = hsv[2]
+                                applyColor(argb)
+                            }
+                        }
+                    },
+                    label = { Text("Hex Color") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ColorSwatchCircle(
+    color: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val borderColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .background(color)
+            .border(if (selected) 3.dp else 1.dp, borderColor, CircleShape)
+            .clickable(onClick = onClick)
+    ) {
+        if (selected) {
+            val lum = 0.299f * color.red + 0.587f * color.green + 0.114f * color.blue
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = "Selected",
+                tint = if (lum > 0.6f) Color.Black else Color.White,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+fun brushIcon(brush: BrushType): ImageVector = when (brush) {
+    BrushType.PEN -> Icons.Rounded.Create
+    BrushType.MARKER -> Icons.Rounded.Brush
+    BrushType.CALLIGRAPHY -> Icons.Rounded.Gesture
+    BrushType.SPRAY -> Icons.Rounded.BlurOn
+    BrushType.DASHED -> Icons.Rounded.MoreHoriz
+    BrushType.GLOW -> Icons.Rounded.AutoAwesome
+    BrushType.ERASER -> Icons.Rounded.AutoFixOff
+}
+
+fun shapeIcon(shape: ShapeTool): ImageVector = when (shape) {
+    ShapeTool.FREEHAND -> Icons.AutoMirrored.Rounded.ShowChart
+    ShapeTool.LINE -> Icons.Rounded.HorizontalRule
+    ShapeTool.RECTANGLE -> Icons.Rounded.CropSquare
+    ShapeTool.CIRCLE -> Icons.Rounded.Circle
+}

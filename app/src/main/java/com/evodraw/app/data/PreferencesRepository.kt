@@ -1,0 +1,109 @@
+package com.evodraw.app.data
+
+import android.content.Context
+import com.evodraw.app.model.CanvasPattern
+import com.evodraw.app.model.EvoFontOption
+import com.evodraw.app.model.EvoThemePreset
+import com.evodraw.app.model.SoundAndTouchSettings
+import com.evodraw.app.model.UiCustomization
+
+class PreferencesRepository(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun loadUiCustomization(): UiCustomization {
+        val presetName = prefs.getString(KEY_THEME_PRESET, EvoThemePreset.STUDIO_LIGHT.name)
+        val fontName = prefs.getString(KEY_FONT_OPTION, EvoFontOption.SANS.name)
+        val patternName = prefs.getString(KEY_CANVAS_PATTERN, CanvasPattern.SOLID.name)
+
+        return UiCustomization(
+            themePreset = enumValueOrDefault(presetName, EvoThemePreset.STUDIO_LIGHT),
+            fontOption = enumValueOrDefault(fontName, EvoFontOption.SANS),
+            useCustomAccent = prefs.getBoolean(KEY_USE_CUSTOM_ACCENT, false),
+            customAccentArgb = prefs.getLong(KEY_CUSTOM_ACCENT, 0xFF5B5CE2L),
+            canvasBackgroundArgb = prefs.getLong(KEY_CANVAS_BG, 0xFFFFFFFFL),
+            canvasPattern = enumValueOrDefault(patternName, CanvasPattern.SOLID),
+            compactFloatingBars = prefs.getBoolean(KEY_COMPACT_BARS, false)
+        )
+    }
+
+    fun saveUiCustomization(ui: UiCustomization) {
+        prefs.edit()
+            .putString(KEY_THEME_PRESET, ui.themePreset.name)
+            .putString(KEY_FONT_OPTION, ui.fontOption.name)
+            .putBoolean(KEY_USE_CUSTOM_ACCENT, ui.useCustomAccent)
+            .putLong(KEY_CUSTOM_ACCENT, ui.customAccentArgb)
+            .putLong(KEY_CANVAS_BG, ui.canvasBackgroundArgb)
+            .putString(KEY_CANVAS_PATTERN, ui.canvasPattern.name)
+            .putBoolean(KEY_COMPACT_BARS, ui.compactFloatingBars)
+            .apply()
+    }
+
+    fun loadSoundAndTouchSettings(): SoundAndTouchSettings {
+        return SoundAndTouchSettings(
+            drawingSoundsEnabled = prefs.getBoolean(KEY_DRAW_SOUNDS, true),
+            touchSoundsEnabled = prefs.getBoolean(KEY_TOUCH_SOUNDS, true),
+            hapticsEnabled = prefs.getBoolean(KEY_HAPTICS, true),
+            touchRippleEnabled = prefs.getBoolean(KEY_RIPPLE, true),
+            soundVolume = prefs.getFloat(KEY_VOLUME, 0.75f).coerceIn(0f, 1f)
+        )
+    }
+
+    fun saveSoundAndTouchSettings(settings: SoundAndTouchSettings) {
+        prefs.edit()
+            .putBoolean(KEY_DRAW_SOUNDS, settings.drawingSoundsEnabled)
+            .putBoolean(KEY_TOUCH_SOUNDS, settings.touchSoundsEnabled)
+            .putBoolean(KEY_HAPTICS, settings.hapticsEnabled)
+            .putBoolean(KEY_RIPPLE, settings.touchRippleEnabled)
+            .putFloat(KEY_VOLUME, settings.soundVolume)
+            .apply()
+    }
+
+    fun loadRecentColors(): List<Long> {
+        val raw = prefs.getString(KEY_RECENT_COLORS, null) ?: return DEFAULT_SWATCHES
+        val parsed = raw.split(",").mapNotNull { it.trim().toLongOrNull() }
+        return if (parsed.isEmpty()) DEFAULT_SWATCHES else parsed
+    }
+
+    fun saveRecentColors(colors: List<Long>) {
+        prefs.edit()
+            .putString(KEY_RECENT_COLORS, colors.take(8).joinToString(","))
+            .apply()
+    }
+
+    private inline fun <reified T : Enum<T>> enumValueOrDefault(name: String?, default: T): T {
+        if (name == null) return default
+        return try {
+            enumValueOf<T>(name)
+        } catch (_: IllegalArgumentException) {
+            default
+        }
+    }
+
+    companion object {
+        private const val PREFS_NAME = "evodraw_prefs"
+        private const val KEY_THEME_PRESET = "theme_preset"
+        private const val KEY_FONT_OPTION = "font_option"
+        private const val KEY_USE_CUSTOM_ACCENT = "use_custom_accent"
+        private const val KEY_CUSTOM_ACCENT = "custom_accent"
+        private const val KEY_CANVAS_BG = "canvas_bg"
+        private const val KEY_CANVAS_PATTERN = "canvas_pattern"
+        private const val KEY_COMPACT_BARS = "compact_bars"
+        private const val KEY_DRAW_SOUNDS = "draw_sounds"
+        private const val KEY_TOUCH_SOUNDS = "touch_sounds"
+        private const val KEY_HAPTICS = "haptics"
+        private const val KEY_RIPPLE = "touch_ripple"
+        private const val KEY_VOLUME = "sound_volume"
+        private const val KEY_RECENT_COLORS = "recent_colors"
+
+        val DEFAULT_SWATCHES = listOf(
+            0xFF111827L,
+            0xFFEF4444L,
+            0xFFF59E0BL,
+            0xFF10B981L,
+            0xFF3B82F6L,
+            0xFF8B5CF6L,
+            0xFFEC4899L,
+            0xFFFFFFFFL
+        )
+    }
+}
