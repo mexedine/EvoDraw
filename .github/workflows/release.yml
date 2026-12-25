@@ -5,9 +5,17 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout code
@@ -22,29 +30,34 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug --no-daemon
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest
 
-      - name: Create GitHub Release
-        id: create_release
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug
+
+      - name: Rename APK for release
+        run: cp app/build/outputs/apk/debug/app-debug.apk "EvoDraw-${GITHUB_REF_NAME}-debug.apk"
+
+      - name: Create GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: Release ${{ github.ref_name }}
+          name: EvoDraw ${{ github.ref_name }}
           body: |
             ## EvoDraw ${{ github.ref_name }}
 
             Auto-built from tag `${{ github.ref_name }}`.
 
-            **Asset:** `app-debug.apk`
-          draft: false
-          prerelease: false
+            **Asset:** `EvoDraw-${{ github.ref_name }}-debug.apk`
 
-      - name: Upload APK to Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.ref_name }}
-          files: app/build/outputs/apk/debug/app-debug.apk
+            > This is a debug-signed build for sideloading. Enable "Install unknown apps" to install it.
+          draft: false
+          prerelease: true
+          files: EvoDraw-${{ github.ref_name }}-debug.apk
