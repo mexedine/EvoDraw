@@ -51,6 +51,10 @@ object EvoProjectSerializer {
             require(format == "evodraw") { "Unsupported file format: $format" }
 
             val version = root.optInt("version", CURRENT_VERSION)
+            // Newer files may carry fields this version would silently drop; fail loudly instead
+            require(version in 1..CURRENT_VERSION) {
+                "Unsupported project version: $version (this app supports up to $CURRENT_VERSION)"
+            }
             val bgArgb = root.optLong("canvasBackgroundArgb", 0xFFFFFFFFL)
             val patternName = root.optString("canvasPattern", CanvasPattern.SOLID.name)
             val pattern = enumOrDefault(patternName, CanvasPattern.SOLID)
