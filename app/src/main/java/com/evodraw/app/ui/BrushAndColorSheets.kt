@@ -104,19 +104,19 @@ fun BrushStudioSheet(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Text("Brush & Tool Studio", style = MaterialTheme.typography.titleLarge)
 
             // Live Stroke Preview
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(18.dp),
                 tonalElevation = 2.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(92.dp)
-                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+                    .height(104.dp)
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -128,10 +128,10 @@ fun BrushStudioSheet(
                             .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                     ) {
                         val samplePoints = listOf(
-                            StrokePoint(size.width * 0.12f, size.height * 0.65f),
-                            StrokePoint(size.width * 0.34f, size.height * 0.25f),
+                            StrokePoint(size.width * 0.12f, size.height * 0.66f),
+                            StrokePoint(size.width * 0.34f, size.height * 0.24f),
                             StrokePoint(size.width * 0.62f, size.height * 0.72f),
-                            StrokePoint(size.width * 0.88f, size.height * 0.35f)
+                            StrokePoint(size.width * 0.88f, size.height * 0.34f)
                         )
                         drawEvoStroke(
                             DrawStroke(
@@ -149,82 +149,218 @@ fun BrushStudioSheet(
                 }
             }
 
-            Text("Brush Style", style = MaterialTheme.typography.titleSmall)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                BrushType.entries.forEach { brush ->
-                    FilterChip(
-                        selected = selectedBrush == brush,
-                        onClick = {
-                            onHapticTap()
-                            onSelectBrush(brush)
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = brushIcon(brush),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        },
-                        label = { Text(brush.label) }
-                    )
-                }
-            }
-
-            Text("Shape Mode", style = MaterialTheme.typography.titleSmall)
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ShapeTool.entries.forEach { shape ->
-                    FilterChip(
-                        selected = selectedShapeTool == shape,
-                        onClick = {
-                            onHapticTap()
-                            onSelectShape(shape)
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = shapeIcon(shape),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        },
-                        label = { Text(shape.label) }
-                    )
-                }
-            }
-
-            Column {
+            // Brush Style Tiles (horizontal scroll with generous touch targets)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Brush Style", style = MaterialTheme.typography.titleSmall)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Brush Size", style = MaterialTheme.typography.titleSmall)
-                    Text("${brushSize.roundToInt()} px", style = MaterialTheme.typography.bodyMedium)
+                    BrushType.entries.forEach { brush ->
+                        val selected = selectedBrush == brush
+                        Surface(
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier
+                                .width(84.dp)
+                                .border(
+                                    width = if (selected) 2.dp else 1.dp,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                                    shape = RoundedCornerShape(16.dp)
+                                )
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable {
+                                    onHapticTap()
+                                    onSelectBrush(brush)
+                                }
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = brushIcon(brush),
+                                    contentDescription = brush.label,
+                                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Text(
+                                    text = brush.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
                 }
-                Slider(
-                    value = brushSize,
-                    onValueChange = onSizeChange,
-                    valueRange = 2f..96f
-                )
             }
 
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+            // Shape Mode (equal-width segmented bar)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Shape Mode", style = MaterialTheme.typography.titleSmall)
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Opacity", style = MaterialTheme.typography.titleSmall)
-                    Text("${(brushAlpha * 100).roundToInt()}%", style = MaterialTheme.typography.bodyMedium)
+                    Row(
+                        modifier = Modifier.padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        ShapeTool.entries.forEach { shape ->
+                            val selected = selectedShapeTool == shape
+                            Surface(
+                                color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
+                                shadowElevation = if (selected) 2.dp else 0.dp,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        onHapticTap()
+                                        onSelectShape(shape)
+                                    }
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                                    modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = shapeIcon(shape),
+                                        contentDescription = shape.label,
+                                        tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = if (shape == ShapeTool.RECTANGLE) "Rect" else shape.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-                Slider(
-                    value = brushAlpha,
-                    onValueChange = onAlphaChange,
-                    valueRange = 0.05f..1f
-                )
+            }
+
+            // Brush Size & Opacity Card with quick presets
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Brush Size", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "${brushSize.roundToInt()} px",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Slider(
+                            value = brushSize,
+                            onValueChange = onSizeChange,
+                            valueRange = 2f..96f
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(4f, 12f, 24f, 48f, 72f).forEach { preset ->
+                                val active = kotlin.math.abs(brushSize - preset) < 1.5f
+                                Surface(
+                                    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            onHapticTap()
+                                            onSizeChange(preset)
+                                        }
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(vertical = 6.dp)
+                                    ) {
+                                        Text(
+                                            text = "${preset.roundToInt()}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Opacity", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "${(brushAlpha * 100).roundToInt()}%",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Slider(
+                            value = brushAlpha,
+                            onValueChange = onAlphaChange,
+                            valueRange = 0.05f..1f
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(0.25f, 0.5f, 0.75f, 1f).forEach { preset ->
+                                val active = kotlin.math.abs(brushAlpha - preset) < 0.03f
+                                Surface(
+                                    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            onHapticTap()
+                                            onAlphaChange(preset)
+                                        }
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(vertical = 6.dp)
+                                    ) {
+                                        Text(
+                                            text = "${(preset * 100).roundToInt()}%",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

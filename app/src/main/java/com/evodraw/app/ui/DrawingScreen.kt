@@ -29,15 +29,16 @@ import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoFixOff
+import androidx.compose.material.icons.rounded.CenterFocusWeak
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.ZoomOutMap
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -233,8 +234,8 @@ fun DrawingScreen(
                 },
                 onStrokeEnd = { viewModel.finishStroke() },
                 onStrokeCancel = { viewModel.cancelActiveStroke() },
-                onTransformGesture = { zoomDelta, panDelta ->
-                    viewModel.applyTransformGesture(zoomDelta, panDelta)
+                onTransformGesture = { zoomDelta, panDelta, centroid ->
+                    viewModel.applyTransformGesture(zoomDelta, panDelta, centroid)
                 }
             )
 
@@ -254,30 +255,15 @@ fun DrawingScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "EvoDraw",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = evoColors.accent
-                        )
-                        AnimatedVisibility(visible = state.zoom != 1f || state.panOffset != Offset.Zero) {
-                            AssistChip(
-                                onClick = {
-                                    triggerHaptic()
-                                    viewModel.resetViewport()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Rounded.ZoomOutMap, contentDescription = null, modifier = Modifier.size(16.dp))
-                                },
-                                label = { Text("${(state.zoom * 100).roundToInt()}%") },
-                                modifier = Modifier.padding(start = 8.dp)
-                            )
-                        }
-                    }
+                    Text(
+                        text = "EvoDraw",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = evoColors.accent
+                    )
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
@@ -334,6 +320,94 @@ fun DrawingScreen(
                             }
                         ) {
                             Icon(Icons.Rounded.Tune, contentDescription = "Customize UI and Sounds")
+                        }
+                    }
+                }
+            }
+
+            // Floating Zoom Control Pill (right side above bottom bar)
+            val isTransformed = state.zoom != 1f || state.panOffset != Offset.Zero
+            Surface(
+                color = evoColors.toolbarContainer.copy(alpha = 0.92f),
+                contentColor = evoColors.toolbarContent,
+                tonalElevation = 3.dp,
+                shadowElevation = 4.dp,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(end = 12.dp, bottom = if (state.uiCustomization.compactFloatingBars) 84.dp else 72.dp)
+                    .border(
+                        1.dp,
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                        RoundedCornerShape(20.dp)
+                    )
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                ) {
+                    IconButton(
+                        onClick = {
+                            triggerHaptic()
+                            viewModel.zoomByFactor(0.8f)
+                        },
+                        enabled = state.zoom > DrawingViewModel.MIN_ZOOM + 0.01f,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Remove,
+                            contentDescription = "Zoom out",
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(enabled = isTransformed) {
+                                triggerHaptic()
+                                viewModel.resetViewport()
+                            }
+                            .padding(horizontal = 6.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "${(state.zoom * 100).roundToInt()}%",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (isTransformed) evoColors.accent else evoColors.toolbarContent
+                        )
+                    }
+
+                    IconButton(
+                        onClick = {
+                            triggerHaptic()
+                            viewModel.zoomByFactor(1.25f)
+                        },
+                        enabled = state.zoom < DrawingViewModel.MAX_ZOOM - 0.01f,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = "Zoom in",
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    AnimatedVisibility(visible = isTransformed) {
+                        IconButton(
+                            onClick = {
+                                triggerHaptic()
+                                viewModel.resetViewport()
+                            },
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CenterFocusWeak,
+                                contentDescription = "Reset view",
+                                tint = evoColors.accent,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
                 }

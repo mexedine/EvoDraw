@@ -29,9 +29,15 @@ fun DrawScope.drawCanvasPattern(
     backgroundColor: Color,
     pattern: CanvasPattern,
     width: Float,
-    height: Float
+    height: Float,
+    startX: Float = 0f,
+    startY: Float = 0f
 ) {
-    drawRect(color = backgroundColor, size = Size(width, height))
+    drawRect(
+        color = backgroundColor,
+        topLeft = Offset(startX, startY),
+        size = Size(width, height)
+    )
     if (pattern == CanvasPattern.SOLID) return
 
     val luminance = 0.299f * backgroundColor.red +
@@ -44,13 +50,18 @@ fun DrawScope.drawCanvasPattern(
     }
 
     val spacing = 48f
+    val endX = startX + width
+    val endY = startY + height
+    val firstX = kotlin.math.floor(startX / spacing) * spacing
+    val firstY = kotlin.math.floor(startY / spacing) * spacing
+
     when (pattern) {
         CanvasPattern.SOLID -> Unit
         CanvasPattern.DOT_GRID -> {
-            var x = spacing
-            while (x < width) {
-                var y = spacing
-                while (y < height) {
+            var x = firstX
+            while (x <= endX) {
+                var y = firstY
+                while (y <= endY) {
                     drawCircle(color = guideColor, radius = 2.2f, center = Offset(x, y))
                     y += spacing
                 }
@@ -58,21 +69,21 @@ fun DrawScope.drawCanvasPattern(
             }
         }
         CanvasPattern.SQUARE_GRID -> {
-            var x = spacing
-            while (x < width) {
-                drawLine(guideColor, Offset(x, 0f), Offset(x, height), strokeWidth = 1f)
+            var x = firstX
+            while (x <= endX) {
+                drawLine(guideColor, Offset(x, startY), Offset(x, endY), strokeWidth = 1f)
                 x += spacing
             }
-            var y = spacing
-            while (y < height) {
-                drawLine(guideColor, Offset(0f, y), Offset(width, y), strokeWidth = 1f)
+            var y = firstY
+            while (y <= endY) {
+                drawLine(guideColor, Offset(startX, y), Offset(endX, y), strokeWidth = 1f)
                 y += spacing
             }
         }
         CanvasPattern.RULED -> {
-            var y = spacing * 1.5f
-            while (y < height) {
-                drawLine(guideColor, Offset(0f, y), Offset(width, y), strokeWidth = 1.2f)
+            var y = firstY + spacing * 0.5f
+            while (y <= endY) {
+                drawLine(guideColor, Offset(startX, y), Offset(endX, y), strokeWidth = 1.2f)
                 y += spacing
             }
         }

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -53,10 +55,12 @@ fun DrawingCanvas(
     onStrokeMove: (Offset, Float) -> Unit,
     onStrokeEnd: () -> Unit,
     onStrokeCancel: () -> Unit,
-    onTransformGesture: (zoomDelta: Float, panDelta: Offset) -> Unit,
+    onTransformGesture: (zoomDelta: Float, panDelta: Offset, centroid: Offset) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val imageBitmap = remember(backgroundBitmap) { backgroundBitmap?.asImageBitmap() }
+    val currentZoom by rememberUpdatedState(zoom)
+    val currentPan by rememberUpdatedState(panOffset)
 
     val rippleProgress = remember { Animatable(0f) }
     var lastRippleId by remember { mutableStateOf(-1L) }
@@ -74,14 +78,14 @@ fun DrawingCanvas(
             .fillMaxSize()
             .clipToBounds()
             .onSizeChanged { onCanvasSizeChanged(it) }
-            .pointerInput(zoom, panOffset) {
+            .pointerInput(Unit) {
                 awaitEachGesture {
                     val firstDown = awaitFirstDown(requireUnconsumed = false)
                     var activePointerId: PointerId? = firstDown.id
                     var isMultitouchGesture = false
 
                     fun screenToCanvas(pos: Offset): Offset {
-                        return (pos - panOffset) / zoom
+                        return (pos - currentPan) / currentZoom
                     }
 
                     var lastCanvasPos = screenToCanvas(firstDown.position)
@@ -100,8 +104,9 @@ fun DrawingCanvas(
                             }
                             val zoomChange = event.calculateZoom()
                             val panChange = event.calculatePan()
+                            val centroid = event.calculateCentroid(useCurrent = true)
                             if (zoomChange != 1f || panChange != Offset.Zero) {
-                                onTransformGesture(zoomChange, panChange)
+                                onTransformGesture(zoomChange, panChange, centroid)
                             }
                             event.changes.forEach { it.consume() }
                         } else if (!isMultitouchGesture) {
@@ -117,7 +122,7 @@ fun DrawingCanvas(
                                     (nextCanvasPos.y - lastCanvasPos.y).toDouble()
                                 ).toFloat()
                                 if (dist >= 1.2f) {
-                                    onStrokeMove(nextCanvasPos, dist * zoom)
+                                    onStrokeMove(nextCanvasPos, dist * currentZoom)
                                     lastCanvasPos = nextCanvasPos
                                 }
                                 tracked.consume()
@@ -134,6 +139,10 @@ fun DrawingCanvas(
     ) {
         // Layer 1: Paper background, pattern, and optional imported background/reference image
         Canvas(modifier = Modifier.fillMaxSize()) {
+            val viewLeft = -panOffset.x / zoom
+            val viewTop = -panOffset.y / zoom
+            val viewWidth = size.width / zoom
+            val viewHeight = size.height / zoom
             withTransform({
                 translate(left = panOffset.x, top = panOffset.y)
                 scale(scaleX = zoom, scaleY = zoom, pivot = Offset.Zero)
@@ -141,8 +150,10 @@ fun DrawingCanvas(
                 drawCanvasPattern(
                     backgroundColor = canvasBackgroundColor,
                     pattern = canvasPattern,
-                    width = size.width / zoom + kotlin.math.abs(panOffset.x / zoom) + 2000f,
-                    height = size.height / zoom + kotlin.math.abs(panOffset.y / zoom) + 2000f
+                    width = viewWidth + 96f,
+                    height = viewHeight + 96f,
+                    startX = viewLeft - 48f,
+                    startY = viewTop - 48f
                 )
 
                 if (imageBitmap != null) {

@@ -290,10 +290,31 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
         _uiState.update { it.copy(printOptions = transform(it.printOptions)) }
     }
 
-    fun applyTransformGesture(zoomDelta: Float, panDelta: Offset) {
+    fun applyTransformGesture(zoomDelta: Float, panDelta: Offset, centroid: Offset) {
         _uiState.update { state ->
-            val nextZoom = (state.zoom * zoomDelta).coerceIn(0.5f, 4.5f)
-            val nextPan = state.panOffset + panDelta
+            val oldZoom = state.zoom
+            val nextZoom = (oldZoom * zoomDelta).coerceIn(MIN_ZOOM, MAX_ZOOM)
+            val scaleRatio = nextZoom / oldZoom
+            val nextPan = if (centroid != Offset.Unspecified) {
+                centroid * (1f - scaleRatio) + state.panOffset * scaleRatio + panDelta
+            } else {
+                state.panOffset + panDelta
+            }
+            state.copy(zoom = nextZoom, panOffset = nextPan)
+        }
+    }
+
+    fun zoomByFactor(factor: Float) {
+        soundEngine.playTouchPress()
+        _uiState.update { state ->
+            val center = Offset(
+                state.canvasSize.width / 2f,
+                state.canvasSize.height / 2f
+            )
+            val oldZoom = state.zoom
+            val nextZoom = (oldZoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)
+            val scaleRatio = nextZoom / oldZoom
+            val nextPan = center * (1f - scaleRatio) + state.panOffset * scaleRatio
             state.copy(zoom = nextZoom, panOffset = nextPan)
         }
     }
@@ -353,5 +374,7 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
 
     companion object {
         private const val MAX_HISTORY = 60
+        const val MIN_ZOOM = 0.4f
+        const val MAX_ZOOM = 6.0f
     }
 }
