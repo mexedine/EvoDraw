@@ -94,4 +94,89 @@ class EvoProjectSerializerTest {
         val result = EvoProjectSerializer.deserialize("""{"format":"other","strokes":[]}""")
         assertTrue(result.isFailure)
     }
+
+    @Test
+    fun deserializeRejectsFutureVersion() {
+        val raw = """{"format":"evodraw","version":2,"strokes":[]}"""
+        val result = EvoProjectSerializer.deserialize(raw)
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message?.contains("version") == true)
+    }
+
+    @Test
+    fun deserializeRejectsMalformedJson() {
+        assertTrue(EvoProjectSerializer.deserialize("not json at all").isFailure)
+        assertTrue(EvoProjectSerializer.deserialize("""{"format":"evodraw"}""").isFailure)
+    }
+
+    @Test
+    fun deserializeAcceptsObjectFormPoints() {
+        val raw = """
+            {
+              "format": "evodraw",
+              "version": 1,
+              "strokes": [
+                {
+                  "points": [{"x": 1.5, "y": 2.5}, {"x": 3.0, "y": 4.0}]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val decoded = EvoProjectSerializer.deserialize(raw).getOrThrow()
+        assertEquals(1, decoded.strokes.size)
+        assertEquals(2, decoded.strokes[0].points.size)
+        assertEquals(1.5f, decoded.strokes[0].points[0].x, 0.001f)
+        assertEquals(4.0f, decoded.strokes[0].points[1].y, 0.001f)
+    }
+
+    @Test
+    fun deserializeDropsNonFinitePointsAndSkipsEmptyStrokes() {
+        val raw = """
+            {
+              "format": "evodraw",
+              "version": 1,
+              "strokes": [
+                {
+                  "points": [[1e309, 0.0], [10.0, 20.0]]
+                },
+                {
+                  "points": [[1e309, 1e309]]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val decoded = EvoProjectSerializer.deserialize(raw).getOrThrow()
+        assertEquals(1, decoded.strokes.size)
+        assertEquals(1, decoded.strokes[0].points.size)
+        assertEquals(10.0f, decoded.strokes[0].points[0].x, 0.001f)
+    }
+
+    @Test
+    fun deserializeAppliesDefaultsForMissingStrokeFields() {
+        val raw = """
+            {
+              "format": "evodraw",
+              "version": 1,
+              "strokes": [
+                {
+                  "points": [[5.0, 6.0]]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val decoded = EvoProjectSerializer.deserialize(raw).getOrThrow()
+        val stroke = decoded.strokes[0]
+        assertEquals(1L, stroke.id)
+        assertEquals(0xFF111827L, stroke.colorArgb)
+        assertEquals(10f, stroke.strokeWidth, 0.001f)
+        assertEquals(1f, stroke.alpha, 0.001f)
+        assertEquals(BrushType.PEN, stroke.brushType)
+        assertEquals(ShapeTool.FREEHAND, stroke.shapeTool)
+        assertEquals(0, stroke.spraySeed)
+        assertEquals(0xFFFFFFFFL, decoded.canvasBackgroundArgb)
+        assertEquals(CanvasPattern.SOLID, decoded.canvasPattern)
+    }
 }
