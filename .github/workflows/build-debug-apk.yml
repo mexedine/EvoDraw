@@ -91,9 +91,10 @@ jobs:
             echo '```'
             tail -n 100 /tmp/lint-out.txt
             echo '```'
-            echo '### lint-results-debug.txt'
+            echo '### lint errors (text report)'
             echo '```'
-            cat app/build/reports/lint-results-debug.txt 2>/dev/null | head -n 120
+            cat app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt 2>/dev/null | grep -B 1 "Error:" | head -n 160
+            cat app/build/reports/lint-results-debug.txt 2>/dev/null | grep -B 1 "Error:" | head -n 80
             echo '```'
           } > /tmp/report2.md
           gh pr comment 2 --body-file /tmp/report2.md || true
