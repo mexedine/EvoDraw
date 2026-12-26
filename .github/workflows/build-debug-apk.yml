@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write # TEMPORARY (debug comment step)
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -36,7 +37,35 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
+        id: tests
+        run: ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee /tmp/test-out.txt
+
+      # TEMPORARY debug: on test failure, post the failure details as a PR comment
+      - name: Debug report on test failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo '### Gradle output (tail 150 lines)'
+            echo '```'
+            tail -n 150 /tmp/test-out.txt
+            echo '```'
+            echo '### Failing test cases'
+            found=0
+            for f in app/build/test-results/testDebugUnitTest/*.xml; do
+              [ -e "$f" ] || continue
+              if grep -q '<failure\|<error' "$f"; then
+                found=1
+                echo "FILE: $f"
+                grep -o '<testcase name="[^"]*" classname="[^"]*"' "$f" | sed 's/<testcase name="\([^"]*\)" classname="\([^"]*\)"/CASE: \2.\1/'
+                grep -o '<failure[^>]*message="[^"]*"' "$f" | head -40 | sed 's/^/  /'
+                echo
+              fi
+            done
+            [ "$found" = 1 ] || echo '(no failing test XML — likely compile/config error, see gradle tail above)'
+          } > /tmp/report.md
+          gh pr comment 2 --body-file /tmp/report.md || true
 
       - name: Run Android lint
         run: ./gradlew lintDebug
