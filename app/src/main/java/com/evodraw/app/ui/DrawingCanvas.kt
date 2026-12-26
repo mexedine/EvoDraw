@@ -101,7 +101,9 @@ fun DrawingCanvas(
         key1 = layers,
         key2 = viewSize
     ) {
-        val rendered = withContext(Dispatchers.Default) {
+        // Assigned directly in the lambda (compose ImageBitmap has no close(); the GC
+        // releases the previous bitmaps once unreferenced)
+        value = withContext(Dispatchers.Default) {
             val maxEdge = 1600
             val pixelBudget = 24L * 1024 * 1024 // ~24M px (~96MB ARGB worst case)
             var totalPixels = 0L
@@ -120,9 +122,6 @@ fun DrawingCanvas(
             }
             map
         }
-        val old = value
-        value = rendered
-        // old bitmaps are released by the GC once unreferenced (compose ImageBitmap has no close())
     }
 
     // Paper + guide pattern is rasterized once per (pattern, bg, doc size) change at document
@@ -133,7 +132,7 @@ fun DrawingCanvas(
         key2 = canvasBackgroundColor,
         key3 = documentSize
     ) {
-        val rendered = withContext(Dispatchers.Default) {
+        value = withContext(Dispatchers.Default) {
             val maxEdge = 1600
             val scale = minOf(1f, maxEdge / maxOf(documentSize.width, documentSize.height).toFloat())
             val w = maxOf(8, (documentSize.width * scale).roundToInt())
@@ -145,8 +144,6 @@ fun DrawingCanvas(
             )
             bmp.asImageBitmap()
         }
-        val old = value
-        value = rendered
     }
 
     val rippleProgress = remember { Animatable(0f) }

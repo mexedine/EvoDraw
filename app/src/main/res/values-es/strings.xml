@@ -44,7 +44,7 @@
     <string name="import_dialog_body">El lienzo ya tiene trazos. ¿Reemplazar el dibujo actual o combinar %1$s trazos importados encima?</string>
     <string name="import_evodraw_project">Importar proyecto EvoDraw</string>
     <string name="import_into_canvas">Importar al lienzo</string>
-    <string name="imported_strokes">%1$s trazos importados</string>
+    <string name="imported_strokes">%1$d trazos importados</string>
     <string name="include_paper_grid">Incluir papel y cuadrícula</string>
     <string name="ink_ring_pulse_where_your_finger_lands">Pulso de anillo de tinta donde aterriza el dedo</string>
     <string name="invalid_project_file">Archivo .evodraw no válido: %1$s</string>
@@ -54,7 +54,7 @@
     <string name="jpeg_image">Imagen JPEG</string>
     <string name="lossless_quality_with_full_detail">Calidad sin pérdida con todo el detalle</string>
     <string name="merge">Combinar</string>
-    <string name="merged_strokes">%1$s trazos combinados</string>
+    <string name="merged_strokes">%1$d trazos combinados</string>
     <string name="opacity">Opacidad</string>
     <string name="open_color_mixer">Abrir mezclador de color</string>
     <string name="orientation">Orientación</string>
@@ -75,7 +75,7 @@
     <string name="remove">Quitar</string>
     <string name="replace">Reemplazar</string>
     <string name="replace_or_merge_saved_strokes">Reemplazar o combinar los trazos guardados</string>
-    <string name="replaced_canvas_strokes">Lienzo reemplazado con %1$s trazos</string>
+    <string name="replaced_canvas_strokes">Lienzo reemplazado con %1$d trazos</string>
     <string name="reset_view">Restablecer vista</string>
     <string name="save_failed">Error al guardar: %1$s</string>
     <string name="save_png">Guardar PNG</string>

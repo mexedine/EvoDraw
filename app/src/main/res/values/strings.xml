@@ -44,7 +44,7 @@
     <string name="import_dialog_body">Your canvas already has strokes. Replace current drawing or merge %1$s imported strokes on top?</string>
     <string name="import_evodraw_project">Import EvoDraw Project</string>
     <string name="import_into_canvas">Import Into Canvas</string>
-    <string name="imported_strokes">Imported %1$s strokes</string>
+    <string name="imported_strokes">Imported %1$d strokes</string>
     <string name="include_paper_grid">Include Paper &amp; Grid</string>
     <string name="ink_ring_pulse_where_your_finger_lands">Ink ring pulse where your finger lands</string>
     <string name="invalid_project_file">Invalid .evodraw file: %1$s</string>
@@ -54,7 +54,7 @@
     <string name="jpeg_image">JPEG Image</string>
     <string name="lossless_quality_with_full_detail">Lossless quality with full detail</string>
     <string name="merge">Merge</string>
-    <string name="merged_strokes">Merged %1$s strokes</string>
+    <string name="merged_strokes">Merged %1$d strokes</string>
     <string name="opacity">Opacity</string>
     <string name="open_color_mixer">Open Color Mixer</string>
     <string name="orientation">Orientation</string>
@@ -75,7 +75,7 @@
     <string name="remove">Remove</string>
     <string name="replace">Replace</string>
     <string name="replace_or_merge_saved_strokes">Replace or merge saved strokes</string>
-    <string name="replaced_canvas_strokes">Replaced canvas with %1$s strokes</string>
+    <string name="replaced_canvas_strokes">Replaced canvas with %1$d strokes</string>
     <string name="reset_view">Reset view</string>
     <string name="save_failed">Save failed: %1$s</string>
     <string name="save_png">Save PNG</string>
