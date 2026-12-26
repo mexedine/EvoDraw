@@ -168,7 +168,7 @@ object EvoBitmapRenderer {
     fun typefaceForStyle(style: String): Typeface = when (style) {
         "SERIF" -> Typeface.SERIF
         "MONO" -> Typeface.MONOSPACE
-        "DISPLAY" -> Typeface.CURSIVE
+        "DISPLAY" -> Typeface.create("cursive", Typeface.NORMAL)
         else -> Typeface.SANS_SERIF
     }
 
