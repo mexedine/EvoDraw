@@ -1,8 +1,20 @@
 # EvoDraw
 
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![CI](https://github.com/mexedine/EvoDraw/actions/workflows/build-debug-apk.yml/badge.svg) ![Platform](https://img.shields.io/badge/platform-Android-green.svg) ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF.svg)
+
 A customizable drawing app for Android, built entirely with Jetpack Compose. Sketch with expressive brushes, shape tools, and patterned canvases — then export, share, print, or save your work as an editable project.
 
 **Current version:** 1.1.0 · **Package:** `com.evodraw.app`
+
+## Screenshots
+
+<!-- Drop screenshots/GIFs into docs/screenshots/ and uncomment the table below.
+| Canvas | Brushes | Customize |
+|---|---|---|
+| ![](docs/screenshots/canvas.png) | ![](docs/screenshots/brushes.png) | ![](docs/screenshots/customize.png) |
+-->
+
+*Coming soon.*
 
 ## Features
 
@@ -127,6 +139,10 @@ GitHub Actions workflows live in `.github/workflows/`:
 - **`build-debug-apk.yml`** — on pushes to `main` and pull requests: runs unit tests, builds the debug APK, and uploads it as a build artifact.
 - **`release.yml`** — on `v*` tags: runs unit tests, builds the debug APK, and publishes a GitHub Release named `EvoDraw-<tag>-debug.apk`. Releases are marked as pre-releases since the APK is debug-signed.
 
+## Contributing
+
+Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up the project, open bug reports or feature requests, and submit pull requests.
+
 ## License
 
-No license has been added yet. Until one is chosen, default copyright terms apply.
+Released under the [MIT License](LICENSE).
