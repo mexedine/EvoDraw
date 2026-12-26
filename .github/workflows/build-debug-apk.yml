@@ -38,7 +38,9 @@ jobs:
 
       - name: Run unit tests
         id: tests
-        run: ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee /tmp/test-out.txt
+        run: |
+          set -o pipefail
+          ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee /tmp/test-out.txt
 
       # TEMPORARY debug: on test failure, post the failure details as a PR comment
       - name: Debug report on test failure
@@ -68,7 +70,27 @@ jobs:
           gh pr comment 2 --body-file /tmp/report.md || true
 
       - name: Run Android lint
-        run: ./gradlew lintDebug
+        run: |
+          set -o pipefail
+          ./gradlew lintDebug 2>&1 | tee /tmp/lint-out.txt
+
+      # TEMPORARY debug: on lint failure, post lint report as a PR comment
+      - name: Debug lint report on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo '### Lint output (tail 100 lines)'
+            echo '```'
+            tail -n 100 /tmp/lint-out.txt
+            echo '```'
+            echo '### lint-results-debug.txt'
+            echo '```'
+            cat app/build/reports/lint-results-debug.txt 2>/dev/null | head -n 120
+            echo '```'
+          } > /tmp/report2.md
+          gh pr comment 2 --body-file /tmp/report2.md || true
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug
