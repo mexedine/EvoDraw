@@ -618,6 +618,15 @@ fun CustomizeUiSheet(
 }
 
 @Composable
+private fun symmetryLabel(mode: SymmetryMode): Int = when (mode) {
+    SymmetryMode.NONE -> R.string.sym_none
+    SymmetryMode.MIRROR_H -> R.string.sym_mirror_h
+    SymmetryMode.MIRROR_V -> R.string.sym_mirror_v
+    SymmetryMode.QUAD -> R.string.sym_quad
+    SymmetryMode.RADIAL -> R.string.sym_radial
+}
+
+@Composable
 private fun SettingSwitchRow(
     title: String,
     subtitle: String,
