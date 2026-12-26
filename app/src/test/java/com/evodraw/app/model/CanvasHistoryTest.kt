@@ -27,9 +27,9 @@ class CanvasHistoryTest {
 
     @Test
     fun undoRedoRoundTripsLayersAndBackground() {
+        // The ViewModel pushes the PRE-mutation state, then mutates
         val history = CanvasHistory<String>()
-        history.push(snap(1, background = "ref-image"))
-        history.push(snap(1, 2, background = "ref-image"))
+        history.push(snap(1, background = "ref-image")) // state before stroke 2 was added
 
         assertTrue(history.canUndo)
         val undone = history.undo(snap(1, 2, background = "ref-image"))
@@ -37,7 +37,7 @@ class CanvasHistoryTest {
         assertEquals("ref-image", undone?.background)
         assertTrue(history.canRedo)
 
-        val redone = history.redo(snap(1))
+        val redone = history.redo(snap(1, background = "ref-image"))
         assertEquals(listOf(1L, 2L), layerIds(redone))
         assertFalse(history.canRedo)
     }
@@ -66,11 +66,11 @@ class CanvasHistoryTest {
     fun historyIsCappedAtMaxEntriesEvictingOldest() {
         val history = CanvasHistory<String>(maxHistory = 3)
         for (i in 1..5) history.push(snap(i.toLong()))
-        // Only the last 3 snapshots are undoable: 5, 4, 3
-        assertEquals(3L, layerIds(history.undo(snap(5))).first())
-        assertEquals(4L, layerIds(history.undo(snap(4))).first())
-        assertEquals(5L, layerIds(history.undo(snap(3))).first())
-        assertNull(history.undo(snap(2)))
+        // Only the last 3 pushed pre-states survive the cap: 3, 4, 5 (LIFO undo)
+        assertEquals(5L, layerIds(history.undo(snap(6))).first())
+        assertEquals(4L, layerIds(history.undo(snap(5))).first())
+        assertEquals(3L, layerIds(history.undo(snap(4))).first())
+        assertNull(history.undo(snap(3)))
     }
 
     @Test
@@ -85,11 +85,16 @@ class CanvasHistoryTest {
     }
 
     @Test
-    fun redoRestoresBackgroundImageAfterClear() {
+    fun undoRestoresBackgroundAfterClearAndRedoReappliesIt() {
         val history = CanvasHistory<String>()
-        history.push(snap(1, background = "ref-image"))
-        history.undo(snap(background = null)) // clear
+        history.push(snap(1, background = "ref-image")) // pre-clear state
+        val undone = history.undo(snap(background = null)) // "clear" happened
+        assertEquals("ref-image", undone?.background)
+        assertEquals(listOf(1L), layerIds(undone))
+
+        // Redo re-applies the cleared state (background gone again)
         val redone = history.redo(snap(1, background = "ref-image"))
-        assertEquals("ref-image", redone?.background)
+        assertNull(redone?.background)
+        assertTrue(redone!!.layers.single().strokes.isEmpty())
     }
 }

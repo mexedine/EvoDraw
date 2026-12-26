@@ -16,8 +16,8 @@ class EvoGifEncoderTest {
     fun quantizeIndexUses332Rgb() {
         // pure red 0xFFFF0000 -> r=7,g=0,b=0 -> (7<<5)=224
         assertEquals(224, EvoGifEncoder.quantizeIndex(0xFFFF0000.toInt()))
-        // pure green -> (7<<3)=56
-        assertEquals(56, EvoGifEncoder.quantizeIndex(0xFF00FF00.toInt()))
+        // pure green -> (7<<2)=28
+        assertEquals(28, EvoGifEncoder.quantizeIndex(0xFF00FF00.toInt()))
         // pure blue -> 3
         assertEquals(3, EvoGifEncoder.quantizeIndex(0xFF0000FF.toInt()))
         // white -> 255

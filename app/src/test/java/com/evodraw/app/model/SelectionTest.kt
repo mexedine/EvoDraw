@@ -71,7 +71,8 @@ class SelectionTest {
     @Test
     fun unionBoundsCoversAllStrokes() {
         val strokes = listOf(stroke(1L, 0f, 0f, 10f, 10f), stroke(2L, -5f, 20f, 30f, 40f))
-        assertEquals(Bounds(-5f, 0f, 30f, 40f), unionBounds(strokes))
+        // strokeBounds pads by strokeWidth/2 + 4 = 9 for width 10
+        assertEquals(Bounds(-14f, -9f, 39f, 49f), unionBounds(strokes))
         assertNull(unionBounds(emptyList()))
     }
 

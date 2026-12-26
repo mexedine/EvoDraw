@@ -66,6 +66,8 @@ jobs:
                 echo "FILE: $f"
                 grep -o '<testcase name="[^"]*" classname="[^"]*"' "$f" | sed 's/<testcase name="\([^"]*\)" classname="\([^"]*\)"/CASE: \2.\1/'
                 grep -o '<failure[^>]*message="[^"]*"' "$f" | head -40 | sed 's/^/  /'
+                echo '  --- stack (first 18 lines per failure) ---'
+                awk '/<failure/{f=1;n=0} f&&n<18{print "  " $0; n++} /<\/failure>/{f=0}' "$f" | head -n 200
                 echo
               fi
             done

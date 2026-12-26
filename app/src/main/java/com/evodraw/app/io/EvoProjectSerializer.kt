@@ -74,6 +74,8 @@ object EvoProjectSerializer {
                 val pair = JSONArray()
                 pair.put(pt.x.toDouble())
                 pair.put(pt.y.toDouble())
+                // Optional 3rd element: pressure — omitted when default to keep files small
+                if (pt.pressure != 1f) pair.put(pt.pressure.toDouble())
                 ptsArray.put(pair)
             }
             sObj.put("points", ptsArray)
@@ -103,13 +105,16 @@ object EvoProjectSerializer {
                 for (i in 0 until layersArray.length()) {
                     runCatching {
                         val lObj = layersArray.getJSONObject(i)
+                        val strokesArr = lObj.optJSONArray("strokes")
+                        // "strokes" present but not an array -> malformed layer, skip it
+                        if (lObj.has("strokes") && !lObj.isNull("strokes") && strokesArr == null) return@runCatching
                         parsed.add(
                             Layer(
                                 id = lObj.optLong("id", (i + 1).toLong()),
                                 name = lObj.optString("name", "Layer ${i + 1}"),
                                 visible = lObj.optBoolean("visible", true),
                                 opacity = lObj.optDouble("opacity", 1.0).toFloat().coerceIn(0.05f, 1f),
-                                strokes = parseStrokes(lObj.optJSONArray("strokes") ?: JSONArray()),
+                                strokes = parseStrokes(strokesArr ?: JSONArray()),
                                 texts = parseTexts(lObj.optJSONArray("texts"))
                             )
                         )

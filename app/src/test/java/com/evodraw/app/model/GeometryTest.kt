@@ -71,7 +71,7 @@ class GeometryTest {
         // beyond the end -> distance to endpoint
         assertEquals(5f, distanceToSegment(15f, 0f, 0f, 0f, 10f, 0f), 0.001f)
         // zero-length segment -> distance to the point
-        assertEquals(3f, distanceToSegment(3f, 4f, 0f, 0f, 0f, 0f), 0.001f)
+        assertEquals(5f, distanceToSegment(3f, 4f, 0f, 0f, 0f, 0f), 0.001f)
     }
 
     @Test

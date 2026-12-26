@@ -33,6 +33,6 @@ class TextStampTest {
 
     @Test
     fun escapeXmlTextEscapesMarkup() {
-        assertEquals("a&amp;b&lt;c&gt;&quot;d&quot;", escapeXmlText("""a&b<c>"d"""))
+        assertEquals("a&amp;b&lt;c&gt;&quot;d", escapeXmlText("""a&b<c>"d"""))
     }
 }

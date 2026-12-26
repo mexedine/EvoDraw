@@ -20,13 +20,13 @@ object EvoGifEncoder {
         val r = (argb shr 16) and 0xFF
         val g = (argb shr 8) and 0xFF
         val b = argb and 0xFF
-        return ((r shr 5) shl 5) or ((g shr 5) shl 3) or (b shr 6)
+        return ((r shr 5) shl 5) or ((g shr 5) shl 2) or (b shr 6)
     }
 
     /** Palette entry for a 3-3-2 index, as 0xRRGGBB. */
     fun paletteColor(index: Int): Int {
         val r = ((index shr 5) and 0x7) * 255 / 7
-        val g = ((index shr 3) and 0x7) * 255 / 7
+        val g = ((index shr 2) and 0x7) * 255 / 7
         val b = (index and 0x3) * 255 / 3
         return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
     }
