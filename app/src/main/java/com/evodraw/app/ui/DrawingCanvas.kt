@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -96,14 +95,10 @@ fun DrawingCanvas(
     // Render cache: each layer is rasterized ONCE per content/view-size change on a worker
     // thread into an ImageBitmap; pan/zoom then only blits images instead of re-tracing every
     // stroke path each frame. A pixel budget caps total cached memory.
-    val layerBitmaps by produceState<Map<Long, ImageBitmap>>(
-        initialValue = emptyMap(),
-        key1 = layers,
-        key2 = viewSize
-    ) {
-        // Assigned directly in the lambda (compose ImageBitmap has no close(); the GC
-        // releases the previous bitmaps once unreferenced)
-        value = withContext(Dispatchers.Default) {
+    val layerBitmaps = remember(layers, viewSize) { mutableStateOf<Map<Long, ImageBitmap>>(emptyMap()) }
+    LaunchedEffect(layers, viewSize) {
+        // compose ImageBitmap has no close(); the GC releases the previous bitmaps
+        layerBitmaps.value = withContext(Dispatchers.Default) {
             val maxEdge = 1600
             val pixelBudget = 24L * 1024 * 1024 // ~24M px (~96MB ARGB worst case)
             var totalPixels = 0L
@@ -126,13 +121,9 @@ fun DrawingCanvas(
 
     // Paper + guide pattern is rasterized once per (pattern, bg, doc size) change at document
     // resolution, so panning keeps the grid glued to the document.
-    val patternBitmap by produceState<ImageBitmap?>(
-        initialValue = null,
-        key1 = canvasPattern,
-        key2 = canvasBackgroundColor,
-        key3 = documentSize
-    ) {
-        value = withContext(Dispatchers.Default) {
+    val patternBitmap = remember(canvasPattern, canvasBackgroundColor, documentSize) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(canvasPattern, canvasBackgroundColor, documentSize) {
+        patternBitmap.value = withContext(Dispatchers.Default) {
             val maxEdge = 1600
             val scale = minOf(1f, maxEdge / maxOf(documentSize.width, documentSize.height).toFloat())
             val w = maxOf(8, (documentSize.width * scale).roundToInt())
@@ -270,7 +261,7 @@ fun DrawingCanvas(
                 scale(scaleX = base * zoom, scaleY = base * zoom, pivot = Offset.Zero)
             }) {
                 // Cached paper+pattern bitmap (document resolution), drawn in doc space
-                patternBitmap?.let { pb ->
+                patternBitmap.value?.let { pb ->
                     drawImage(
                         image = pb,
                         dstOffset = IntOffset(-48, -48),
@@ -303,7 +294,8 @@ fun DrawingCanvas(
 
         // Layer 2: blit the cached per-layer bitmaps (bottom to top). Eraser strokes were
         // already applied inside each layer's bitmap, so erase stays layer-local.
-        if (layerBitmaps.isNotEmpty()) {
+        val bitmaps = layerBitmaps.value
+        if (bitmaps.isNotEmpty()) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val base = ViewportMath.fitScale(
                     size.width.toInt(), size.height.toInt(),
@@ -318,7 +310,7 @@ fun DrawingCanvas(
                 val dstH = (size.height * zoom).roundToInt().coerceAtLeast(1)
                 for (layer in layers) {
                     if (!layer.visible) continue
-                    val bmp = layerBitmaps[layer.id] ?: continue
+                    val bmp = bitmaps[layer.id] ?: continue
                     drawImage(
                         image = bmp,
                         dstOffset = IntOffset(dstX, dstY),
