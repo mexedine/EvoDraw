@@ -25,6 +25,8 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.Polyline
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Share
@@ -55,6 +57,8 @@ import com.evodraw.app.model.PrintOptions
 import com.evodraw.app.model.PrintOrientationMode
 import com.evodraw.app.model.PrintScaleMode
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.stringResource
+import com.evodraw.app.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +69,9 @@ fun ExportImportSheet(
     onSharePng: () -> Unit,
     onExportPngAs: () -> Unit,
     onExportJpegAs: () -> Unit,
+    onExportSvg: () -> Unit,
+    onExportPdf: () -> Unit,
+    onExportGif: () -> Unit,
     onExportProjectJson: () -> Unit,
     onImportProjectJson: () -> Unit,
     onImportBackgroundImage: () -> Unit,
@@ -87,7 +94,7 @@ fun ExportImportSheet(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Text("Export & Import", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.export_import), style = MaterialTheme.typography.titleLarge)
 
             // Quick primary actions
             Row(
@@ -106,7 +113,7 @@ fun ExportImportSheet(
                 ) {
                     Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Save PNG")
+                    Text(stringResource(R.string.save_png))
                 }
                 OutlinedButton(
                     onClick = {
@@ -120,13 +127,13 @@ fun ExportImportSheet(
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Share")
+                    Text(stringResource(R.string.share))
                 }
             }
 
             // Export formats card
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Export File As", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.export_file_as), style = MaterialTheme.typography.titleSmall)
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                     shape = RoundedCornerShape(18.dp),
@@ -135,8 +142,8 @@ fun ExportImportSheet(
                     Column {
                         SheetActionRow(
                             icon = Icons.Rounded.SaveAlt,
-                            title = "PNG Image",
-                            subtitle = "Lossless quality with full detail",
+                            title = stringResource(R.string.png_image),
+                            subtitle = stringResource(R.string.lossless_quality_with_full_detail),
                             onClick = {
                                 onHapticTap()
                                 onExportPngAs()
@@ -148,8 +155,8 @@ fun ExportImportSheet(
                         )
                         SheetActionRow(
                             icon = Icons.Rounded.SaveAlt,
-                            title = "JPEG Image",
-                            subtitle = "Smaller file size for sharing",
+                            title = stringResource(R.string.jpeg_image),
+                            subtitle = stringResource(R.string.smaller_file_size_for_sharing),
                             onClick = {
                                 onHapticTap()
                                 onExportJpegAs()
@@ -160,9 +167,48 @@ fun ExportImportSheet(
                             color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
                         )
                         SheetActionRow(
+                            icon = Icons.Rounded.Polyline,
+                            title = stringResource(R.string.svg_vector),
+                            subtitle = stringResource(R.string.scalable_vector_for_other_apps),
+                            onClick = {
+                                onHapticTap()
+                                onExportSvg()
+                            }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                        )
+                        SheetActionRow(
+                            icon = Icons.Rounded.PictureAsPdf,
+                            title = stringResource(R.string.pdf_document),
+                            subtitle = stringResource(R.string.single_page_pdf_for_printing),
+                            onClick = {
+                                onHapticTap()
+                                onExportPdf()
+                            }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                        )
+                        SheetActionRow(
+                            icon = Icons.Rounded.Gif,
+                            title = stringResource(R.string.gif_animation),
+                            subtitle = stringResource(R.string.gif_animation_subtitle),
+                            onClick = {
+                                onHapticTap()
+                                onExportGif()
+                            }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                        )
+                        SheetActionRow(
                             icon = Icons.Rounded.Code,
-                            title = "Editable Project (.evodraw)",
-                            subtitle = "Save strokes to continue editing later",
+                            title = stringResource(R.string.editable_project_evodraw),
+                            subtitle = stringResource(R.string.save_strokes_to_continue_editing_later),
                             onClick = {
                                 onHapticTap()
                                 onExportProjectJson()
@@ -174,7 +220,7 @@ fun ExportImportSheet(
 
             // Import card
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Import Into Canvas", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.import_into_canvas), style = MaterialTheme.typography.titleSmall)
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                     shape = RoundedCornerShape(18.dp),
@@ -183,8 +229,8 @@ fun ExportImportSheet(
                     Column {
                         SheetActionRow(
                             icon = Icons.Rounded.FileOpen,
-                            title = "EvoDraw Project (.evodraw)",
-                            subtitle = "Replace or merge saved strokes",
+                            title = stringResource(R.string.evodraw_project_evodraw),
+                            subtitle = stringResource(R.string.replace_or_merge_saved_strokes),
                             onClick = {
                                 onHapticTap()
                                 onImportProjectJson()
@@ -196,8 +242,8 @@ fun ExportImportSheet(
                         )
                         SheetActionRow(
                             icon = Icons.Rounded.Image,
-                            title = "Background / Reference Image",
-                            subtitle = "Trace or sketch over a photo",
+                            title = stringResource(R.string.background_reference_image),
+                            subtitle = stringResource(R.string.trace_or_sketch_over_a_photo),
                             onClick = {
                                 onHapticTap()
                                 onImportBackgroundImage()
@@ -223,7 +269,7 @@ fun ExportImportSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "Reference Image Opacity · ${(backgroundImageAlpha * 100).roundToInt()}%",
+                                stringResource(R.string.reference_image_opacity, (backgroundImageAlpha * 100).roundToInt()),
                                 style = MaterialTheme.typography.titleSmall
                             )
                             TextButton(onClick = {
@@ -232,7 +278,7 @@ fun ExportImportSheet(
                             }) {
                                 Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Remove")
+                                Text(stringResource(R.string.remove))
                             }
                         }
                         Slider(
@@ -333,7 +379,7 @@ fun PrintOptionsDialog(
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
-                Text("Print Options", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.print_options), style = MaterialTheme.typography.titleLarge)
             }
 
             if (previewBitmap != null) {
@@ -350,7 +396,7 @@ fun PrintOptionsDialog(
                     ) {
                         Image(
                             bitmap = previewBitmap.asImageBitmap(),
-                            contentDescription = "Print preview",
+                            contentDescription = stringResource(R.string.print_preview),
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
@@ -361,8 +407,8 @@ fun PrintOptionsDialog(
             }
 
             SegmentedOptionRow(
-                title = "Page Scaling",
-                options = PrintScaleMode.entries.map { it.label },
+                title = stringResource(R.string.page_scaling),
+                options = PrintScaleMode.entries.map { stringResource(it.label) },
                 selectedIndex = PrintScaleMode.entries.indexOf(printOptions.scaleMode),
                 onSelect = { idx ->
                     onHapticTap()
@@ -371,8 +417,8 @@ fun PrintOptionsDialog(
             )
 
             SegmentedOptionRow(
-                title = "Orientation",
-                options = PrintOrientationMode.entries.map { it.label },
+                title = stringResource(R.string.orientation),
+                options = PrintOrientationMode.entries.map { stringResource(it.label) },
                 selectedIndex = PrintOrientationMode.entries.indexOf(printOptions.orientation),
                 onSelect = { idx ->
                     onHapticTap()
@@ -381,8 +427,8 @@ fun PrintOptionsDialog(
             )
 
             SegmentedOptionRow(
-                title = "Color Output",
-                options = PrintColorOption.entries.map { it.label },
+                title = stringResource(R.string.color_output),
+                options = PrintColorOption.entries.map { stringResource(it.label) },
                 selectedIndex = PrintColorOption.entries.indexOf(printOptions.colorMode),
                 onSelect = { idx ->
                     onHapticTap()
@@ -401,7 +447,7 @@ fun PrintOptionsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text("Include Paper & Grid", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.include_paper_grid), style = MaterialTheme.typography.titleSmall)
                         Text(
                             "Turn off to print on plain white and save ink",
                             style = MaterialTheme.typography.bodyMedium,
@@ -432,7 +478,7 @@ fun PrintOptionsDialog(
                         .weight(1f)
                         .height(50.dp)
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
                 Button(
                     onClick = {
@@ -446,7 +492,7 @@ fun PrintOptionsDialog(
                 ) {
                     Icon(Icons.Rounded.Print, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Print")
+                    Text(stringResource(R.string.print))
                 }
             }
         }

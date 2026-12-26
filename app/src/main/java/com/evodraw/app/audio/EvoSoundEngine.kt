@@ -16,6 +16,8 @@ import kotlin.random.Random
 
 class EvoSoundEngine(context: Context) {
     private val appContext = context.applicationContext
+
+    @Volatile
     private var soundPool: SoundPool? = null
 
     private var tapSoundId: Int = 0
@@ -85,21 +87,17 @@ class EvoSoundEngine(context: Context) {
     fun playTouchPress() {
         val current = settings
         if (!current.touchSoundsEnabled || !isInitialized) return
-        val pool = soundPool ?: return
-        if (tapSoundId == 0) return
         val vol = (current.soundVolume * 0.65f).coerceIn(0f, 1f)
-        pool.play(tapSoundId, vol, vol, 1, 0, 1.0f)
+        safePlay(tapSoundId, vol, vol, 1, 0, 1.0f)
     }
 
     fun playStrokeDown(brushType: BrushType) {
         val current = settings
         if (!current.drawingSoundsEnabled || !isInitialized) return
-        val pool = soundPool ?: return
         val id = if (brushType == BrushType.ERASER) eraserSoundId else brushSoundId
-        if (id == 0) return
         val vol = (current.soundVolume * 0.32f).coerceIn(0f, 1f)
         val pitch = brushBasePitch(brushType)
-        pool.play(id, vol, vol, 1, 0, pitch)
+        safePlay(id, vol, vol, 1, 0, pitch)
         lastMotionSoundTimeMs = System.currentTimeMillis()
     }
 
@@ -112,63 +110,58 @@ class EvoSoundEngine(context: Context) {
         if (now - lastMotionSoundTimeMs < 65L) return
         lastMotionSoundTimeMs = now
 
-        val pool = soundPool ?: return
         val id = if (brushType == BrushType.ERASER) eraserSoundId else brushSoundId
-        if (id == 0) return
-
         val speedFactor = (distancePx / 42f).coerceIn(0.25f, 1.0f)
         val vol = (current.soundVolume * 0.42f * speedFactor).coerceIn(0.04f, 1f)
         val pitch = (brushBasePitch(brushType) + (speedFactor - 0.5f) * 0.28f).coerceIn(0.7f, 1.6f)
-        pool.play(id, vol, vol, 0, 0, pitch)
+        safePlay(id, vol, vol, 0, 0, pitch)
     }
 
     fun playUndo() {
         val current = settings
         if (!current.touchSoundsEnabled || !isInitialized) return
-        val pool = soundPool ?: return
-        if (undoSoundId != 0) {
-            val vol = (current.soundVolume * 0.6f).coerceIn(0f, 1f)
-            pool.play(undoSoundId, vol, vol, 1, 0, 1.0f)
-        }
+        val vol = (current.soundVolume * 0.6f).coerceIn(0f, 1f)
+        safePlay(undoSoundId, vol, vol, 1, 0, 1.0f)
     }
 
     fun playRedo() {
         val current = settings
         if (!current.touchSoundsEnabled || !isInitialized) return
-        val pool = soundPool ?: return
-        if (redoSoundId != 0) {
-            val vol = (current.soundVolume * 0.6f).coerceIn(0f, 1f)
-            pool.play(redoSoundId, vol, vol, 1, 0, 1.0f)
-        }
+        val vol = (current.soundVolume * 0.6f).coerceIn(0f, 1f)
+        safePlay(redoSoundId, vol, vol, 1, 0, 1.0f)
     }
 
     fun playClear() {
         val current = settings
         if (!current.touchSoundsEnabled || !isInitialized) return
-        val pool = soundPool ?: return
-        if (clearSoundId != 0) {
-            val vol = (current.soundVolume * 0.65f).coerceIn(0f, 1f)
-            pool.play(clearSoundId, vol, vol, 1, 0, 1.0f)
-        }
+        val vol = (current.soundVolume * 0.65f).coerceIn(0f, 1f)
+        safePlay(clearSoundId, vol, vol, 1, 0, 1.0f)
     }
 
     fun playSuccessChime() {
         val current = settings
         if (!current.touchSoundsEnabled || !isInitialized) return
-        val pool = soundPool ?: return
-        if (chimeSoundId != 0) {
-            val vol = (current.soundVolume * 0.7f).coerceIn(0f, 1f)
-            pool.play(chimeSoundId, vol, vol, 1, 0, 1.0f)
-        }
+        val vol = (current.soundVolume * 0.7f).coerceIn(0f, 1f)
+        safePlay(chimeSoundId, vol, vol, 1, 0, 1.0f)
     }
 
     fun release() {
+        // Flag first so concurrent play calls bail out before the pool is torn down
+        isInitialized = false
         try {
             soundPool?.release()
         } catch (_: Throwable) {
         }
         soundPool = null
-        isInitialized = false
+    }
+
+    // SoundPool.play on a released pool can throw; never let audio crash the UI thread
+    private fun safePlay(soundId: Int, leftVol: Float, rightVol: Float, priority: Int, loop: Int, rate: Float) {
+        if (soundId == 0) return
+        try {
+            soundPool?.play(soundId, leftVol, rightVol, priority, loop, rate)
+        } catch (_: Throwable) {
+        }
     }
 
     private fun brushBasePitch(brushType: BrushType): Float = when (brushType) {

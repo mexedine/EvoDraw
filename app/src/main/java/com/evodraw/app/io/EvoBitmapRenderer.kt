@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Typeface
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
@@ -13,7 +14,11 @@ import android.graphics.RectF
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
+import com.evodraw.app.model.Layer
 import com.evodraw.app.model.ShapeTool
+import com.evodraw.app.model.StrokePoint
+import com.evodraw.app.model.pressureWidthFactor
+import com.evodraw.app.model.strokeHasPressure
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -29,7 +34,7 @@ object EvoBitmapRenderer {
     fun renderArtworkBitmap(
         width: Int,
         height: Int,
-        strokes: List<DrawStroke>,
+        layers: List<Layer>,
         canvasBackgroundArgb: Long,
         canvasPattern: CanvasPattern,
         backgroundBitmap: Bitmap?,
@@ -57,7 +62,7 @@ object EvoBitmapRenderer {
         canvas.drawColor(bgInt)
 
         if (includeBackground) {
-            drawPattern(canvas, bgInt, canvasPattern, safeW.toFloat(), safeH.toFloat())
+            drawPatternToCanvas(canvas, bgInt, canvasPattern, safeW.toFloat(), safeH.toFloat())
             if (backgroundBitmap != null && !backgroundBitmap.isRecycled) {
                 val imgScale = min(
                     safeW.toFloat() / backgroundBitmap.width.toFloat(),
@@ -79,17 +84,27 @@ object EvoBitmapRenderer {
             }
         }
 
-        // Offscreen stroke layer so BlendMode.Clear eraser reveals paper cleanly
-        val layerId = canvas.saveLayer(0f, 0f, safeW.toFloat(), safeH.toFloat(), null)
-        for (stroke in strokes) {
-            drawStrokeToAndroidCanvas(canvas, stroke)
+        // Each visible layer gets its own offscreen layer so a CLEAR eraser only
+        // erases within its own layer, and the layer's opacity applies on composite
+        for (layer in layers) {
+            if (!layer.visible) continue
+            val layerPaint = Paint().apply {
+                alpha = (layer.opacity.coerceIn(0.05f, 1f) * 255).roundToInt()
+            }
+            val layerId = canvas.saveLayer(0f, 0f, safeW.toFloat(), safeH.toFloat(), layerPaint)
+            for (stroke in layer.strokes) {
+                drawStrokeToAndroidCanvas(canvas, stroke)
+            }
+            for (text in layer.texts) {
+                drawTextToCanvas(canvas, text)
+            }
+            canvas.restoreToCount(layerId)
         }
-        canvas.restoreToCount(layerId)
 
         return output
     }
 
-    private fun drawPattern(
+    fun drawPatternToCanvas(
         canvas: Canvas,
         bgColor: Int,
         pattern: CanvasPattern,
@@ -149,13 +164,88 @@ object EvoBitmapRenderer {
         }
     }
 
-    private fun drawStrokeToAndroidCanvas(canvas: Canvas, stroke: DrawStroke) {
+    companion object {
+        /** Maps a [CanvasText.fontStyle] (EvoFontOption name) to an Android Typeface. */
+        fun typefaceForStyle(style: String): Typeface = when (style) {
+            "SERIF" -> Typeface.SERIF
+            "MONO" -> Typeface.MONOSPACE
+            "DISPLAY" -> Typeface.CURSIVE
+            else -> Typeface.SANS_SERIF
+        }
+    }
+
+    private fun drawTextToCanvas(canvas: Canvas, text: com.evodraw.app.model.CanvasText, layerAlpha: Float = 1f) {
+        if (text.text.isEmpty()) return
+        val baseInt = text.colorArgb.toInt()
+        val alphaInt = (text.alpha.coerceIn(0.05f, 1f) * layerAlpha * 255).roundToInt()
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(alphaInt, Color.red(baseInt), Color.green(baseInt), Color.blue(baseInt))
+            textSize = text.sizePx
+            typeface = typefaceForStyle(text.fontStyle)
+        }
+        // y is the top of the text box; drawText expects the baseline
+        canvas.drawText(text.text, text.x, text.y + text.sizePx, paint)
+    }
+
+    /**
+     * Renders a single layer (strokes + text stamps) onto a transparent bitmap sized for
+     * a [viewW]x[viewH] view of a [docW]x[docH] document (fit + centered, no zoom/pan).
+     * Layer opacity is baked into the paints; eraser strokes CLEAR inside the bitmap so
+     * they stay layer-local. Returns null for invisible/empty layers.
+     */
+    fun renderLayerToBitmap(
+        layer: Layer,
+        viewW: Int,
+        viewH: Int,
+        docW: Int,
+        docH: Int,
+        maxEdge: Int = 1600
+    ): Bitmap? {
+        if (!layer.visible) return null
+        if (layer.strokes.isEmpty() && layer.texts.isEmpty()) return null
+        val scale = min(1f, maxEdge / maxOf(viewW, viewH).toFloat())
+        val w = maxOf(8, (viewW * scale).roundToInt())
+        val h = maxOf(8, (viewH * scale).roundToInt())
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val base = min(w / docW.toFloat(), h / docH.toFloat())
+        val offX = (w - docW * base) / 2f
+        val offY = (h - docH * base) / 2f
+        canvas.translate(offX, offY)
+        canvas.scale(base, base)
+        val layerAlpha = layer.opacity.coerceIn(0.05f, 1f)
+        for (stroke in layer.strokes) {
+            drawStrokeToAndroidCanvas(canvas, stroke, layerAlpha)
+        }
+        for (text in layer.texts) {
+            drawTextToCanvas(canvas, text, layerAlpha)
+        }
+        return bmp
+    }
+
+    private fun drawStrokeToAndroidCanvas(canvas: Canvas, stroke: DrawStroke, layerAlpha: Float = 1f) {
         val pts = stroke.points
         if (pts.isEmpty()) return
 
         val baseInt = stroke.colorArgb.toInt()
-        val alphaInt = (stroke.alpha.coerceIn(0.05f, 1f) * 255).roundToInt()
+        val alphaInt = (stroke.alpha.coerceIn(0.05f, 1f) * layerAlpha * 255).roundToInt()
         val colorWithAlpha = Color.argb(alphaInt, Color.red(baseInt), Color.green(baseInt), Color.blue(baseInt))
+
+        if (stroke.filled) {
+            if (pts.size >= 3) {
+                val path = Path().apply {
+                    moveTo(pts[0].x, pts[0].y)
+                    for (i in 1 until pts.size) lineTo(pts[i].x, pts[i].y)
+                    close()
+                }
+                val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = colorWithAlpha
+                    style = Paint.Style.FILL
+                }
+                canvas.drawPath(path, fillPaint)
+            }
+            return
+        }
 
         if (stroke.shapeTool != ShapeTool.FREEHAND && pts.size >= 2) {
             drawShapeToCanvas(canvas, stroke, colorWithAlpha)
@@ -187,7 +277,9 @@ object EvoBitmapRenderer {
                     strokeJoin = Paint.Join.ROUND
                 }
                 if (pts.size == 1) {
-                    canvas.drawCircle(pts[0].x, pts[0].y, stroke.strokeWidth / 2f, paint)
+                    canvas.drawCircle(pts[0].x, pts[0].y, stroke.strokeWidth / 2f * pressureWidthFactor(pts[0].pressure), paint)
+                } else if (strokeHasPressure(stroke)) {
+                    drawPressureSegmentsAndroid(canvas, pts, paint, stroke.strokeWidth)
                 } else {
                     canvas.drawPath(buildAndroidPath(pts), paint)
                 }
@@ -209,8 +301,10 @@ object EvoBitmapRenderer {
                     strokeJoin = Paint.Join.BEVEL
                 }
                 if (pts.size == 1) {
-                    val half = stroke.strokeWidth / 2f
+                    val half = stroke.strokeWidth / 2f * pressureWidthFactor(pts[0].pressure)
                     canvas.drawRect(pts[0].x - half, pts[0].y - half, pts[0].x + half, pts[0].y + half, paint)
+                } else if (strokeHasPressure(stroke)) {
+                    drawPressureSegmentsAndroid(canvas, pts, paint, stroke.strokeWidth * 1.25f)
                 } else {
                     canvas.drawPath(buildAndroidPath(pts), paint)
                 }
@@ -330,6 +424,53 @@ object EvoBitmapRenderer {
         val end = stroke.points.last()
         val isEraser = stroke.brushType == BrushType.ERASER
 
+        val left = min(start.x, end.x)
+        val top = min(start.y, end.y)
+        val right = max(start.x, end.x)
+        val bottom = max(start.y, end.y)
+
+        // GLOW shapes get the same two-pass halo as on the live canvas (StrokeRenderer),
+        // so exports/prints match what the user saw while drawing
+        if (stroke.brushType == BrushType.GLOW) {
+            val baseInt = stroke.colorArgb.toInt()
+            val alphaInt = (stroke.alpha.coerceIn(0.05f, 1f) * 255).roundToInt()
+            val outerColor = Color.argb(
+                (alphaInt * 0.25f).roundToInt(),
+                Color.red(baseInt), Color.green(baseInt), Color.blue(baseInt)
+            )
+            val coreColor = blendToWhite(baseInt, 0.5f, alphaInt)
+            val outerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                color = outerColor
+                strokeWidth = stroke.strokeWidth * 2.3f
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+            }
+            val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                color = coreColor
+                strokeWidth = stroke.strokeWidth * 0.7f
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+            }
+            when (stroke.shapeTool) {
+                ShapeTool.FREEHAND -> Unit
+                ShapeTool.LINE -> {
+                    canvas.drawLine(start.x, start.y, end.x, end.y, outerPaint)
+                    canvas.drawLine(start.x, start.y, end.x, end.y, corePaint)
+                }
+                ShapeTool.RECTANGLE -> {
+                    canvas.drawRect(left, top, right, bottom, outerPaint)
+                    canvas.drawRect(left, top, right, bottom, corePaint)
+                }
+                ShapeTool.CIRCLE -> {
+                    canvas.drawOval(left, top, right, bottom, outerPaint)
+                    canvas.drawOval(left, top, right, bottom, corePaint)
+                }
+            }
+            return
+        }
+
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = stroke.strokeWidth
@@ -348,16 +489,28 @@ object EvoBitmapRenderer {
             }
         }
 
-        val left = min(start.x, end.x)
-        val top = min(start.y, end.y)
-        val right = max(start.x, end.x)
-        val bottom = max(start.y, end.y)
-
         when (stroke.shapeTool) {
             ShapeTool.FREEHAND -> Unit
             ShapeTool.LINE -> canvas.drawLine(start.x, start.y, end.x, end.y, paint)
             ShapeTool.RECTANGLE -> canvas.drawRect(left, top, right, bottom, paint)
             ShapeTool.CIRCLE -> canvas.drawOval(left, top, right, bottom, paint)
+        }
+    }
+
+    /** Segment-wise draw so width follows local pressure (round caps keep it continuous). */
+    private fun drawPressureSegmentsAndroid(
+        canvas: Canvas,
+        pts: List<StrokePoint>,
+        paint: Paint,
+        baseWidth: Float
+    ) {
+        paint.style = Paint.Style.STROKE
+        paint.strokeCap = Paint.Cap.ROUND
+        for (i in 1 until pts.size) {
+            val p0 = pts[i - 1]
+            val p1 = pts[i]
+            paint.strokeWidth = baseWidth * (pressureWidthFactor(p0.pressure) + pressureWidthFactor(p1.pressure)) * 0.5f
+            canvas.drawLine(p0.x, p0.y, p1.x, p1.y, paint)
         }
     }
 
@@ -380,6 +533,4 @@ object EvoBitmapRenderer {
         val b = (Color.blue(colorInt) + (255 - Color.blue(colorInt)) * amount).roundToInt().coerceIn(0, 255)
         return Color.argb(alphaInt, r, g, b)
     }
-
-    fun suppressUnusedWarning(matrix: Matrix) = matrix
 }

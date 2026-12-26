@@ -3,6 +3,7 @@ package com.evodraw.app.io
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.print.PrintHelper
+import com.evodraw.app.R
 import com.evodraw.app.model.PrintColorOption
 import com.evodraw.app.model.PrintOptions
 import com.evodraw.app.model.PrintOrientationMode
@@ -16,7 +17,7 @@ object EvoPrintHelper {
         context: Context,
         bitmap: Bitmap,
         options: PrintOptions,
-        jobName: String = "EvoDraw Artwork"
+        jobName: String = context.getString(R.string.print_job_name)
     ): Result<Unit> {
         return runCatching {
             check(PrintHelper.systemSupportsPrint()) { "Printing is not supported on this device" }

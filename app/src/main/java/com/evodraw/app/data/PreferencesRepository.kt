@@ -1,10 +1,12 @@
 package com.evodraw.app.data
 
 import android.content.Context
+import androidx.compose.ui.unit.IntSize
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.EvoFontOption
 import com.evodraw.app.model.EvoThemePreset
 import com.evodraw.app.model.SoundAndTouchSettings
+import com.evodraw.app.model.SymmetryMode
 import com.evodraw.app.model.UiCustomization
 
 class PreferencesRepository(context: Context) {
@@ -22,7 +24,9 @@ class PreferencesRepository(context: Context) {
             customAccentArgb = prefs.getLong(KEY_CUSTOM_ACCENT, 0xFF5B5CE2L),
             canvasBackgroundArgb = prefs.getLong(KEY_CANVAS_BG, 0xFFFFFFFFL),
             canvasPattern = enumValueOrDefault(patternName, CanvasPattern.SOLID),
-            compactFloatingBars = prefs.getBoolean(KEY_COMPACT_BARS, false)
+            compactFloatingBars = prefs.getBoolean(KEY_COMPACT_BARS, false),
+            snapEnabled = prefs.getBoolean(KEY_SNAP, false),
+            symmetryMode = enumValueOrDefault(prefs.getString(KEY_SYMMETRY, null), SymmetryMode.NONE)
         )
     }
 
@@ -35,6 +39,8 @@ class PreferencesRepository(context: Context) {
             .putLong(KEY_CANVAS_BG, ui.canvasBackgroundArgb)
             .putString(KEY_CANVAS_PATTERN, ui.canvasPattern.name)
             .putBoolean(KEY_COMPACT_BARS, ui.compactFloatingBars)
+            .putBoolean(KEY_SNAP, ui.snapEnabled)
+            .putString(KEY_SYMMETRY, ui.symmetryMode.name)
             .apply()
     }
 
@@ -56,6 +62,25 @@ class PreferencesRepository(context: Context) {
             .putBoolean(KEY_RIPPLE, settings.touchRippleEnabled)
             .putFloat(KEY_VOLUME, settings.soundVolume)
             .apply()
+    }
+
+    fun loadDocumentSize(): IntSize {
+        val w = prefs.getInt(KEY_DOC_WIDTH, DEFAULT_DOC_WIDTH)
+        val h = prefs.getInt(KEY_DOC_HEIGHT, DEFAULT_DOC_HEIGHT)
+        return IntSize(w.coerceIn(64, 8192), h.coerceIn(64, 8192))
+    }
+
+    fun saveDocumentSize(width: Int, height: Int) {
+        prefs.edit()
+            .putInt(KEY_DOC_WIDTH, width.coerceIn(64, 8192))
+            .putInt(KEY_DOC_HEIGHT, height.coerceIn(64, 8192))
+            .apply()
+    }
+
+    fun loadSeenOnboarding(): Boolean = prefs.getBoolean(KEY_SEEN_ONBOARDING, false)
+
+    fun markSeenOnboarding() {
+        prefs.edit().putBoolean(KEY_SEEN_ONBOARDING, true).apply()
     }
 
     fun loadRecentColors(): List<Long> {
@@ -94,6 +119,13 @@ class PreferencesRepository(context: Context) {
         private const val KEY_RIPPLE = "touch_ripple"
         private const val KEY_VOLUME = "sound_volume"
         private const val KEY_RECENT_COLORS = "recent_colors"
+        private const val KEY_DOC_WIDTH = "doc_width"
+        private const val KEY_DOC_HEIGHT = "doc_height"
+        private const val KEY_SEEN_ONBOARDING = "seen_onboarding"
+        private const val KEY_SNAP = "snap_enabled"
+        private const val KEY_SYMMETRY = "symmetry_mode"
+        private const val DEFAULT_DOC_WIDTH = 1080
+        private const val DEFAULT_DOC_HEIGHT = 1920
 
         val DEFAULT_SWATCHES = listOf(
             0xFF111827L,

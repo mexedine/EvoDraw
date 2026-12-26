@@ -3,6 +3,7 @@ package com.evodraw.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,28 +44,44 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.EvoFontOption
 import com.evodraw.app.model.EvoThemePreset
 import com.evodraw.app.model.SoundAndTouchSettings
+import com.evodraw.app.model.SymmetryMode
 import com.evodraw.app.model.UiCustomization
 import com.evodraw.app.ui.theme.presetDefaultAccent
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.stringResource
+import com.evodraw.app.R
+
+private val documentPresets = listOf(
+    Triple(R.string.doc_a4_300, 2480, 3508),
+    Triple(R.string.doc_a4_150, 1240, 1754),
+    Triple(R.string.doc_square, 2048, 2048),
+    Triple(R.string.doc_wide_16_9, 1920, 1080),
+    Triple(R.string.doc_tall_9_16, 1080, 1920)
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomizeUiSheet(
     uiCustomization: UiCustomization,
     soundSettings: SoundAndTouchSettings,
+    documentSize: IntSize,
     onSelectTheme: (EvoThemePreset) -> Unit,
     onSelectFont: (EvoFontOption) -> Unit,
     onToggleCustomAccent: (Boolean) -> Unit,
     onSelectAccentColor: (Long) -> Unit,
     onSelectCanvasBg: (Long) -> Unit,
     onSelectCanvasPattern: (CanvasPattern) -> Unit,
+    onSelectDocumentSize: (IntSize) -> Unit,
     onToggleCompactBars: (Boolean) -> Unit,
+    onToggleSnap: (Boolean) -> Unit,
+    onSelectSymmetry: (SymmetryMode) -> Unit,
     onUpdateSoundSettings: ((SoundAndTouchSettings) -> SoundAndTouchSettings) -> Unit,
     onOpenColorMixer: () -> Unit,
     onTestSound: () -> Unit,
@@ -73,7 +90,7 @@ fun CustomizeUiSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var activeTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Look", "Canvas", "Sound")
+    val tabs = listOf(stringResource(R.string.tab_look), stringResource(R.string.tab_canvas), stringResource(R.string.tab_sound))
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -87,7 +104,7 @@ fun CustomizeUiSheet(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Text("Studio Customization", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.studio_customization), style = MaterialTheme.typography.titleLarge)
 
             // Spacious segmented tab selector
             Surface(
@@ -132,7 +149,7 @@ fun CustomizeUiSheet(
                 0 -> {
                     // Theme Grid (2 columns)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("App Theme", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.app_theme), style = MaterialTheme.typography.titleSmall)
                         EvoThemePreset.entries.chunked(2).forEach { pair ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -174,7 +191,7 @@ fun CustomizeUiSheet(
                                             )
                                             Spacer(Modifier.width(10.dp))
                                             Text(
-                                                text = preset.label,
+                                                text = stringResource(preset.label),
                                                 style = MaterialTheme.typography.labelLarge,
                                                 maxLines = 1,
                                                 modifier = Modifier.weight(1f)
@@ -197,7 +214,7 @@ fun CustomizeUiSheet(
 
                     // Font Grid (2 columns with large Aa preview)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("UI Font Style", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.ui_font_style), style = MaterialTheme.typography.titleSmall)
                         EvoFontOption.entries.chunked(2).forEach { pair ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -236,14 +253,14 @@ fun CustomizeUiSheet(
                                             modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp)
                                         ) {
                                             Text(
-                                                text = "Aa",
+                                                text = stringResource(R.string.aa),
                                                 fontSize = 22.sp,
                                                 fontFamily = previewFamily,
                                                 fontWeight = FontWeight.Bold
                                             )
                                             Spacer(Modifier.height(2.dp))
                                             Text(
-                                                text = font.label,
+                                                text = stringResource(font.label),
                                                 fontFamily = previewFamily,
                                                 style = MaterialTheme.typography.labelMedium
                                             )
@@ -265,8 +282,8 @@ fun CustomizeUiSheet(
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             SettingSwitchRow(
-                                title = "Custom UI Accent Color",
-                                subtitle = "Override preset highlight color",
+                                title = stringResource(R.string.custom_ui_accent_color),
+                                subtitle = stringResource(R.string.override_preset_highlight_color),
                                 checked = uiCustomization.useCustomAccent,
                                 onCheckedChange = {
                                     onHapticTap()
@@ -305,15 +322,15 @@ fun CustomizeUiSheet(
                                 ) {
                                     Icon(Icons.Rounded.Palette, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Open Color Mixer")
+                                    Text(stringResource(R.string.open_color_mixer))
                                 }
                             }
 
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
 
                             SettingSwitchRow(
-                                title = "Floating Pill Toolbars",
-                                subtitle = "Detached rounded bars over the canvas",
+                                title = stringResource(R.string.floating_pill_toolbars),
+                                subtitle = stringResource(R.string.detached_rounded_bars_over_the_canvas),
                                 checked = uiCustomization.compactFloatingBars,
                                 onCheckedChange = {
                                     onHapticTap()
@@ -325,6 +342,99 @@ fun CustomizeUiSheet(
                 }
 
                 1 -> {
+                    // Document Size: the coordinate space strokes live in and the
+                    // resolution exports/prints render at (independent of the screen)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(R.string.document_size), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(R.string.document_size_current, documentSize.width, documentSize.height),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            documentPresets.forEach { (labelRes, w, h) ->
+                                val selected = documentSize.width == w && documentSize.height == h
+                                Surface(
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .border(
+                                            width = if (selected) 2.dp else 1.dp,
+                                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                                            shape = RoundedCornerShape(12.dp)
+                                        )
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            onHapticTap()
+                                            onSelectDocumentSize(IntSize(w, h))
+                                        }
+                                ) {
+                                    Text(
+                                        text = stringResource(labelRes),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Symmetry modes
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(R.string.symmetry), style = MaterialTheme.typography.titleSmall)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            SymmetryMode.entries.forEach { mode ->
+                                val selected = uiCustomization.symmetryMode == mode
+                                Surface(
+                                    color = if (selected) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .border(
+                                            width = if (selected) 2.dp else 1.dp,
+                                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                                            shape = RoundedCornerShape(12.dp)
+                                        )
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            onHapticTap()
+                                            onSelectSymmetry(mode)
+                                        }
+                                ) {
+                                    Text(
+                                        text = stringResource(symmetryLabel(mode)),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    SettingSwitchRow(
+                        title = stringResource(R.string.snap_to_grid),
+                        subtitle = stringResource(R.string.snap_to_grid_subtitle),
+                        checked = uiCustomization.snapEnabled,
+                        onCheckedChange = {
+                            onHapticTap()
+                            onToggleSnap(it)
+                        }
+                    )
+
                     // Canvas Paper Color
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
@@ -335,7 +445,7 @@ fun CustomizeUiSheet(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text("Paper Background Color", style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.paper_background_color), style = MaterialTheme.typography.titleSmall)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
@@ -361,7 +471,7 @@ fun CustomizeUiSheet(
 
                     // Guide Pattern Grid (2x2)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Canvas Guides", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.canvas_guides), style = MaterialTheme.typography.titleSmall)
                         CanvasPattern.entries.chunked(2).forEach { pair ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -394,7 +504,7 @@ fun CustomizeUiSheet(
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
                                         ) {
-                                            Text(pattern.label, style = MaterialTheme.typography.labelLarge)
+                                            Text(stringResource(pattern.label), style = MaterialTheme.typography.labelLarge)
                                             if (selected) {
                                                 Icon(
                                                     imageVector = Icons.Rounded.Check,
@@ -423,8 +533,8 @@ fun CustomizeUiSheet(
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             SettingSwitchRow(
-                                title = "Drawing Motion Sounds",
-                                subtitle = "Brush & paper audio while sketching",
+                                title = stringResource(R.string.drawing_motion_sounds),
+                                subtitle = stringResource(R.string.brush_paper_audio_while_sketching),
                                 checked = soundSettings.drawingSoundsEnabled,
                                 onCheckedChange = { enabled ->
                                     onHapticTap()
@@ -433,8 +543,8 @@ fun CustomizeUiSheet(
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                             SettingSwitchRow(
-                                title = "UI Touch Press Sounds",
-                                subtitle = "Tactile click on tools, undo, redo & save",
+                                title = stringResource(R.string.ui_touch_press_sounds),
+                                subtitle = stringResource(R.string.tactile_click_on_tools_undo_redo_save),
                                 checked = soundSettings.touchSoundsEnabled,
                                 onCheckedChange = { enabled ->
                                     onHapticTap()
@@ -443,8 +553,8 @@ fun CustomizeUiSheet(
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                             SettingSwitchRow(
-                                title = "Haptic Touch Presses",
-                                subtitle = "Subtle vibration feedback on touch",
+                                title = stringResource(R.string.haptic_touch_presses),
+                                subtitle = stringResource(R.string.subtle_vibration_feedback_on_touch),
                                 checked = soundSettings.hapticsEnabled,
                                 onCheckedChange = { enabled ->
                                     onHapticTap()
@@ -453,8 +563,8 @@ fun CustomizeUiSheet(
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                             SettingSwitchRow(
-                                title = "Touch Press Visual Ripple",
-                                subtitle = "Ink ring pulse where your finger lands",
+                                title = stringResource(R.string.touch_press_visual_ripple),
+                                subtitle = stringResource(R.string.ink_ring_pulse_where_your_finger_lands),
                                 checked = soundSettings.touchRippleEnabled,
                                 onCheckedChange = { enabled ->
                                     onHapticTap()
@@ -480,7 +590,7 @@ fun CustomizeUiSheet(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    "Audio Volume · ${(soundSettings.soundVolume * 100).roundToInt()}%",
+                                    stringResource(R.string.audio_volume, (soundSettings.soundVolume * 100).roundToInt()),
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 OutlinedButton(onClick = {
@@ -489,7 +599,7 @@ fun CustomizeUiSheet(
                                 }) {
                                     Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Test")
+                                    Text(stringResource(R.string.test))
                                 }
                             }
                             Slider(

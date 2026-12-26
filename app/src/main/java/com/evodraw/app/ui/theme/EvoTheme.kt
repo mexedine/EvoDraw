@@ -45,7 +45,10 @@ fun presetDefaultAccent(preset: EvoThemePreset): Color = when (preset) {
     EvoThemePreset.SOLARIZED_PAPER -> Color(0xFF268BD2)
     EvoThemePreset.CYBER_NEON -> Color(0xFF00E5FF)
     EvoThemePreset.PASTEL_BLOSSOM -> Color(0xFFDB2777)
-    EvoThemePreset.HIGH_CONTRAST -> Color(0xFFFFD600)
+    EvoThemePreset.HIGH_CONTRAST -> Color(0xFFFFD600),
+    EvoThemePreset.FOREST -> Color(0xFF059669),
+    EvoThemePreset.SUNSET -> Color(0xFFFB7185),
+    EvoThemePreset.BLUEPRINT -> Color(0xFF60A5FA)
 }
 
 private fun buildColorScheme(preset: EvoThemePreset, accent: Color): Pair<ColorScheme, EvoThemeColors> {
@@ -199,6 +202,81 @@ private fun buildColorScheme(preset: EvoThemePreset, accent: Color): Pair<ColorS
                 toolbarContent = Color.White,
                 chipSelectedContainer = accent,
                 chipSelectedContent = Color.Black,
+                isDark = true
+            )
+        }
+
+        EvoThemePreset.FOREST -> {
+            lightColorScheme(
+                primary = accent,
+                onPrimary = onAccent,
+                primaryContainer = accentTint,
+                onPrimaryContainer = Color(0xFF064E3B),
+                secondary = Color(0xFFA16207),
+                background = Color(0xFFF0FDF4),
+                onBackground = Color(0xFF052E16),
+                surface = Color(0xFFFFFFFF),
+                onSurface = Color(0xFF052E16),
+                surfaceVariant = Color(0xFFDCFCE7),
+                onSurfaceVariant = Color(0xFF166534),
+                outline = Color(0xFFBBF7D0)
+            ) to EvoThemeColors(
+                preset = preset,
+                accent = accent,
+                toolbarContainer = Color(0xF5FFFFFF),
+                toolbarContent = Color(0xFF052E16),
+                chipSelectedContainer = accent.copy(alpha = 0.16f),
+                chipSelectedContent = accent,
+                isDark = false
+            )
+        }
+
+        EvoThemePreset.SUNSET -> {
+            darkColorScheme(
+                primary = accent,
+                onPrimary = onAccent,
+                primaryContainer = accentTint,
+                onPrimaryContainer = Color(0xFF881337),
+                secondary = Color(0xFFFBBF24),
+                background = Color(0xFF1C0A14),
+                onBackground = Color(0xFFFDF2F4),
+                surface = Color(0xFF2E1220),
+                onSurface = Color(0xFFFDF2F4),
+                surfaceVariant = Color(0xFF4A1D2E),
+                onSurfaceVariant = Color(0xFFF9A8B8),
+                outline = Color(0xFF7C2D42)
+            ) to EvoThemeColors(
+                preset = preset,
+                accent = accent,
+                toolbarContainer = Color(0xF22E1220),
+                toolbarContent = Color(0xFFFDF2F4),
+                chipSelectedContainer = accent.copy(alpha = 0.25f),
+                chipSelectedContent = accent,
+                isDark = true
+            )
+        }
+
+        EvoThemePreset.BLUEPRINT -> {
+            darkColorScheme(
+                primary = accent,
+                onPrimary = onAccent,
+                primaryContainer = accentTint,
+                onPrimaryContainer = Color(0xFF082F49),
+                secondary = Color(0xFF7DD3FC),
+                background = Color(0xFF0B1E3A),
+                onBackground = Color(0xFFE0F2FE),
+                surface = Color(0xFF12294D),
+                onSurface = Color(0xFFE0F2FE),
+                surfaceVariant = Color(0xFF1D3A66),
+                onSurfaceVariant = Color(0xFFBAE6FD),
+                outline = Color(0xFF2C4E80)
+            ) to EvoThemeColors(
+                preset = preset,
+                accent = accent,
+                toolbarContainer = Color(0xF212294D),
+                toolbarContent = Color(0xFFE0F2FE),
+                chipSelectedContainer = accent.copy(alpha = 0.25f),
+                chipSelectedContent = accent,
                 isDark = true
             )
         }

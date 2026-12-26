@@ -1,6 +1,7 @@
 package com.evodraw.app.ui
 
 import android.graphics.Bitmap
+import com.evodraw.app.io.EvoBitmapRenderer
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -15,14 +16,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -32,15 +37,23 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import com.evodraw.app.model.Bounds
+import com.evodraw.app.model.DrawMode
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
+import com.evodraw.app.model.Layer
 import com.evodraw.app.model.TouchRippleEvent
+import com.evodraw.app.model.ViewportMath
+import com.evodraw.app.model.SymmetryMode
+import com.evodraw.app.model.symmetricStrokeVariants
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 @Composable
 fun DrawingCanvas(
-    strokes: List<DrawStroke>,
+    layers: List<Layer>,
     activeStroke: DrawStroke?,
     canvasBackgroundColor: Color,
     canvasPattern: CanvasPattern,
@@ -48,19 +61,94 @@ fun DrawingCanvas(
     backgroundImageAlpha: Float,
     zoom: Float,
     panOffset: Offset,
+    viewSize: IntSize,
+    documentSize: IntSize,
     touchRipple: TouchRippleEvent?,
     touchRippleEnabled: Boolean,
     onCanvasSizeChanged: (IntSize) -> Unit,
-    onStrokeStart: (Offset) -> Unit,
-    onStrokeMove: (Offset, Float) -> Unit,
+    onStrokeStart: (Offset, Float) -> Unit,
+    onStrokeMove: (Offset, Float, Float) -> Unit,
     onStrokeEnd: () -> Unit,
     onStrokeCancel: () -> Unit,
     onTransformGesture: (zoomDelta: Float, panDelta: Offset, centroid: Offset) -> Unit,
+    // Selection mode: marquee drag / tap-select / move, reported in document coordinates
+    drawMode: DrawMode = DrawMode.DRAW,
+    selectionColor: Color = Color(0xFF5B5CE2),
+    symmetryMode: SymmetryMode = SymmetryMode.NONE,
+    selectionRect: Bounds? = null,
+    selectionBounds: Bounds? = null,
+    onSelectionDragStart: (Offset) -> Unit = {},
+    onSelectionDragMove: (Offset) -> Unit = {},
+    onSelectionDragEnd: (Offset) -> Unit = {},
+    // Fill mode: a tap flood-fills from that point
+    onFillTap: (Offset) -> Unit = {},
+    // Text mode: a tap opens the text dialog at that point
+    onTextTap: (Offset) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val imageBitmap = remember(backgroundBitmap) { backgroundBitmap?.asImageBitmap() }
     val currentZoom by rememberUpdatedState(zoom)
     val currentPan by rememberUpdatedState(panOffset)
+    val currentDrawMode by rememberUpdatedState(drawMode)
+    val currentViewSize by rememberUpdatedState(viewSize)
+    val currentDocSize by rememberUpdatedState(documentSize)
+
+    // Render cache: each layer is rasterized ONCE per content/view-size change on a worker
+    // thread into an ImageBitmap; pan/zoom then only blits images instead of re-tracing every
+    // stroke path each frame. A pixel budget caps total cached memory.
+    val layerBitmaps by produceState<Map<Long, ImageBitmap>>(
+        initialValue = emptyMap(),
+        key1 = layers,
+        key2 = viewSize
+    ) {
+        val rendered = withContext(Dispatchers.Default) {
+            val maxEdge = 1600
+            val pixelBudget = 24L * 1024 * 1024 // ~24M px (~96MB ARGB worst case)
+            var totalPixels = 0L
+            val map = HashMap<Long, ImageBitmap>()
+            for (layer in layers) {
+                val bmp = EvoBitmapRenderer.renderLayerToBitmap(
+                    layer, viewSize.width, viewSize.height,
+                    documentSize.width, documentSize.height, maxEdge
+                ) ?: continue
+                totalPixels += bmp.width.toLong() * bmp.height
+                if (totalPixels > pixelBudget) {
+                    bmp.recycle()
+                    break
+                }
+                map[layer.id] = bmp.asImageBitmap()
+            }
+            map
+        }
+        val old = value
+        value = rendered
+        old.values.forEach { it.close() }
+    }
+
+    // Paper + guide pattern is rasterized once per (pattern, bg, doc size) change at document
+    // resolution, so panning keeps the grid glued to the document.
+    val patternBitmap by produceState<ImageBitmap?>(
+        initialValue = null,
+        key1 = canvasPattern,
+        key2 = canvasBackgroundColor,
+        key3 = documentSize
+    ) {
+        val rendered = withContext(Dispatchers.Default) {
+            val maxEdge = 1600
+            val scale = minOf(1f, maxEdge / maxOf(documentSize.width, documentSize.height).toFloat())
+            val w = maxOf(8, (documentSize.width * scale).roundToInt())
+            val h = maxOf(8, (documentSize.height * scale).roundToInt())
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(bmp)
+            EvoBitmapRenderer.drawPatternToCanvas(
+                c, canvasBackgroundColor.value.toLong().toInt(), canvasPattern, w.toFloat(), h.toFloat()
+            )
+            bmp.asImageBitmap()
+        }
+        val old = value
+        value = rendered
+        old?.close()
+    }
 
     val rippleProgress = remember { Animatable(0f) }
     var lastRippleId by remember { mutableStateOf(-1L) }
@@ -84,12 +172,34 @@ fun DrawingCanvas(
                     var activePointerId: PointerId? = firstDown.id
                     var isMultitouchGesture = false
 
+                    // screen = doc * (baseScale * zoom) + (baseOffset + pan)
                     fun screenToCanvas(pos: Offset): Offset {
-                        return (pos - currentPan) / currentZoom
+                        val base = ViewportMath.fitScale(
+                            currentViewSize.width, currentViewSize.height,
+                            currentDocSize.width, currentDocSize.height
+                        )
+                        val offX = ViewportMath.centerOffsetX(currentViewSize.width, currentDocSize.width, base)
+                        val offY = ViewportMath.centerOffsetY(currentViewSize.height, currentDocSize.height, base)
+                        val total = base * currentZoom
+                        return Offset(
+                            (pos.x - offX - currentPan.x) / total,
+                            (pos.y - offY - currentPan.y) / total
+                        )
                     }
 
                     var lastCanvasPos = screenToCanvas(firstDown.position)
-                    onStrokeStart(lastCanvasPos)
+                    val selecting = currentDrawMode == DrawMode.SELECT
+                    val filling = currentDrawMode == DrawMode.FILL
+                    val texting = currentDrawMode == DrawMode.TEXT
+                    if (selecting) {
+                        onSelectionDragStart(lastCanvasPos)
+                    } else if (filling) {
+                        onFillTap(lastCanvasPos)
+                    } else if (texting) {
+                        onTextTap(lastCanvasPos)
+                    } else {
+                        onStrokeStart(lastCanvasPos, firstDown.pressure)
+                    }
                     firstDown.consume()
 
                     while (true) {
@@ -100,7 +210,11 @@ fun DrawingCanvas(
                             if (!isMultitouchGesture) {
                                 isMultitouchGesture = true
                                 activePointerId = null
-                                onStrokeCancel()
+                                when {
+                                    selecting -> onSelectionDragEnd(lastCanvasPos)
+                                    currentDrawMode == DrawMode.DRAW -> onStrokeCancel()
+                                    // FILL/TEXT: tap already handled, nothing to cancel
+                                }
                             }
                             val zoomChange = event.calculateZoom()
                             val panChange = event.calculatePan()
@@ -113,17 +227,25 @@ fun DrawingCanvas(
                             val tracked = event.changes.firstOrNull { it.id == activePointerId }
                             if (tracked == null || !tracked.pressed) {
                                 if (tracked != null) tracked.consume()
-                                onStrokeEnd()
+                                if (selecting) onSelectionDragEnd(lastCanvasPos)
+                                else if (currentDrawMode == DrawMode.DRAW) onStrokeEnd()
                                 break
                             } else {
                                 val nextCanvasPos = screenToCanvas(tracked.position)
-                                val dist = hypot(
-                                    (nextCanvasPos.x - lastCanvasPos.x).toDouble(),
-                                    (nextCanvasPos.y - lastCanvasPos.y).toDouble()
-                                ).toFloat()
-                                if (dist >= 1.2f) {
-                                    onStrokeMove(nextCanvasPos, dist * currentZoom)
+                                if (selecting) {
+                                    onSelectionDragMove(nextCanvasPos)
                                     lastCanvasPos = nextCanvasPos
+                                } else if (currentDrawMode == DrawMode.FILL || currentDrawMode == DrawMode.TEXT) {
+                                    // fill/text are tap actions — ignore drag movement
+                                } else {
+                                    val dist = hypot(
+                                        (nextCanvasPos.x - lastCanvasPos.x).toDouble(),
+                                        (nextCanvasPos.y - lastCanvasPos.y).toDouble()
+                                    ).toFloat()
+                                    if (dist >= 1.2f) {
+                                        onStrokeMove(nextCanvasPos, dist * currentZoom, tracked.pressure)
+                                        lastCanvasPos = nextCanvasPos
+                                    }
                                 }
                                 tracked.consume()
                             }
@@ -139,32 +261,40 @@ fun DrawingCanvas(
     ) {
         // Layer 1: Paper background, pattern, and optional imported background/reference image
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val viewLeft = -panOffset.x / zoom
-            val viewTop = -panOffset.y / zoom
-            val viewWidth = size.width / zoom
-            val viewHeight = size.height / zoom
+            val base = ViewportMath.fitScale(
+                size.width.toInt(), size.height.toInt(),
+                documentSize.width, documentSize.height
+            )
+            val offX = ViewportMath.centerOffsetX(size.width.toInt(), documentSize.width, base)
+            val offY = ViewportMath.centerOffsetY(size.height.toInt(), documentSize.height, base)
+            val docW = documentSize.width.toFloat()
+            val docH = documentSize.height.toFloat()
             withTransform({
-                translate(left = panOffset.x, top = panOffset.y)
-                scale(scaleX = zoom, scaleY = zoom, pivot = Offset.Zero)
+                translate(left = offX + panOffset.x, top = offY + panOffset.y)
+                scale(scaleX = base * zoom, scaleY = base * zoom, pivot = Offset.Zero)
             }) {
-                drawCanvasPattern(
-                    backgroundColor = canvasBackgroundColor,
-                    pattern = canvasPattern,
-                    width = viewWidth + 96f,
-                    height = viewHeight + 96f,
-                    startX = viewLeft - 48f,
-                    startY = viewTop - 48f
+                // Cached paper+pattern bitmap (document resolution), drawn in doc space
+                patternBitmap?.let { pb ->
+                    drawImage(
+                        image = pb,
+                        dstOffset = IntOffset(-48, -48),
+                        dstSize = IntSize((docW + 96f).roundToInt(), (docH + 96f).roundToInt())
+                    )
+                } ?: drawRect(
+                    color = canvasBackgroundColor,
+                    topLeft = Offset(-48f, -48f),
+                    size = Size(docW + 96f, docH + 96f)
                 )
 
                 if (imageBitmap != null) {
-                    val scale = minOf(
-                        size.width / imageBitmap.width.toFloat(),
-                        size.height / imageBitmap.height.toFloat()
+                    val imgScale = minOf(
+                        docW / imageBitmap.width.toFloat(),
+                        docH / imageBitmap.height.toFloat()
                     )
-                    val dstW = (imageBitmap.width * scale).roundToInt().coerceAtLeast(1)
-                    val dstH = (imageBitmap.height * scale).roundToInt().coerceAtLeast(1)
-                    val dstX = ((size.width - dstW) / 2f).roundToInt()
-                    val dstY = ((size.height - dstH) / 2f).roundToInt()
+                    val dstW = (imageBitmap.width * imgScale).roundToInt().coerceAtLeast(1)
+                    val dstH = (imageBitmap.height * imgScale).roundToInt().coerceAtLeast(1)
+                    val dstX = ((docW - dstW) / 2f).roundToInt()
+                    val dstY = ((docH - dstH) / 2f).roundToInt()
                     drawImage(
                         image = imageBitmap,
                         dstOffset = IntOffset(dstX, dstY),
@@ -175,21 +305,93 @@ fun DrawingCanvas(
             }
         }
 
-        // Layer 2: Offscreen-composited strokes so BlendMode.Clear eraser never turns black
-        Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-        ) {
-            withTransform({
-                translate(left = panOffset.x, top = panOffset.y)
-                scale(scaleX = zoom, scaleY = zoom, pivot = Offset.Zero)
-            }) {
-                for (stroke in strokes) {
-                    drawEvoStroke(stroke)
+        // Layer 2: blit the cached per-layer bitmaps (bottom to top). Eraser strokes were
+        // already applied inside each layer's bitmap, so erase stays layer-local.
+        if (layerBitmaps.isNotEmpty()) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val base = ViewportMath.fitScale(
+                    size.width.toInt(), size.height.toInt(),
+                    documentSize.width, documentSize.height
+                )
+                val offX = ViewportMath.centerOffsetX(size.width.toInt(), documentSize.width, base)
+                val offY = ViewportMath.centerOffsetY(size.height.toInt(), documentSize.height, base)
+                // Bitmap pixels are view-space at zoom=1: screen = v*zoom + off*(1-zoom) + pan
+                val dstX = (offX * (1f - zoom) + panOffset.x).roundToInt()
+                val dstY = (offY * (1f - zoom) + panOffset.y).roundToInt()
+                val dstW = (size.width * zoom).roundToInt().coerceAtLeast(1)
+                val dstH = (size.height * zoom).roundToInt().coerceAtLeast(1)
+                for (layer in layers) {
+                    if (!layer.visible) continue
+                    val bmp = layerBitmaps[layer.id] ?: continue
+                    drawImage(
+                        image = bmp,
+                        dstOffset = IntOffset(dstX, dstY),
+                        dstSize = IntSize(dstW, dstH)
+                    )
                 }
-                if (activeStroke != null) {
-                    drawEvoStroke(activeStroke)
+            }
+        }
+
+        // In-progress stroke renders above all layers
+        if (activeStroke != null) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+            ) {
+                val base = ViewportMath.fitScale(
+                    size.width.toInt(), size.height.toInt(),
+                    documentSize.width, documentSize.height
+                )
+                val offX = ViewportMath.centerOffsetX(size.width.toInt(), documentSize.width, base)
+                val offY = ViewportMath.centerOffsetY(size.height.toInt(), documentSize.height, base)
+                withTransform({
+                    translate(left = offX + panOffset.x, top = offY + panOffset.y)
+                    scale(scaleX = base * zoom, scaleY = base * zoom, pivot = Offset.Zero)
+                }) {
+                    // Live symmetry preview: draw all mirrored/rotated variants of the in-progress stroke
+                    for (variant in symmetricStrokeVariants(
+                        activeStroke,
+                        symmetryMode,
+                        documentSize.width / 2f,
+                        documentSize.height / 2f
+                    )) {
+                        drawEvoStroke(variant)
+                    }
+                }
+            }
+        }
+
+        // Selection overlay (select mode only — never part of exports)
+        if (drawMode == DrawMode.SELECT && (selectionBounds != null || selectionRect != null)) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val base = ViewportMath.fitScale(
+                    size.width.toInt(), size.height.toInt(),
+                    documentSize.width, documentSize.height
+                )
+                val offX = ViewportMath.centerOffsetX(size.width.toInt(), documentSize.width, base)
+                val offY = ViewportMath.centerOffsetY(size.height.toInt(), documentSize.height, base)
+                withTransform({
+                    translate(left = offX + panOffset.x, top = offY + panOffset.y)
+                    scale(scaleX = base * zoom, scaleY = base * zoom, pivot = Offset.Zero)
+                }) {
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
+                    val lineW = 2.5f / (base * zoom)
+                    fun drawMarquee(b: Bounds, fillAlpha: Float) {
+                        drawRect(
+                            color = selectionColor.copy(alpha = fillAlpha),
+                            topLeft = Offset(b.minX, b.minY),
+                            size = Size(b.maxX - b.minX, b.maxY - b.minY)
+                        )
+                        drawRect(
+                            color = selectionColor,
+                            topLeft = Offset(b.minX, b.minY),
+                            size = Size(b.maxX - b.minX, b.maxY - b.minY),
+                            style = Stroke(width = lineW, pathEffect = dash)
+                        )
+                    }
+                    selectionBounds?.let { drawMarquee(it, 0.12f) }
+                    selectionRect?.let { drawMarquee(it, 0.08f) }
                 }
             }
         }
@@ -197,10 +399,16 @@ fun DrawingCanvas(
         // Layer 3: Touch-press visual ripple overlay
         if (touchRippleEnabled && touchRipple != null && rippleProgress.value < 1f) {
             Canvas(modifier = Modifier.fillMaxSize()) {
+                val base = ViewportMath.fitScale(
+                    size.width.toInt(), size.height.toInt(),
+                    documentSize.width, documentSize.height
+                )
+                val offX = ViewportMath.centerOffsetX(size.width.toInt(), documentSize.width, base)
+                val offY = ViewportMath.centerOffsetY(size.height.toInt(), documentSize.height, base)
                 val p = rippleProgress.value
                 val screenPos = Offset(
-                    touchRipple.x * zoom + panOffset.x,
-                    touchRipple.y * zoom + panOffset.y
+                    touchRipple.x * base * zoom + offX + panOffset.x,
+                    touchRipple.y * base * zoom + offY + panOffset.y
                 )
                 val rippleColor = Color(touchRipple.colorArgb.toInt()).copy(alpha = (1f - p) * 0.45f)
                 drawCircle(
@@ -213,3 +421,4 @@ fun DrawingCanvas(
         }
     }
 }
+

@@ -2,15 +2,17 @@ package com.evodraw.app.io
 
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.CanvasPattern
+import com.evodraw.app.model.CanvasText
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.EvoProjectData
+import com.evodraw.app.model.Layer
 import com.evodraw.app.model.ShapeTool
 import com.evodraw.app.model.StrokePoint
 import org.json.JSONArray
 import org.json.JSONObject
 
 object EvoProjectSerializer {
-    private const val CURRENT_VERSION = 1
+    const val CURRENT_VERSION = 3
 
     fun serialize(project: EvoProjectData): String {
         val root = JSONObject()
@@ -18,9 +20,45 @@ object EvoProjectSerializer {
         root.put("version", project.version)
         root.put("canvasBackgroundArgb", project.canvasBackgroundArgb)
         root.put("canvasPattern", project.canvasPattern.name)
+        root.put("canvasWidth", project.canvasWidth)
+        root.put("canvasHeight", project.canvasHeight)
+        if (project.backgroundImageBase64 != null) {
+            root.put("backgroundImage", project.backgroundImageBase64)
+        }
 
+        val layersArray = JSONArray()
+        for (layer in project.layers) {
+            val lObj = JSONObject()
+            lObj.put("id", layer.id)
+            lObj.put("name", layer.name)
+            lObj.put("visible", layer.visible)
+            lObj.put("opacity", layer.opacity.toDouble())
+            lObj.put("strokes", serializeStrokes(layer.strokes))
+            if (layer.texts.isNotEmpty()) {
+                val textsArray = JSONArray()
+                for (t in layer.texts) {
+                    val tObj = JSONObject()
+                    tObj.put("id", t.id)
+                    tObj.put("text", t.text)
+                    tObj.put("x", t.x.toDouble())
+                    tObj.put("y", t.y.toDouble())
+                    tObj.put("sizePx", t.sizePx.toDouble())
+                    tObj.put("colorArgb", t.colorArgb)
+                    tObj.put("alpha", t.alpha.toDouble())
+                    tObj.put("fontStyle", t.fontStyle)
+                    textsArray.put(tObj)
+                }
+                lObj.put("texts", textsArray)
+            }
+            layersArray.put(lObj)
+        }
+        root.put("layers", layersArray)
+        return root.toString()
+    }
+
+    private fun serializeStrokes(strokes: List<DrawStroke>): JSONArray {
         val strokesArray = JSONArray()
-        for (stroke in project.strokes) {
+        for (stroke in strokes) {
             val sObj = JSONObject()
             sObj.put("id", stroke.id)
             sObj.put("colorArgb", stroke.colorArgb)
@@ -29,6 +67,7 @@ object EvoProjectSerializer {
             sObj.put("brushType", stroke.brushType.name)
             sObj.put("shapeTool", stroke.shapeTool.name)
             sObj.put("spraySeed", stroke.spraySeed)
+            if (stroke.filled) sObj.put("filled", true)
 
             val ptsArray = JSONArray()
             for (pt in stroke.points) {
@@ -40,8 +79,7 @@ object EvoProjectSerializer {
             sObj.put("points", ptsArray)
             strokesArray.put(sObj)
         }
-        root.put("strokes", strokesArray)
-        return root.toString()
+        return strokesArray
     }
 
     fun deserialize(jsonText: String): Result<EvoProjectData> {
@@ -59,30 +97,102 @@ object EvoProjectSerializer {
             val patternName = root.optString("canvasPattern", CanvasPattern.SOLID.name)
             val pattern = enumOrDefault(patternName, CanvasPattern.SOLID)
 
-            val strokesArray = root.getJSONArray("strokes")
-            val strokes = ArrayList<DrawStroke>(strokesArray.length())
+            val layers: List<Layer> = if (root.has("layers")) {
+                val layersArray = root.getJSONArray("layers")
+                val parsed = ArrayList<Layer>(layersArray.length())
+                for (i in 0 until layersArray.length()) {
+                    runCatching {
+                        val lObj = layersArray.getJSONObject(i)
+                        parsed.add(
+                            Layer(
+                                id = lObj.optLong("id", (i + 1).toLong()),
+                                name = lObj.optString("name", "Layer ${i + 1}"),
+                                visible = lObj.optBoolean("visible", true),
+                                opacity = lObj.optDouble("opacity", 1.0).toFloat().coerceIn(0.05f, 1f),
+                                strokes = parseStrokes(lObj.optJSONArray("strokes") ?: JSONArray()),
+                                texts = parseTexts(lObj.optJSONArray("texts"))
+                            )
+                        )
+                    }
+                }
+                parsed
+            } else {
+                // v1/v2 files: a single implicit layer holding the top-level "strokes" array
+                listOf(
+                    Layer(
+                        id = 1L,
+                        name = "Layer 1",
+                        strokes = parseStrokes(root.getJSONArray("strokes"))
+                    )
+                )
+            }
 
-            for (i in 0 until strokesArray.length()) {
+            EvoProjectData(
+                version = version,
+                canvasBackgroundArgb = bgArgb,
+                canvasPattern = pattern,
+                layers = layers,
+                // v1 files have no dimensions; 0 keeps meaning "unknown / legacy"
+                canvasWidth = root.optInt("canvasWidth", 0).coerceAtLeast(0),
+                canvasHeight = root.optInt("canvasHeight", 0).coerceAtLeast(0),
+                backgroundImageBase64 = if (root.isNull("backgroundImage")) null else root.optString("backgroundImage", null)
+            )
+        }
+    }
+
+    private fun parseTexts(textsArray: JSONArray?): List<CanvasText> {
+        if (textsArray == null) return emptyList()
+        val out = ArrayList<CanvasText>(textsArray.length())
+        for (i in 0 until textsArray.length()) {
+            runCatching {
+                val tObj = textsArray.getJSONObject(i)
+                val text = tObj.optString("text", "")
+                if (text.isEmpty()) return@runCatching
+                out.add(
+                    CanvasText(
+                        id = tObj.optLong("id", (i + 1).toLong()),
+                        text = text,
+                        x = tObj.optDouble("x", 0.0).toFloat(),
+                        y = tObj.optDouble("y", 0.0).toFloat(),
+                        sizePx = tObj.optDouble("sizePx", 48.0).toFloat().coerceIn(8f, 400f),
+                        colorArgb = tObj.optLong("colorArgb", 0xFF111827L),
+                        alpha = tObj.optDouble("alpha", 1.0).toFloat().coerceIn(0.05f, 1f),
+                        fontStyle = tObj.optString("fontStyle", "SANS")
+                    )
+                )
+            }
+        }
+        return out
+    }
+
+    private fun parseStrokes(strokesArray: JSONArray): List<DrawStroke> {
+        val strokes = ArrayList<DrawStroke>(strokesArray.length())
+        for (i in 0 until strokesArray.length()) {
+            // One malformed stroke must not sink the whole file — skip it and keep the rest
+            runCatching {
                 val sObj = strokesArray.getJSONObject(i)
-                val ptsArray = sObj.getJSONArray("points")
+                val ptsArray = sObj.optJSONArray("points") ?: return@runCatching
                 val points = ArrayList<StrokePoint>(ptsArray.length())
                 for (j in 0 until ptsArray.length()) {
                     val item = ptsArray.get(j)
                     if (item is JSONArray && item.length() >= 2) {
                         val x = item.getDouble(0).toFloat()
                         val y = item.getDouble(1).toFloat()
-                        if (x.isFinite() && y.isFinite()) {
-                            points.add(StrokePoint(x, y))
+                        // Optional 3rd element: pressure (v3+, ignored by older readers)
+                        val p = if (item.length() >= 3) item.getDouble(2).toFloat() else 1f
+                        if (x.isFinite() && y.isFinite() && p.isFinite()) {
+                            points.add(StrokePoint(x, y, p.coerceIn(0f, 1f)))
                         }
                     } else if (item is JSONObject) {
                         val x = item.getDouble("x").toFloat()
                         val y = item.getDouble("y").toFloat()
-                        if (x.isFinite() && y.isFinite()) {
-                            points.add(StrokePoint(x, y))
+                        val p = item.optDouble("pressure", 1.0).toFloat()
+                        if (x.isFinite() && y.isFinite() && p.isFinite()) {
+                            points.add(StrokePoint(x, y, p.coerceIn(0f, 1f)))
                         }
                     }
                 }
-                if (points.isEmpty()) continue
+                if (points.isEmpty()) return@runCatching
 
                 strokes.add(
                     DrawStroke(
@@ -93,18 +203,13 @@ object EvoProjectSerializer {
                         alpha = sObj.optDouble("alpha", 1.0).toFloat().coerceIn(0.05f, 1f),
                         brushType = enumOrDefault(sObj.optString("brushType", BrushType.PEN.name), BrushType.PEN),
                         shapeTool = enumOrDefault(sObj.optString("shapeTool", ShapeTool.FREEHAND.name), ShapeTool.FREEHAND),
-                        spraySeed = sObj.optInt("spraySeed", 0)
+                        spraySeed = sObj.optInt("spraySeed", 0),
+                        filled = sObj.optBoolean("filled", false)
                     )
                 )
             }
-
-            EvoProjectData(
-                version = version,
-                canvasBackgroundArgb = bgArgb,
-                canvasPattern = pattern,
-                strokes = strokes
-            )
         }
+        return strokes
     }
 
     private inline fun <reified T : Enum<T>> enumOrDefault(name: String, default: T): T {
