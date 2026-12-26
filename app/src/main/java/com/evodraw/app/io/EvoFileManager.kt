@@ -176,8 +176,8 @@ object EvoFileManager {
             val bmp = if (scale < 1f) {
                 Bitmap.createScaledBitmap(
                     source,
-                    (source.width * scale).coerceAtLeast(1).roundToInt(),
-                    (source.height * scale).coerceAtLeast(1).roundToInt(),
+                    (source.width * scale).coerceAtLeast(1f).roundToInt(),
+                    (source.height * scale).coerceAtLeast(1f).roundToInt(),
                     true
                 )
             } else source

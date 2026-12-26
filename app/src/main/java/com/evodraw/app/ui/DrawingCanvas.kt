@@ -122,7 +122,7 @@ fun DrawingCanvas(
         }
         val old = value
         value = rendered
-        old.values.forEach { it.close() }
+        // old bitmaps are released by the GC once unreferenced (compose ImageBitmap has no close())
     }
 
     // Paper + guide pattern is rasterized once per (pattern, bg, doc size) change at document
@@ -147,7 +147,6 @@ fun DrawingCanvas(
         }
         val old = value
         value = rendered
-        old?.close()
     }
 
     val rippleProgress = remember { Animatable(0f) }

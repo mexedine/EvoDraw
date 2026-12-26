@@ -164,14 +164,12 @@ object EvoBitmapRenderer {
         }
     }
 
-    companion object {
-        /** Maps a [CanvasText.fontStyle] (EvoFontOption name) to an Android Typeface. */
-        fun typefaceForStyle(style: String): Typeface = when (style) {
-            "SERIF" -> Typeface.SERIF
-            "MONO" -> Typeface.MONOSPACE
-            "DISPLAY" -> Typeface.CURSIVE
-            else -> Typeface.SANS_SERIF
-        }
+    /** Maps a [CanvasText.fontStyle] (EvoFontOption name) to an Android Typeface. */
+    fun typefaceForStyle(style: String): Typeface = when (style) {
+        "SERIF" -> Typeface.SERIF
+        "MONO" -> Typeface.MONOSPACE
+        "DISPLAY" -> Typeface.CURSIVE
+        else -> Typeface.SANS_SERIF
     }
 
     private fun drawTextToCanvas(canvas: Canvas, text: com.evodraw.app.model.CanvasText, layerAlpha: Float = 1f) {

@@ -193,7 +193,7 @@ fun ExportImportSheet(
                             color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
                         )
                         SheetActionRow(
-                            icon = Icons.Rounded.Gif,
+                            icon = Icons.Rounded.Movie,
                             title = stringResource(R.string.gif_animation),
                             subtitle = stringResource(R.string.gif_animation_subtitle),
                             onClick = {
