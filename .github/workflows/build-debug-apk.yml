@@ -49,9 +49,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           {
-            echo '### Gradle output (tail 150 lines)'
+            echo '### Key error lines'
             echo '```'
-            tail -n 150 /tmp/test-out.txt
+            grep -n "e: \|error: \|FAILED\|What went wrong\|Execution failed for\|> Task.*FAILED\|Compilation failed\|Unresolved reference\|cannot be applied\|type mismatch" /tmp/test-out.txt | head -n 80
+            echo '```'
+            echo '### Gradle output (tail 60 lines)'
+            echo '```'
+            tail -n 60 /tmp/test-out.txt
             echo '```'
             echo '### Failing test cases'
             found=0
