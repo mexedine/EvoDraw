@@ -364,8 +364,8 @@ class EvoProjectSerializerTest {
         assertEquals(0.9f, pts[1].pressure, 0.001f)
         assertEquals(1f, pts[2].pressure, 0.001f)
         // default pressure is not written -> [x, y] pair, keeps files small
-        assertTrue(json.contains("[[0.0,0.0,0.2]"))
-        assertTrue(!json.contains("20.0,1.0]"))
+        assertTrue(json.contains("[[0,0,0.2]"))
+        assertTrue(!json.contains("20,1]"))
     }
 
     @Test

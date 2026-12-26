@@ -11,6 +11,7 @@ import com.evodraw.app.model.DrawMode
 import com.evodraw.app.model.EvoProjectData
 import com.evodraw.app.model.Layer
 import com.evodraw.app.model.StrokePoint
+import com.evodraw.app.data.AutoSaveRepository
 import com.evodraw.app.model.SymmetryMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -39,6 +40,9 @@ class DrawingViewModelTest {
     @Before
     fun setUp() {
         app = RuntimeEnvironment.getApplication()
+        // Keep tests hermetic: a previous test's debounced autosave must not be
+        // restored as this test's starting canvas
+        AutoSaveRepository(app).clear()
     }
 
     private fun newViewModel() = DrawingViewModel(app)

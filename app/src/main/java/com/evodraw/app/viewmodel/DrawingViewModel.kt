@@ -227,6 +227,14 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
             )
         }
         restoredSession = _uiState.value.hasAnyStrokes || _uiState.value.backgroundBitmap != null
+        // Restored layers keep their original ids — move the generator past them so
+        // addLayer() can never mint a duplicate layer id
+        bumpLayerIdGen(_uiState.value.layers)
+    }
+
+    private fun bumpLayerIdGen(layers: List<Layer>) {
+        val maxId = layers.maxOfOrNull { it.id } ?: 0L
+        while (layerIdGen.get() <= maxId) layerIdGen.incrementAndGet()
     }
 
     /** Debounced write of the whole session; cancelled and rescheduled on each change. */
