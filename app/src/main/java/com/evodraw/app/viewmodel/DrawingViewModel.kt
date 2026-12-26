@@ -117,7 +117,9 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
 
     private val strokeIdGen = AtomicLong(1L)
     private val rippleIdGen = AtomicLong(1L)
-    private val layerIdGen = AtomicLong(1L)
+    // The default state's first layer is hardcoded to id 1, so the generator starts
+    // at 2 — otherwise addLayer() would mint a duplicate layer id
+    private val layerIdGen = AtomicLong(2L)
     private val textIdGen = AtomicLong(1L)
 
     // Undo/redo history lives outside the StateFlow; canUndo/canRedo mirror its state

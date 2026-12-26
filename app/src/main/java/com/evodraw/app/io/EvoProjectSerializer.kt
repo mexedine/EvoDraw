@@ -72,10 +72,11 @@ object EvoProjectSerializer {
             val ptsArray = JSONArray()
             for (pt in stroke.points) {
                 val pair = JSONArray()
-                pair.put(pt.x.toDouble())
-                pair.put(pt.y.toDouble())
+                // Floats (not Doubles) so org.json prints "0.2" instead of 0.20000000298023224
+                pair.put(pt.x)
+                pair.put(pt.y)
                 // Optional 3rd element: pressure — omitted when default to keep files small
-                if (pt.pressure != 1f) pair.put(pt.pressure.toDouble())
+                if (pt.pressure != 1f) pair.put(pt.pressure)
                 ptsArray.put(pair)
             }
             sObj.put("points", ptsArray)
