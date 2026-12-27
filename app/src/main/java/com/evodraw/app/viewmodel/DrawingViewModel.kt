@@ -308,11 +308,12 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
             if (pts.size >= MAX_POINTS_PER_STROKE) {
                 // Soft cap keeps pathological strokes from growing without bound
                 pts
-            } else if (pts is MutableList) {
-                // In-place append: copying the whole list on every pointer event is O(n^2)
-                pts.add(StrokePoint(nx, ny, p))
-                pts
             } else {
+                // Always a NEW list: mutating in place would make the new state equal
+                // to the old one, StateFlow would conflate it, Compose would skip
+                // recomposition, and the live stroke preview would never redraw
+                // (the stroke would pop in only on pointer-up). O(n) copy per event
+                // is fine against the 20k-point cap.
                 pts + StrokePoint(nx, ny, p)
             }
         } else {

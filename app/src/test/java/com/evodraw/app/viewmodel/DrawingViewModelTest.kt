@@ -14,6 +14,8 @@ import com.evodraw.app.model.StrokePoint
 import com.evodraw.app.data.AutoSaveRepository
 import com.evodraw.app.model.SymmetryMode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -397,5 +399,22 @@ class DrawingViewModelTest {
         assertEquals(100f, restored.points[0].x, 0.01f)
         assertEquals(100f, restored.points[0].y, 0.01f)
         assertEquals(originalWidth, restored.strokeWidth, 0.01f)
+    }
+
+    @Test
+    fun appendStrokePointEmitsDistinctStateOnEveryMove() = runTest {
+        val vm = newViewModel()
+        val activePointCounts = mutableListOf<Int>()
+        val job = vm.uiState
+            .onEach { activePointCounts.add(it.activeStroke?.points?.size ?: -1) }
+            .launchIn(this)
+        vm.startStroke(Offset(10f, 10f))
+        vm.appendStrokePoint(Offset(20f, 20f), 10f)
+        vm.appendStrokePoint(Offset(30f, 30f), 10f)
+        advanceUntilIdle()
+        job.cancel()
+        // start + each move must emit (in-place list mutation would conflate these
+        // and the on-canvas live preview would never redraw during the drag)
+        assertEquals(listOf(1, 2, 3), activePointCounts)
     }
 }
