@@ -527,6 +527,9 @@ fun DrawingScreen(
                 onSelectionDragStart = { viewModel.beginSelectionDrag(it) },
                 onSelectionDragMove = { viewModel.updateSelectionDrag(it) },
                 onSelectionDragEnd = { viewModel.endSelectionDrag(it) },
+                onSelectionTransformStart = { viewModel.beginSelectionTransform() },
+                onSelectionTransformUpdate = { scale, rot -> viewModel.applySelectionTransform(scale, rot) },
+                onSelectionTransformEnd = { viewModel.endSelectionTransform() },
                 onFillTap = { viewModel.onFillTap(it) },
                 onColorPickTap = { pos ->
                     scope.launch {

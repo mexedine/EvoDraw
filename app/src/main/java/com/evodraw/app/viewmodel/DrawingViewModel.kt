@@ -44,6 +44,7 @@ import com.evodraw.app.model.symmetricStrokeVariants
 import com.evodraw.app.model.strokeAtPoint
 import com.evodraw.app.model.textAtPoint
 import com.evodraw.app.model.translateStroke
+import com.evodraw.app.model.transformStroke
 import com.evodraw.app.model.unionBounds
 import com.evodraw.app.model.SoundAndTouchSettings
 import com.evodraw.app.model.StrokePoint
@@ -930,6 +931,52 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
 
     fun clearSelection() {
         _uiState.update { it.copy(selectedStrokeIds = emptySet()) }
+    }
+
+    // ---------- Selection transform (corner scale handles + rotate handle) ----------
+    // The gesture reports TOTAL scale/rotation since it began, so we always recompute
+    // from the strokes captured at gesture start — updates stay idempotent.
+    private var transformBase: Map<Long, DrawStroke>? = null
+    private var transformCenter: Offset? = null
+
+    /** Begins a scale/rotate gesture on the current selection (one undo step overall). */
+    fun beginSelectionTransform() {
+        val state = _uiState.value
+        val bounds = state.selectionBounds ?: return
+        if (state.selectedStrokeIds.isEmpty()) return
+        transformCenter = Offset((bounds.minX + bounds.maxX) / 2f, (bounds.minY + bounds.maxY) / 2f)
+        transformBase = state.layers
+            .flatMap { it.strokes }
+            .filter { it.id in state.selectedStrokeIds }
+            .associateBy { it.id }
+        history.push(snapshotOf(state))
+    }
+
+    /** Applies [scale] and [rotationDeg] (degrees, clockwise) around the selection center. */
+    fun applySelectionTransform(scale: Float, rotationDeg: Float) {
+        val base = transformBase ?: return
+        val center = transformCenter ?: return
+        val s = scale.coerceIn(0.05f, 20f)
+        val rot = Math.toRadians(rotationDeg.toDouble()).toFloat()
+        _uiState.update { state ->
+            state.copy(
+                layers = state.layers.map { layer ->
+                    layer.copy(strokes = layer.strokes.map { st ->
+                        base[st.id]?.let { transformStroke(it, center.x, center.y, s, rot) } ?: st
+                    })
+                }
+            )
+        }
+    }
+
+    /** Commits the transform gesture: updates undo/redo flags and autosaves. */
+    fun endSelectionTransform() {
+        if (transformBase == null) return
+        transformBase = null
+        transformCenter = null
+        soundEngine.playTouchPress()
+        _uiState.update { it.copy(canUndo = history.canUndo, canRedo = history.canRedo) }
+        scheduleAutoSave()
     }
 
     private fun moveSelectedBy(dx: Float, dy: Float) {

@@ -361,4 +361,41 @@ class DrawingViewModelTest {
         // Far corner is the paper color
         assertEquals(0xFFFFFFFFL, vm.pickColorAt(Offset(10f, 10f)))
     }
+
+    @Test
+    fun selectionTransformScalesAndRotatesAroundCenterWithSingleUndo() {
+        val vm = newViewModel()
+        vm.startStroke(Offset(100f, 100f))
+        vm.appendStrokePoint(Offset(200f, 100f), 100f)
+        vm.finishStroke()
+        val originalWidth = vm.uiState.value.allStrokes.single().strokeWidth
+
+        // Tap-select the stroke in select mode
+        vm.setDrawMode(DrawMode.SELECT)
+        vm.beginSelectionDrag(Offset(150f, 100f))
+        vm.endSelectionDrag(Offset(150f, 100f))
+        assertEquals(1, vm.uiState.value.selectedStrokeIds.size)
+
+        // Scale x2 + rotate 90 deg clockwise around the selection center (150, 100)
+        vm.beginSelectionTransform()
+        vm.applySelectionTransform(2f, 90f)
+        vm.applySelectionTransform(2f, 90f) // idempotent: same totals must not compound
+        vm.endSelectionTransform()
+
+        val st = vm.uiState.value.allStrokes.single()
+        // (100,100) rel (-50,0) -> scale2 (-100,0) -> rot90cw (0,-100) -> (150, 0)
+        assertEquals(150f, st.points[0].x, 0.01f)
+        assertEquals(0f, st.points[0].y, 0.01f)
+        // (200,100) rel (50,0) -> (100,0) -> rot90cw (0,100) -> (150, 200)
+        assertEquals(150f, st.points[1].x, 0.01f)
+        assertEquals(200f, st.points[1].y, 0.01f)
+        assertEquals(originalWidth * 2f, st.strokeWidth, 0.01f)
+
+        // The whole gesture is a single undo step
+        vm.undo()
+        val restored = vm.uiState.value.allStrokes.single()
+        assertEquals(100f, restored.points[0].x, 0.01f)
+        assertEquals(100f, restored.points[0].y, 0.01f)
+        assertEquals(originalWidth, restored.strokeWidth, 0.01f)
+    }
 }

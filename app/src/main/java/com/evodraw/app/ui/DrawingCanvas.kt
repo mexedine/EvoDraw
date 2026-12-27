@@ -48,8 +48,12 @@ import com.evodraw.app.model.SymmetryMode
 import com.evodraw.app.model.symmetricStrokeVariants
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+
+/** Which selection handle a pointer grabbed (scale corners / rotate). */
+private enum class SelectionHandle { TOP_LEFT, TOP_RIGHT, BOTTOM_RIGHT, BOTTOM_LEFT, ROTATE }
 
 @Composable
 fun DrawingCanvas(
@@ -87,12 +91,17 @@ fun DrawingCanvas(
     onTextTap: (Offset) -> Unit = {},
     // Eyedropper mode: a tap samples the color under the finger
     onColorPickTap: (Offset) -> Unit = {},
+    // Selection transform handles: total scale + rotation (degrees, clockwise) since gesture start
+    onSelectionTransformStart: () -> Unit = {},
+    onSelectionTransformUpdate: (scale: Float, rotationDeg: Float) -> Unit = {},
+    onSelectionTransformEnd: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val imageBitmap = remember(backgroundBitmap) { backgroundBitmap?.asImageBitmap() }
     val currentZoom by rememberUpdatedState(zoom)
     val currentPan by rememberUpdatedState(panOffset)
     val currentDrawMode by rememberUpdatedState(drawMode)
+    val currentSelectionBounds by rememberUpdatedState(selectionBounds)
     val currentViewSize by rememberUpdatedState(viewSize)
     val currentDocSize by rememberUpdatedState(documentSize)
 
@@ -187,6 +196,87 @@ fun DrawingCanvas(
                     val filling = currentDrawMode == DrawMode.FILL
                     val texting = currentDrawMode == DrawMode.TEXT
                     val picking = currentDrawMode == DrawMode.EYEDROPPER
+
+                    // screen = doc * (base*zoom) + off + pan  (inverse of screenToCanvas)
+                    fun canvasToScreen(pos: Offset): Offset {
+                        val base = ViewportMath.fitScale(
+                            currentViewSize.width, currentViewSize.height,
+                            currentDocSize.width, currentDocSize.height
+                        )
+                        val offX = ViewportMath.centerOffsetX(currentViewSize.width, currentDocSize.width, base)
+                        val offY = ViewportMath.centerOffsetY(currentViewSize.height, currentDocSize.height, base)
+                        val total = base * currentZoom
+                        return Offset(
+                            pos.x * total + offX + currentPan.x,
+                            pos.y * total + offY + currentPan.y
+                        )
+                    }
+
+                    // In select mode with an active selection, corner handles scale and the
+                    // handle above the top edge rotates the selection around its center.
+                    fun handlePositions(): List<Pair<SelectionHandle, Offset>> {
+                        val b = currentSelectionBounds ?: return emptyList()
+                        val tl = canvasToScreen(Offset(b.minX, b.minY))
+                        val tr = canvasToScreen(Offset(b.maxX, b.minY))
+                        val br = canvasToScreen(Offset(b.maxX, b.maxY))
+                        val bl = canvasToScreen(Offset(b.minX, b.maxY))
+                        val topMid = Offset((tl.x + tr.x) / 2f, (tl.y + tr.y) / 2f)
+                        return listOf(
+                            SelectionHandle.TOP_LEFT to tl,
+                            SelectionHandle.TOP_RIGHT to tr,
+                            SelectionHandle.BOTTOM_RIGHT to br,
+                            SelectionHandle.BOTTOM_LEFT to bl,
+                            SelectionHandle.ROTATE to Offset(topMid.x, topMid.y - 44f)
+                        )
+                    }
+                    fun handleAt(pos: Offset): SelectionHandle? =
+                        handlePositions().firstOrNull { (handle, h) ->
+                            hypot((pos.x - h.x).toDouble(), (pos.y - h.y).toDouble()).toFloat() <= 30f
+                        }?.first
+
+                    val transformHandle =
+                        if (currentDrawMode == DrawMode.SELECT && currentSelectionBounds != null) {
+                            handleAt(firstDown.position)
+                        } else null
+
+                    if (transformHandle != null) {
+                        val b = currentSelectionBounds!!
+                        val centerScreen = canvasToScreen(Offset((b.minX + b.maxX) / 2f, (b.minY + b.maxY) / 2f))
+                        val startPos = firstDown.position
+                        val startDist = hypot(
+                            (startPos.x - centerScreen.x).toDouble(),
+                            (startPos.y - centerScreen.y).toDouble()
+                        ).toFloat()
+                        val startAngle = atan2(startPos.y - centerScreen.y, startPos.x - centerScreen.x)
+                        onSelectionTransformStart()
+                        firstDown.consume()
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val tracked = event.changes.firstOrNull { it.id == firstDown.id }
+                            if (tracked == null || !tracked.pressed) {
+                                tracked?.consume()
+                                break
+                            }
+                            val pos = tracked.position
+                            if (transformHandle == SelectionHandle.ROTATE) {
+                                val angle = atan2(pos.y - centerScreen.y, pos.x - centerScreen.x)
+                                var deg = Math.toDegrees((angle - startAngle).toDouble()).toFloat()
+                                while (deg > 180f) deg -= 360f
+                                while (deg <= -180f) deg += 360f
+                                onSelectionTransformUpdate(1f, deg)
+                            } else {
+                                val dist = hypot(
+                                    (pos.x - centerScreen.x).toDouble(),
+                                    (pos.y - centerScreen.y).toDouble()
+                                ).toFloat()
+                                onSelectionTransformUpdate(if (startDist > 1f) dist / startDist else 1f, 0f)
+                            }
+                            tracked.consume()
+                        }
+                        onSelectionTransformEnd()
+                        return@awaitEachGesture
+                    }
+
                     if (selecting) {
                         onSelectionDragStart(lastCanvasPos)
                     } else if (filling) {
@@ -391,6 +481,33 @@ fun DrawingCanvas(
                     }
                     selectionBounds?.let { drawMarquee(it, 0.12f) }
                     selectionRect?.let { drawMarquee(it, 0.08f) }
+                }
+
+                // Transform handles in screen space (constant tap size at any zoom),
+                // drawn outside the document transform on purpose
+                selectionBounds?.let { b ->
+                    fun c2s(p: Offset): Offset = Offset(
+                        p.x * base * zoom + offX + panOffset.x,
+                        p.y * base * zoom + offY + panOffset.y
+                    )
+                    val tl = c2s(Offset(b.minX, b.minY))
+                    val tr = c2s(Offset(b.maxX, b.minY))
+                    val br = c2s(Offset(b.maxX, b.maxY))
+                    val bl = c2s(Offset(b.minX, b.maxY))
+                    val topMid = Offset((tl.x + tr.x) / 2f, (tl.y + tr.y) / 2f)
+                    val rotateHandle = Offset(topMid.x, topMid.y - 44f)
+                    drawLine(
+                        color = selectionColor,
+                        start = topMid,
+                        end = rotateHandle,
+                        strokeWidth = 2.5f
+                    )
+                    for (h in listOf(tl, tr, br, bl)) {
+                        drawCircle(Color.White, radius = 11f, center = h)
+                        drawCircle(selectionColor, radius = 11f, center = h, style = Stroke(width = 3f))
+                    }
+                    drawCircle(Color.White, radius = 12f, center = rotateHandle)
+                    drawCircle(selectionColor, radius = 12f, center = rotateHandle, style = Stroke(width = 3f))
                 }
             }
         }
