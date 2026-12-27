@@ -4,6 +4,20 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Single source of truth for the shipped version: the VERSION file at the
+// repository root (e.g. "1.4.0"). The release workflow publishes GitHub
+// Releases from it (tag v<version>), and versionName/versionCode derive
+// from it so EvoUpdateChecker compares the installed app against real
+// releases. Bumping VERSION on main is all it takes to ship a new build.
+val evodrawVersion = rootProject.file("VERSION")
+    .takeIf { it.exists() }?.readText()?.trim()?.removePrefix("v")?.ifEmpty { null }
+    ?: "1.4.0"
+val evodrawVersionParts = evodrawVersion.split('.')
+    .map { part -> part.takeWhile { it.isDigit() }.toIntOrNull() ?: 0 }
+val evodrawVersionCode = evodrawVersionParts.getOrElse(0) { 0 } * 10000 +
+    evodrawVersionParts.getOrElse(1) { 0 } * 100 +
+    evodrawVersionParts.getOrElse(2) { 0 }
+
 android {
     namespace = "com.evodraw.app"
     compileSdk = 35
@@ -12,8 +26,8 @@ android {
         applicationId = "com.evodraw.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = evodrawVersionCode
+        versionName = evodrawVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -29,7 +43,7 @@ android {
                 storeFile = file(keystorePath)
                 storePassword = System.getenv("EVODRAW_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("EVODRAW_KEY_ALIAS")
-                keyPassword = System.getenv("EVODRAW_KEY_PASSWORD")
+                keyPassword = System.getenv("EVODRAW_KEYSTORE_PASSWORD")
             }
         }
     }
