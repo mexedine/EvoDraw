@@ -2,9 +2,10 @@ package com.evodraw.app.ui
 
 import android.graphics.Bitmap
 import android.graphics.Paint
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import com.evodraw.app.io.EvoBitmapRenderer
-import com.evodraw.app.io.toPorterDuff
+import com.evodraw.app.io.EvoBitmapRenderer.toPorterDuff
 import com.evodraw.app.model.BlendMode
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
