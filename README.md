@@ -26,6 +26,12 @@ A customizable drawing app for Android, built entirely with Jetpack Compose. Ske
 - **Selection** — marquee-select strokes across layers, drag to move the selection, and delete/duplicate it (all undoable); a tap selects the topmost stroke under the finger
 - **Text** — tap to place text stamps (current ink color, brush size drives font size, current UI font style), tap an existing stamp to edit or delete it
 - **Pressure sensitivity** — stylus/touch pressure drives stroke width in real time (Pen/Marker) and is stored per point in `.evodraw` files
+- **Stroke smoothing & pressure curve** — an adjustable EMA smoothing factor and a pressure-curve exponent shape how raw input becomes stroke width (Settings → Customize UI)
+- **Eyedropper** — pick any color straight off the canvas (paper, guides, reference image, or ink); the tool samples the composited artwork and switches back to drawing with that color
+- **Selection scale & rotate** — with a selection active, drag the corner handles to scale or the handle above the top edge to rotate around the selection center; the whole gesture is a single undo step
+- **Per-layer blend modes** — Normal, Multiply, Screen, Add, Darken, and Lighten, applied live on the canvas and in PNG/JPEG/PDF/GIF exports; SVG export uses CSS `mix-blend-mode`; stored in `.evodraw` format **v4** (older files load as Normal)
+- **External keyboard shortcuts** — Ctrl/Cmd+Z / Ctrl+Shift+Z / Ctrl+Y undo & redo, Ctrl/Cmd+S save PNG, `[` / `]` brush size, `B` pen, `E` eraser, `S` select, `F` fill, `T` text, `-` / `=` zoom, Del/Backspace delete selection
+- **Accessibility** — the canvas exposes a TalkBack description (current tool, stroke count, zoom level, available actions) and all toolbar toggles and color swatches meet the 48 dp touch-target guideline
 - **Flood fill (paint bucket)** — tap to fill an enclosed region with the current color; the fill is stored as a vector polygon (filled path), so it stays editable, erasable, and exports to SVG/PDF
 - **Undo / redo** with up to 60 history steps, plus one-tap canvas clear (fully undoable, including the reference image)
 - **Auto-save** — the drawing is debounce-saved to app-internal storage and restored on the next launch, so a crash or process death never loses work
@@ -47,7 +53,7 @@ A customizable drawing app for Android, built entirely with Jetpack Compose. Ske
 - All preferences persist locally via SharedPreferences — no accounts, no cloud
 
 ### Languages
-- English, **Español** (`values-es`), and **Filipino** (`values-fil`) — all 180+ strings translated; picked automatically from the system locale, with an in-app language picker on Android 13+
+- English, **Español** (`values-es`), and **Filipino** (`values-fil`) — all 230+ strings translated; picked automatically from the system locale, with an in-app language picker on Android 13+
 
 ### Sound & Touch
 - Procedurally generated drawing sounds per brush (no audio assets)
