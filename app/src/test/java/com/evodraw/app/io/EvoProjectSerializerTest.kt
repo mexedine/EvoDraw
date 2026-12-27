@@ -387,7 +387,7 @@ class EvoProjectSerializerTest {
     // ---- Format v3: layers + embedded background image ----
 
     @Test
-    fun v3RoundTripPreservesLayersVisibilityOpacityAndBackgroundImage() {
+    fun v4RoundTripPreservesLayersVisibilityOpacityAndBackgroundImage() {
         val original = EvoProjectData(
             version = EvoProjectSerializer.CURRENT_VERSION,
             canvasBackgroundArgb = 0xFF101010L,
@@ -415,7 +415,7 @@ class EvoProjectSerializerTest {
         val decoded = EvoProjectSerializer.deserialize(json).getOrThrow()
 
         assertEquals(EvoProjectSerializer.CURRENT_VERSION, decoded.version)
-        assertEquals(3, decoded.version)
+        assertEquals(4, decoded.version)
         assertEquals(2, decoded.layers.size)
         assertEquals("Ink", decoded.layers[0].name)
         assertEquals(0.75f, decoded.layers[0].opacity, 0.001f)
