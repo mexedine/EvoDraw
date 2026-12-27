@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write # TEMPORARY (debug)
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -36,7 +37,33 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
+        run: |
+          set -o pipefail
+          ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee /tmp/test-out.txt
+
+      # TEMPORARY debug: on test failure, post failure details as a PR comment
+      - name: Debug report on test failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo '### Key error lines'
+            echo '```'
+            grep -n "e: \|error: \|FAILED" /tmp/test-out.txt | head -n 40
+            echo '```'
+            echo '### Failing tests + stacks'
+            for f in app/build/test-results/testDebugUnitTest/*.xml; do
+              [ -e "$f" ] || continue
+              if grep -q '<failure\|<error' "$f"; then
+                echo "FILE: $f"
+                grep -o '<testcase name="[^"]*" classname="[^"]*"' "$f" | sed 's/<testcase name="\([^"]*\)" classname="\([^"]*\)"/CASE: \2.\1/'
+                grep -o '<failure[^>]*message="[^"]*"' "$f" | head -10 | sed 's/^/  /'
+                awk '/<failure/{f=1;n=0} f&&n<12{print "  " $0; n++} /<\/failure>/{f=0}' "$f" | grep "at com.evodraw" | head -6
+              fi
+            done
+          } > /tmp/report.md
+          gh pr comment 2 --body-file /tmp/report.md || true
 
       - name: Run Android lint
         run: ./gradlew lintDebug
