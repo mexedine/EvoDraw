@@ -45,7 +45,10 @@ class DrawingViewModelTest {
         AutoSaveRepository(app).clear()
     }
 
-    private fun newViewModel() = DrawingViewModel(app)
+    private fun newViewModel() = DrawingViewModel(app).apply {
+        // Tests assert exact coordinates — disable input smoothing for them
+        updateUiCustomization { it.copy(strokeSmoothing = 0f) }
+    }
 
     @Test
     fun strokeLifecycleUndoRedo() {
