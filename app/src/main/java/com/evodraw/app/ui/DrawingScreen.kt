@@ -996,7 +996,7 @@ fun DrawingScreen(
                             }
                     ) {
                         Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                            Icon(Icons.Rounded.Colorize, contentDescription = stringResource(R.string.eyedropper_mode), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.ColorLens, contentDescription = stringResource(R.string.eyedropper_mode), modifier = Modifier.size(18.dp))
                         }
                     }
 
