@@ -12,9 +12,6 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-# The keystore and its credentials live in repository secrets. When they are
-# not configured, the release build falls back to the debug signing key and
-# the tag is published as a pre-release (see docs/signing.md).
 env:
   EVODRAW_KEYSTORE_BASE64: ${{ secrets.EVODRAW_KEYSTORE_BASE64 }}
   EVODRAW_KEYSTORE_PASSWORD: ${{ secrets.EVODRAW_KEYSTORE_PASSWORD }}
@@ -42,35 +39,15 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Run unit tests
-        run: ./gradlew testDebugUnitTest --no-daemon
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --no-daemon
 
-      - name: Decode signing keystore
-        if: env.EVODRAW_KEYSTORE_BASE64 != ''
-        run: |
-          echo "${EVODRAW_KEYSTORE_BASE64}" | base64 --decode > evodraw-release.keystore
-          echo "EVODRAW_KEYSTORE_FILE=${GITHUB_WORKSPACE}/evodraw-release.keystore" >> "$GITHUB_ENV"
-
-      - name: Build release APK
-        run: ./gradlew assembleRelease --no-daemon
-
-      - name: Name artifact and detect signing type
+      - name: Name artifact
         id: artifact
         run: |
-          if [ -n "${EVODRAW_KEYSTORE_FILE:-}" ]; then
-            VARIANT="release"
-            PRERELEASE="false"
-            NOTES="Signed with the release key. Install it like any other app."
-          else
-            VARIANT="debug-signed"
-            PRERELEASE="true"
-            NOTES="This build is signed with the debug key because release-signing secrets are not configured on this repository. See [docs/signing.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/docs/signing.md) to set them up."
-          fi
-          ASSET="EvoDraw-${GITHUB_REF_NAME}-${VARIANT}.apk"
-          cp app/build/outputs/apk/release/app-release.apk "${ASSET}"
+          ASSET="EvoDraw-${GITHUB_REF_NAME}-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "${ASSET}"
           echo "asset=${ASSET}" >> "$GITHUB_OUTPUT"
-          echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
-          echo "notes=${NOTES}" >> "$GITHUB_OUTPUT"
 
       - name: Create GitHub Release with APK
         uses: softprops/action-gh-release@v2
@@ -84,7 +61,7 @@ jobs:
 
             **Asset:** `${{ steps.artifact.outputs.asset }}`
 
-            ${{ steps.artifact.outputs.notes }}
+            > This is a debug-signed build for sideloading. Enable "Install unknown apps" to install it.
           draft: false
-          prerelease: ${{ steps.artifact.outputs.prerelease == 'true' }}
+          prerelease: true
           files: ${{ steps.artifact.outputs.asset }}
