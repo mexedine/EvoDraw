@@ -137,7 +137,7 @@ The parser is defensive: unknown brush/pattern names fall back to defaults, non-
 GitHub Actions workflows live in `.github/workflows/`:
 
 - **`build-debug-apk.yml`** — on pushes to `main` and pull requests: runs unit tests, builds the debug APK, and uploads it as a build artifact.
-- **`release.yml`** — on `v*` tags: runs unit tests, builds the debug APK, and publishes a GitHub Release named `EvoDraw-<tag>-debug.apk`. Releases are marked as pre-releases since the APK is debug-signed.
+- **`release.yml`** — on `v*` tags: runs unit tests, builds a release APK, and attaches `EvoDraw-<tag>-release.apk` to a GitHub Release. If the release-signing secrets are configured (see [docs/signing.md](docs/signing.md)) the APK is signed with your release key and the tag is published as a full release; otherwise the build falls back to the debug signing key and the tag is published as a pre-release.
 
 ## Contributing
 
