@@ -30,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -343,6 +344,7 @@ class DrawingViewModelTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun pickColorAtSamplesStrokeAndBackgroundColors() = runTest {
         val vm = newViewModel()
         vm.updateDocumentSize(IntSize(400, 400))
