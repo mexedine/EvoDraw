@@ -645,7 +645,7 @@ fun ColorSwatchCircle(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(36.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(color)
             .border(if (selected) 3.dp else 1.dp, borderColor, CircleShape)

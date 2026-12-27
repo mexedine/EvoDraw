@@ -231,4 +231,6 @@
     <string name="blend_mode_darken">Itim</string>
     <string name="blend_mode_lighten">Liwanag</string>
     <string name="layer_blend_mode">Blend mode</string>
+    <string name="draw_mode">Gumuhit</string>
+    <string name="canvas_talkback_description">Mode %1$s, %2$d (na) stroke, zoom %3$d%%</string>
 </resources>

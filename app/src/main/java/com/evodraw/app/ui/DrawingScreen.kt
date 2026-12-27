@@ -116,6 +116,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import com.evodraw.app.R
 
 @Composable
@@ -487,7 +491,44 @@ fun DrawingScreen(
                 .onPreviewKeyEvent { handleKeyEvent(it) }
         ) {
             // Instant Canvas on Entry (No loading screen!)
+            val modeLabel = when (state.drawMode) {
+                DrawMode.DRAW -> stringResource(R.string.draw_mode)
+                DrawMode.SELECT -> stringResource(R.string.select_mode)
+                DrawMode.FILL -> stringResource(R.string.fill_mode)
+                DrawMode.TEXT -> stringResource(R.string.text_mode)
+                DrawMode.EYEDROPPER -> stringResource(R.string.eyedropper_mode)
+            }
+            val undoLabel = stringResource(R.string.undo)
+            val redoLabel = stringResource(R.string.redo)
+            val deleteSelectionLabel = stringResource(R.string.delete_selected)
+            val canvasTalkbackDescription = stringResource(
+                R.string.canvas_talkback_description,
+                modeLabel,
+                state.allStrokes.size,
+                (state.zoom * 100).roundToInt()
+            )
             DrawingCanvas(
+                modifier = Modifier.semantics(mergeDescendants = true) {
+                    contentDescription = canvasTalkbackDescription
+                    if (state.canUndo) {
+                        customActions += CustomAction(undoLabel) {
+                            viewModel.undo()
+                            true
+                        }
+                    }
+                    if (state.canRedo) {
+                        customActions += CustomAction(redoLabel) {
+                            viewModel.redo()
+                            true
+                        }
+                    }
+                    if (state.hasSelection) {
+                        customActions += CustomAction(deleteSelectionLabel) {
+                            viewModel.deleteSelectedStrokes()
+                            true
+                        }
+                    }
+                },
                 layers = state.layers,
                 activeStroke = state.activeStroke,
                 canvasBackgroundColor = Color(state.uiCustomization.canvasBackgroundArgb.toInt()),
@@ -898,7 +939,7 @@ fun DrawingScreen(
                                 }
                             }
                     ) {
-                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
                             Icon(Icons.Rounded.AutoFixOff, contentDescription = stringResource(R.string.toggle_eraser), modifier = Modifier.size(18.dp))
                         }
                     }
@@ -924,7 +965,7 @@ fun DrawingScreen(
                                 )
                             }
                     ) {
-                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
                             Icon(Icons.Rounded.SelectAll, contentDescription = stringResource(R.string.select_mode), modifier = Modifier.size(18.dp))
                         }
                     }
@@ -949,7 +990,7 @@ fun DrawingScreen(
                                 )
                             }
                     ) {
-                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
                             Icon(Icons.Rounded.FormatColorFill, contentDescription = stringResource(R.string.fill_mode), modifier = Modifier.size(18.dp))
                         }
                     }
@@ -974,7 +1015,7 @@ fun DrawingScreen(
                                 )
                             }
                     ) {
-                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
                             Icon(Icons.Rounded.TextFields, contentDescription = stringResource(R.string.text_mode), modifier = Modifier.size(18.dp))
                         }
                     }
@@ -999,7 +1040,7 @@ fun DrawingScreen(
                                 )
                             }
                     ) {
-                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
                             Icon(Icons.Rounded.ColorLens, contentDescription = stringResource(R.string.eyedropper_mode), modifier = Modifier.size(18.dp))
                         }
                     }

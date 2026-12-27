@@ -231,4 +231,6 @@
     <string name="blend_mode_darken">Oscurecer</string>
     <string name="blend_mode_lighten">Aclarar</string>
     <string name="layer_blend_mode">Modo de mezcla</string>
+    <string name="draw_mode">Dibujar</string>
+    <string name="canvas_talkback_description">Modo %1$s, %2$d trazos, zoom %3$d%%</string>
 </resources>

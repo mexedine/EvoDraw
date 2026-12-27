@@ -231,4 +231,6 @@
     <string name="blend_mode_darken">Darken</string>
     <string name="blend_mode_lighten">Lighten</string>
     <string name="layer_blend_mode">Blend mode</string>
+    <string name="draw_mode">Draw</string>
+    <string name="canvas_talkback_description">%1$s mode, %2$d strokes, zoom %3$d%%</string>
 </resources>
