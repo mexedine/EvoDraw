@@ -1,8 +1,14 @@
 package com.evodraw.app.ui
 
 import android.Manifest
+import android.content.Context
 import android.graphics.Bitmap
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Build
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -60,6 +66,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -84,6 +91,7 @@ import com.evodraw.app.io.EvoPdfExporter
 import com.evodraw.app.io.EvoPrintHelper
 import com.evodraw.app.io.SvgExporter
 import com.evodraw.app.model.BrushType
+import com.evodraw.app.model.ShakeDetector
 import com.evodraw.app.model.DrawMode
 import com.evodraw.app.model.EvoProjectData
 import com.evodraw.app.ui.theme.LocalEvoThemeColors
@@ -141,6 +149,41 @@ fun DrawingScreen(
     // ViewModel one-shot messages (external intents, import results, ...)
     LaunchedEffect(Unit) {
         viewModel.uiEvents.collect { msg -> showMessage(msg) }
+    }
+
+    // Shake-to-undo: accelerometer listener active only while the setting is on
+    DisposableEffect(state.soundSettings.shakeToUndoEnabled) {
+        if (!state.soundSettings.shakeToUndoEnabled) {
+            onDispose { }
+        } else {
+            val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+            val detector = ShakeDetector()
+            val listener = object : SensorEventListener {
+                override fun onSensorChanged(event: SensorEvent) {
+                    if (event.sensor.type != Sensor.TYPE_ACCELEROMETER) return
+                    val v = event.values
+                    val now = SystemClock.elapsedRealtime()
+                    if (detector.onAcceleration(v[0], v[1], v[2], now)) {
+                        scope.launch {
+                            if (state.canUndo) {
+                                triggerHaptic(strong = true)
+                                viewModel.undo()
+                                showMessage(context.getString(R.string.shake_undo_done))
+                            }
+                        }
+                    }
+                }
+
+                override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
+            }
+            val accelerometer = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            if (accelerometer != null) {
+                sensorManager?.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_UI)
+            }
+            onDispose {
+                sensorManager?.unregisterListener(listener)
+            }
+        }
     }
 
     // Renders at the document's own resolution (not the screen's), so exports are
@@ -381,14 +424,20 @@ fun DrawingScreen(
                 touchRipple = state.touchRipple,
                 touchRippleEnabled = state.soundSettings.touchRippleEnabled,
                 onCanvasSizeChanged = { viewModel.updateCanvasSize(it) },
-                onStrokeStart = { pos, pressure ->
+                onStrokeStart = { pos, pressure, eraserTip ->
                     triggerHaptic(strong = false)
-                    viewModel.startStroke(pos, pressure)
+                    viewModel.startStroke(
+                        pos, pressure,
+                        brushOverride = if (eraserTip) BrushType.ERASER else null
+                    )
                 },
                 onStrokeMove = { pos, dist, pressure ->
                     viewModel.appendStrokePoint(pos, dist, pressure)
                 },
-                onStrokeEnd = { viewModel.finishStroke() },
+                onStrokeEnd = {
+                    triggerHaptic(strong = true)
+                    viewModel.finishStroke()
+                },
                 onStrokeCancel = { viewModel.cancelActiveStroke() },
                 onTransformGesture = { zoomDelta, panDelta, centroid ->
                     viewModel.applyTransformGesture(zoomDelta, panDelta, centroid)
@@ -456,7 +505,7 @@ fun DrawingScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = {
-                                triggerHaptic()
+                                triggerHaptic(strong = true)
                                 viewModel.undo()
                             },
                             enabled = state.canUndo
@@ -465,7 +514,7 @@ fun DrawingScreen(
                         }
                         IconButton(
                             onClick = {
-                                triggerHaptic()
+                                triggerHaptic(strong = true)
                                 viewModel.redo()
                             },
                             enabled = state.canRedo

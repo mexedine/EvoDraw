@@ -571,6 +571,16 @@ fun CustomizeUiSheet(
                                     onUpdateSoundSettings { it.copy(touchRippleEnabled = enabled) }
                                 }
                             )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                            SettingSwitchRow(
+                                title = stringResource(R.string.shake_to_undo),
+                                subtitle = stringResource(R.string.shake_to_undo_subtitle),
+                                checked = soundSettings.shakeToUndoEnabled,
+                                onCheckedChange = { enabled ->
+                                    onHapticTap()
+                                    onUpdateSoundSettings { it.copy(shakeToUndoEnabled = enabled) }
+                                }
+                            )
                         }
                     }
 

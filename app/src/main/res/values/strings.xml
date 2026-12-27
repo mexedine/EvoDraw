@@ -200,4 +200,7 @@
     <string name="theme_forest">Forest</string>
     <string name="theme_sunset">Sunset</string>
     <string name="theme_blueprint">Blueprint</string>
+    <string name="shake_to_undo">Shake to undo</string>
+    <string name="shake_to_undo_subtitle">Undo the last action when you shake the device</string>
+    <string name="shake_undo_done">Last action undone</string>
 </resources>

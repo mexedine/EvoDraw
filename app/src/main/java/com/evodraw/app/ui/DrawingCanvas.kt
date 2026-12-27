@@ -158,6 +158,10 @@ fun DrawingCanvas(
                     val firstDown = awaitFirstDown(requireUnconsumed = false)
                     var activePointerId: PointerId? = firstDown.id
                     var isMultitouchGesture = false
+                    // Stylus input: ignore palm/finger contacts while the pen is down, and
+                    // route eraser-tip contact to the eraser brush
+                    val isStylus = firstDown.type == PointerType.Stylus || firstDown.type == PointerType.Eraser
+                    val eraserTip = firstDown.type == PointerType.Eraser
 
                     // screen = doc * (baseScale * zoom) + (baseOffset + pan)
                     fun screenToCanvas(pos: Offset): Offset {
@@ -185,7 +189,7 @@ fun DrawingCanvas(
                     } else if (texting) {
                         onTextTap(lastCanvasPos)
                     } else {
-                        onStrokeStart(lastCanvasPos, firstDown.pressure)
+                        onStrokeStart(lastCanvasPos, firstDown.pressure, eraserTip)
                     }
                     firstDown.consume()
 
@@ -193,7 +197,7 @@ fun DrawingCanvas(
                         val event = awaitPointerEvent()
                         val pressedPointers = event.changes.filter { it.pressed }
 
-                        if (pressedPointers.size >= 2) {
+                        if (pressedPointers.size >= 2 && !isStylus) {
                             if (!isMultitouchGesture) {
                                 isMultitouchGesture = true
                                 activePointerId = null

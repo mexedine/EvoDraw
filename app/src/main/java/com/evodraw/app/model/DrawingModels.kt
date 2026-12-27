@@ -109,6 +109,8 @@ data class SoundAndTouchSettings(
     val touchSoundsEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val touchRippleEnabled: Boolean = true,
+    // Shake the device to undo the last action (accelerometer)
+    val shakeToUndoEnabled: Boolean = false,
     val soundVolume: Float = 0.75f
 )
 

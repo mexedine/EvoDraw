@@ -200,4 +200,7 @@
     <string name="theme_forest">Forest</string>
     <string name="theme_sunset">Sunset</string>
     <string name="theme_blueprint">Blueprint</string>
+    <string name="shake_to_undo">Yalog para i-undo</string>
+    <string name="shake_to_undo_subtitle">I-undo ang huling aksyon kapag yumaalog ang device</string>
+    <string name="shake_undo_done">Na-undo na ang huling aksyon</string>
 </resources>

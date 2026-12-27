@@ -50,6 +50,7 @@ class PreferencesRepository(context: Context) {
             touchSoundsEnabled = prefs.getBoolean(KEY_TOUCH_SOUNDS, true),
             hapticsEnabled = prefs.getBoolean(KEY_HAPTICS, true),
             touchRippleEnabled = prefs.getBoolean(KEY_RIPPLE, true),
+            shakeToUndoEnabled = prefs.getBoolean(KEY_SHAKE, false),
             soundVolume = prefs.getFloat(KEY_VOLUME, 0.75f).coerceIn(0f, 1f)
         )
     }
@@ -60,6 +61,7 @@ class PreferencesRepository(context: Context) {
             .putBoolean(KEY_TOUCH_SOUNDS, settings.touchSoundsEnabled)
             .putBoolean(KEY_HAPTICS, settings.hapticsEnabled)
             .putBoolean(KEY_RIPPLE, settings.touchRippleEnabled)
+            .putBoolean(KEY_SHAKE, settings.shakeToUndoEnabled)
             .putFloat(KEY_VOLUME, settings.soundVolume)
             .apply()
     }
@@ -117,6 +119,7 @@ class PreferencesRepository(context: Context) {
         private const val KEY_TOUCH_SOUNDS = "touch_sounds"
         private const val KEY_HAPTICS = "haptics"
         private const val KEY_RIPPLE = "touch_ripple"
+        private const val KEY_SHAKE = "shake_to_undo"
         private const val KEY_VOLUME = "sound_volume"
         private const val KEY_RECENT_COLORS = "recent_colors"
         private const val KEY_DOC_WIDTH = "doc_width"

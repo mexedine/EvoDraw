@@ -200,4 +200,7 @@
     <string name="theme_forest">Bosque</string>
     <string name="theme_sunset">Atardecer</string>
     <string name="theme_blueprint">Plano</string>
+    <string name="shake_to_undo">Agitar para deshacer</string>
+    <string name="shake_to_undo_subtitle">Deshace la última acción al agitar el dispositivo</string>
+    <string name="shake_undo_done">Última acción deshecha</string>
 </resources>

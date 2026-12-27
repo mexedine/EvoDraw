@@ -254,8 +254,11 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun startStroke(point: Offset, pressure: Float = 1f) {
+    fun startStroke(point: Offset, pressure: Float = 1f, brushOverride: BrushType? = null) {
         val state = _uiState.value
+        // Stylus eraser tip: draw with the eraser for this stroke only, without
+        // changing the user's selected brush
+        val effectiveBrush = brushOverride ?: state.selectedBrush
         val stroke = DrawStroke(
             id = strokeIdGen.getAndIncrement(),
             // Mutable buffer while drawing; finishStroke() stores an immutable copy
@@ -263,11 +266,11 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
             colorArgb = state.selectedColorArgb,
             strokeWidth = state.brushSize,
             alpha = state.brushAlpha,
-            brushType = state.selectedBrush,
+            brushType = effectiveBrush,
             shapeTool = state.selectedShapeTool,
             spraySeed = Random.nextInt()
         )
-        val rippleColor = if (state.selectedBrush == BrushType.ERASER) {
+        val rippleColor = if (effectiveBrush == BrushType.ERASER) {
             0xFF94A3B8L
         } else {
             state.selectedColorArgb
@@ -278,7 +281,7 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
             y = point.y,
             colorArgb = rippleColor
         )
-        soundEngine.playStrokeDown(state.selectedBrush)
+        soundEngine.playStrokeDown(effectiveBrush)
         _uiState.update { it.copy(activeStroke = stroke, touchRipple = ripple) }
     }
 
