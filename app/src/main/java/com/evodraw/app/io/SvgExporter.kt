@@ -1,6 +1,7 @@
 package com.evodraw.app.io
 
 import com.evodraw.app.model.BrushType
+import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.Layer
@@ -52,7 +53,16 @@ object SvgExporter {
 
         for (layer in layers) {
             if (!layer.visible) continue
-            sb.append("""<g opacity="${fmt(layer.opacity.coerceIn(0.05f, 1f))}">""")
+            val cssBlend = when (layer.blendMode) {
+                BlendMode.NORMAL -> null
+                BlendMode.MULTIPLY -> "multiply"
+                BlendMode.SCREEN -> "screen"
+                BlendMode.ADD -> "plus-lighter"
+                BlendMode.DARKEN -> "darken"
+                BlendMode.LIGHTEN -> "lighten"
+            }
+            val styleAttr = cssBlend?.let { " style=\"mix-blend-mode:$it\"" } ?: ""
+            sb.append("""<g opacity="${fmt(layer.opacity.coerceIn(0.05f, 1f))}"$styleAttr>""")
             sb.append("\n")
             for (stroke in layer.strokes) {
                 appendStroke(sb, stroke, bgHex)

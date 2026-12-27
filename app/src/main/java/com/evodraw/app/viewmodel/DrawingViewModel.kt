@@ -25,6 +25,7 @@ import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.EvoFontOption
 import com.evodraw.app.model.EvoProjectData
 import com.evodraw.app.model.EvoThemePreset
+import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.Bounds
 import com.evodraw.app.model.DrawMode
 import com.evodraw.app.model.FloodFill
@@ -857,6 +858,14 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
     fun setLayerOpacity(layerId: Long, opacity: Float) {
         _uiState.update { state ->
             state.copy(layers = state.layers.map { if (it.id == layerId) it.copy(opacity = opacity.coerceIn(0.05f, 1f)) else it })
+        }
+        scheduleAutoSave()
+    }
+
+    fun setLayerBlendMode(layerId: Long, mode: BlendMode) {
+        soundEngine.playTouchPress()
+        _uiState.update { state ->
+            state.copy(layers = state.layers.map { if (it.id == layerId) it.copy(blendMode = mode) else it })
         }
         scheduleAutoSave()
     }

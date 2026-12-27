@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,13 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -41,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.evodraw.app.R
 import com.evodraw.app.model.Layer
+import com.evodraw.app.model.BlendMode
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,6 +60,7 @@ fun LayersSheet(
     onSelectLayer: (Long) -> Unit,
     onToggleVisible: (Long, Boolean) -> Unit,
     onSetOpacity: (Long, Float) -> Unit,
+    onSetBlendMode: (Long, BlendMode) -> Unit,
     onMoveLayer: (Long, Int) -> Unit,
     onDuplicateLayer: (Long) -> Unit,
     onRemoveLayer: (Long) -> Unit,
@@ -177,6 +187,39 @@ fun LayersSheet(
                             onValueChange = { onSetOpacity(layer.id, it) },
                             valueRange = 0.05f..1f
                         )
+
+                        // Blend mode dropdown (compositing over the layers below)
+                        var blendMenuExpanded by remember { mutableStateOf(false) }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                stringResource(R.string.layer_blend_mode),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Box {
+                                TextButton(onClick = { blendMenuExpanded = true }) {
+                                    Text(stringResource(layer.blendMode.label))
+                                }
+                                DropdownMenu(
+                                    expanded = blendMenuExpanded,
+                                    onDismissRequest = { blendMenuExpanded = false }
+                                ) {
+                                    BlendMode.entries.forEach { mode ->
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(mode.label)) },
+                                            onClick = {
+                                                blendMenuExpanded = false
+                                                onHapticTap()
+                                                onSetBlendMode(layer.id, mode)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

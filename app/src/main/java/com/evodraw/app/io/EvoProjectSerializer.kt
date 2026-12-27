@@ -1,5 +1,6 @@
 package com.evodraw.app.io
 
+import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.CanvasText
@@ -12,7 +13,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object EvoProjectSerializer {
-    const val CURRENT_VERSION = 3
+    const val CURRENT_VERSION = 4
 
     fun serialize(project: EvoProjectData): String {
         val root = JSONObject()
@@ -33,6 +34,7 @@ object EvoProjectSerializer {
             lObj.put("name", layer.name)
             lObj.put("visible", layer.visible)
             lObj.put("opacity", layer.opacity.toDouble())
+            lObj.put("blendMode", layer.blendMode.name)
             lObj.put("strokes", serializeStrokes(layer.strokes))
             if (layer.texts.isNotEmpty()) {
                 val textsArray = JSONArray()
@@ -115,6 +117,7 @@ object EvoProjectSerializer {
                                 name = lObj.optString("name", "Layer ${i + 1}"),
                                 visible = lObj.optBoolean("visible", true),
                                 opacity = lObj.optDouble("opacity", 1.0).toFloat().coerceIn(0.05f, 1f),
+                                blendMode = enumOrDefault(lObj.optString("blendMode", BlendMode.NORMAL.name), BlendMode.NORMAL),
                                 strokes = parseStrokes(strokesArr ?: JSONArray()),
                                 texts = parseTexts(lObj.optJSONArray("texts"))
                             )

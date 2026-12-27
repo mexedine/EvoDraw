@@ -6,12 +6,15 @@ import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.Typeface
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import com.evodraw.app.model.BrushType
+import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.Layer
@@ -30,6 +33,17 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 object EvoBitmapRenderer {
+
+    /** Maps a layer [BlendMode] to an android.graphics compositing mode (all available since API 11). */
+    fun BlendMode.toPorterDuff(): PorterDuff.Mode = when (this) {
+        BlendMode.NORMAL -> PorterDuff.Mode.SRC_OVER
+        BlendMode.MULTIPLY -> PorterDuff.Mode.MULTIPLY
+        BlendMode.SCREEN -> PorterDuff.Mode.SCREEN
+        BlendMode.ADD -> PorterDuff.Mode.ADD
+        BlendMode.DARKEN -> PorterDuff.Mode.DARKEN
+        BlendMode.LIGHTEN -> PorterDuff.Mode.LIGHTEN
+    }
+ {
 
     fun renderArtworkBitmap(
         width: Int,
@@ -90,6 +104,9 @@ object EvoBitmapRenderer {
             if (!layer.visible) continue
             val layerPaint = Paint().apply {
                 alpha = (layer.opacity.coerceIn(0.05f, 1f) * 255).roundToInt()
+                if (layer.blendMode != BlendMode.NORMAL) {
+                    xfermode = PorterDuffXfermode(layer.blendMode.toPorterDuff())
+                }
             }
             val layerId = canvas.saveLayer(0f, 0f, safeW.toFloat(), safeH.toFloat(), layerPaint)
             for (stroke in layer.strokes) {

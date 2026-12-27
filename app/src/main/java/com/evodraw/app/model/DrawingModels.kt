@@ -139,11 +139,22 @@ data class TouchRippleEvent(
     val colorArgb: Long
 )
 
+/** Compositing mode used when a layer is drawn over the layers below it. */
+enum class BlendMode(@StringRes val label: Int) {
+    NORMAL(R.string.blend_mode_normal),
+    MULTIPLY(R.string.blend_mode_multiply),
+    SCREEN(R.string.blend_mode_screen),
+    ADD(R.string.blend_mode_add),
+    DARKEN(R.string.blend_mode_darken),
+    LIGHTEN(R.string.blend_mode_lighten)
+}
+
 data class Layer(
     val id: Long,
     val name: String = "Layer",
     val visible: Boolean = true,
     val opacity: Float = 1f,
+    val blendMode: BlendMode = BlendMode.NORMAL,
     val strokes: List<DrawStroke> = emptyList(),
     // Text stamps placed on this layer (optional in the file format, "texts" array)
     val texts: List<CanvasText> = emptyList()

@@ -1188,6 +1188,7 @@ fun DrawingScreen(
             onSelectLayer = { viewModel.selectLayer(it) },
             onToggleVisible = { id, visible -> viewModel.setLayerVisible(id, visible) },
             onSetOpacity = { id, opacity -> viewModel.setLayerOpacity(id, opacity) },
+            onSetBlendMode = { id, mode -> viewModel.setLayerBlendMode(id, mode) },
             onMoveLayer = { id, delta -> viewModel.moveLayer(id, delta) },
             onDuplicateLayer = { viewModel.duplicateLayer(it) },
             onRemoveLayer = { viewModel.removeLayer(it) },

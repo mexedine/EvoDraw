@@ -224,4 +224,11 @@
     <string name="pressure_curve">Pressure curve %1$.1f×</string>
     <string name="eyedropper_mode">Eyedropper (pick a color from the canvas)</string>
     <string name="picked_color">Picked %1$s</string>
+    <string name="blend_mode_normal">Normal</string>
+    <string name="blend_mode_multiply">Multiply</string>
+    <string name="blend_mode_screen">Screen</string>
+    <string name="blend_mode_add">Add</string>
+    <string name="blend_mode_darken">Darken</string>
+    <string name="blend_mode_lighten">Lighten</string>
+    <string name="layer_blend_mode">Blend mode</string>
 </resources>

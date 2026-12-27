@@ -224,4 +224,11 @@
     <string name="pressure_curve">Curva de presión %1$.1f×</string>
     <string name="eyedropper_mode">Cuentagotas (elegir un color del lienzo)</string>
     <string name="picked_color">Color elegido %1$s</string>
+    <string name="blend_mode_normal">Normal</string>
+    <string name="blend_mode_multiply">Multiplicar</string>
+    <string name="blend_mode_screen">Pantalla</string>
+    <string name="blend_mode_add">Añadir</string>
+    <string name="blend_mode_darken">Oscurecer</string>
+    <string name="blend_mode_lighten">Aclarar</string>
+    <string name="layer_blend_mode">Modo de mezcla</string>
 </resources>

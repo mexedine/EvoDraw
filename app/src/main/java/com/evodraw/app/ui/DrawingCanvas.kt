@@ -1,7 +1,11 @@
 package com.evodraw.app.ui
 
 import android.graphics.Bitmap
+import android.graphics.Paint
+import android.graphics.RectF
 import com.evodraw.app.io.EvoBitmapRenderer
+import com.evodraw.app.io.toPorterDuff
+import com.evodraw.app.model.BlendMode
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -28,6 +32,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
@@ -395,6 +401,14 @@ fun DrawingCanvas(
 
         // Layer 2: blit the cached per-layer bitmaps (bottom to top). Eraser strokes were
         // already applied inside each layer's bitmap, so erase stays layer-local.
+        // One cached Paint per blend mode composites each layer over the ones below.
+        val blendPaints = remember {
+            BlendMode.entries.associateWith { mode ->
+                Paint().apply {
+                    if (mode != BlendMode.NORMAL) xfermode = PorterDuffXfermode(mode.toPorterDuff())
+                }
+            }
+        }
         val bitmaps = layerBitmaps.value
         if (bitmaps.isNotEmpty()) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -412,11 +426,14 @@ fun DrawingCanvas(
                 for (layer in layers) {
                     if (!layer.visible) continue
                     val bmp = bitmaps[layer.id] ?: continue
-                    drawImage(
-                        image = bmp,
-                        dstOffset = IntOffset(dstX, dstY),
-                        dstSize = IntSize(dstW, dstH)
+                    val paint = blendPaints[layer.blendMode] ?: blendPaints.getValue(BlendMode.NORMAL)
+                    val dstRect = RectF(
+                        dstX.toFloat(), dstY.toFloat(),
+                        (dstX + dstW).toFloat(), (dstY + dstH).toFloat()
                     )
+                    drawIntoCanvas { c ->
+                        c.nativeCanvas.drawBitmap(bmp.asAndroidBitmap(), null, dstRect, paint)
+                    }
                 }
             }
         }

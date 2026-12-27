@@ -1,5 +1,6 @@
 package com.evodraw.app.io
 
+import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.CanvasText
@@ -491,5 +492,46 @@ class EvoProjectSerializerTest {
         )
         assertTrue(!json.contains("backgroundImage"))
         assertTrue(json.contains("\"layers\""))
+    }
+
+    @Test
+    fun blendModesRoundTripInV4() {
+        val original = EvoProjectData(
+            version = EvoProjectSerializer.CURRENT_VERSION,
+            canvasBackgroundArgb = 0xFFFFFFFFL,
+            canvasPattern = CanvasPattern.SOLID,
+            layers = listOf(
+                Layer(id = 1L, name = "Base", blendMode = BlendMode.NORMAL),
+                Layer(id = 2L, name = "Ink", blendMode = BlendMode.MULTIPLY),
+                Layer(id = 3L, name = "Glow", blendMode = BlendMode.ADD),
+                Layer(id = 4L, name = "Shade", blendMode = BlendMode.DARKEN),
+                Layer(id = 5L, name = "Tint", blendMode = BlendMode.SCREEN),
+                Layer(id = 6L, name = "Hi", blendMode = BlendMode.LIGHTEN)
+            ),
+            canvasWidth = 800,
+            canvasHeight = 600
+        )
+        val decoded = EvoProjectSerializer.deserialize(EvoProjectSerializer.serialize(original)).getOrThrow()
+        assertEquals(EvoProjectSerializer.CURRENT_VERSION, decoded.version)
+        assertEquals(4, decoded.version) // v4 is the blend-mode format
+        assertEquals(
+            listOf(BlendMode.NORMAL, BlendMode.MULTIPLY, BlendMode.ADD, BlendMode.DARKEN, BlendMode.SCREEN, BlendMode.LIGHTEN),
+            decoded.layers.map { it.blendMode }
+        )
+    }
+
+    @Test
+    fun legacyV3FilesWithoutBlendModeDefaultToNormal() {
+        val raw = """{"format":"evodraw","version":3,"canvasBackgroundArgb":-1,"canvasPattern":"SOLID","canvasWidth":100,"canvasHeight":100,"layers":[{"id":1,"name":"L","visible":true,"opacity":1.0,"strokes":[]}]}"""
+        val decoded = EvoProjectSerializer.deserialize(raw).getOrThrow()
+        assertEquals(3, decoded.version)
+        assertEquals(BlendMode.NORMAL, decoded.layers.single().blendMode)
+    }
+
+    @Test
+    fun unknownBlendModeFallsBackToNormal() {
+        val raw = """{"format":"evodraw","version":4,"layers":[{"id":1,"blendMode":"HUE","strokes":[]}]}"""
+        val decoded = EvoProjectSerializer.deserialize(raw).getOrThrow()
+        assertEquals(BlendMode.NORMAL, decoded.layers.single().blendMode)
     }
 }
