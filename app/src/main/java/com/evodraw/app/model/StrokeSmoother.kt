@@ -1,5 +1,7 @@
 package com.evodraw.app.model
 
+import kotlin.math.pow
+
 /**
  * Exponential-moving-average smoother for freehand stroke input.
  *
