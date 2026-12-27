@@ -52,7 +52,16 @@ A customizable drawing app for Android, built entirely with Jetpack Compose. Ske
 ### Sound & Touch
 - Procedurally generated drawing sounds per brush (no audio assets)
 - Touch sounds, haptic feedback, and touch ripples — each individually toggleable
+- Stronger haptics on stroke end / undo / redo
+- **Shake to undo** (accelerometer, toggleable)
 - Master sound volume control
+
+### Stylus & Input
+- Stylus-aware input: palm/finger contacts are ignored while the pen is down (palm rejection)
+- Stylus **eraser tip** draws with the eraser for that stroke only, without changing the selected brush
+
+### Updates
+- **In-app update check** against GitHub releases (runs silently at startup, or manually from Settings → "Check for updates"); opens the release page to download
 
 ### Export, Import & Print
 - **Save PNG to gallery** (`Pictures/EvoDraw`; MediaStore on Android 10+, public Pictures + media scan with runtime permission on Android 8.x)
@@ -60,7 +69,8 @@ A customizable drawing app for Android, built entirely with Jetpack Compose. Ske
 - **Export as** PNG (lossless), JPEG (smaller files), **SVG** (vector, editable in other apps), **PDF** (single page), or **animated GIF** (replays the drawing stroke by stroke, looping) to any location — rendered at the full document resolution, independent of the device screen
 - **Editable projects** — save and reopen `.evodraw` files; import can replace or merge with the current canvas; open `.evodraw` files directly from a file manager, or share any image into EvoDraw to use it as a tracing reference
 - The reference image is embedded (downscaled JPEG, base64) in `.evodraw` projects, so it travels with the file
-- **Print** with fit/fill page scaling, portrait/landscape, color or monochrome, and an optional plain-white "save ink" mode
+- **Print** with fit/fill page scaling, portrait/landscape, color or monochrome, paper size (A4, A5, Letter, Legal, Square), and an optional plain-white "save ink" mode; PDF export honors the same paper size and centers the artwork
+- **Share the `.evodraw` project file** itself to another app or device via the system share sheet
 
 ## Requirements
 

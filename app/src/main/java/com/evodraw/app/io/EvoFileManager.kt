@@ -137,6 +137,28 @@ object EvoFileManager {
         }
     }
 
+    /** Writes the project to the cache and returns a share Intent for the .evodraw file. */
+    fun shareProjectFile(context: Context, project: EvoProjectData): Result<Intent> {
+        return runCatching {
+            val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+            val file = File(exportDir, timestampName("EvoDraw_Share", "evodraw"))
+            FileOutputStream(file).use { out ->
+                out.write(EvoProjectSerializer.serialize(project).toByteArray(Charsets.UTF_8))
+            }
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                file
+            )
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/x-evodraw"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            Intent.createChooser(sendIntent, context.getString(R.string.share_evodraw_project))
+        }
+    }
+
     fun writeTextToUri(context: Context, uri: Uri, text: String): Result<Unit> {
         return runCatching {
             context.contentResolver.openOutputStream(uri)?.use { out ->

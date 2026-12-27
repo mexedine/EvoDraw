@@ -9,6 +9,8 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
 import android.os.SystemClock
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -85,12 +87,15 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.evodraw.app.io.EvoBitmapRenderer
 import com.evodraw.app.io.EvoFileManager
+import com.evodraw.app.io.EvoUpdateChecker
+import com.evodraw.app.io.AppRelease
 import com.evodraw.app.io.EvoGifEncoder
 import com.evodraw.app.io.EvoGifExport
 import com.evodraw.app.io.EvoPdfExporter
 import com.evodraw.app.io.EvoPrintHelper
 import com.evodraw.app.io.SvgExporter
 import com.evodraw.app.model.BrushType
+import com.evodraw.app.model.PrintOrientationMode
 import com.evodraw.app.model.ShakeDetector
 import com.evodraw.app.model.DrawMode
 import com.evodraw.app.model.EvoProjectData
@@ -124,6 +129,8 @@ fun DrawingScreen(
     var showClearConfirm by remember { mutableStateOf(false) }
     var showPrintDialog by remember { mutableStateOf(false) }
     var pendingImportedProject by remember { mutableStateOf<EvoProjectData?>(null) }
+    var updateRelease by remember { mutableStateOf<AppRelease?>(null) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
 
     fun triggerHaptic(strong: Boolean = false) {
         if (state.soundSettings.hapticsEnabled) {
@@ -145,6 +152,27 @@ fun DrawingScreen(
             showMessage(context.getString(R.string.restored_last_drawing))
         }
     }
+
+    // Silent update check once per app start (manual check from the settings sheet)
+    fun appVersionName(): String = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
+    }.getOrDefault("?")
+
+    fun checkForUpdates(manual: Boolean = false) {
+        scope.launch {
+            val release = withContext(Dispatchers.IO) { EvoUpdateChecker.fetchLatestRelease() }
+            when {
+                release == null -> if (manual) showMessage(context.getString(R.string.update_check_failed))
+                EvoUpdateChecker.isNewerVersion(appVersionName(), release.tag) -> {
+                    updateRelease = release
+                    showUpdateDialog = true
+                }
+                manual -> showMessage(context.getString(R.string.update_up_to_date))
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { checkForUpdates(manual = false) }
 
     // ViewModel one-shot messages (external intents, import results, ...)
     LaunchedEffect(Unit) {
@@ -298,7 +326,9 @@ fun DrawingScreen(
             renderOffMain { bmp ->
                 EvoPdfExporter.writePdfToUri(
                     context, uri, bmp,
-                    state.documentSize.width, state.documentSize.height
+                    state.documentSize.width, state.documentSize.height,
+                    paperSize = state.printOptions.paperSize,
+                    landscape = state.printOptions.orientation == PrintOrientationMode.LANDSCAPE
                 )
                     .onSuccess {
                         viewModel.soundEngine.playSuccessChime()
@@ -981,6 +1011,8 @@ fun DrawingScreen(
                 showColorSheet = true
             },
             onTestSound = { viewModel.soundEngine.playSuccessChime() },
+            appVersion = appVersionName(),
+            onCheckForUpdates = { checkForUpdates(manual = true) },
             onHapticTap = { triggerHaptic() },
             onDismiss = { showCustomizeSheet = false }
         )
@@ -1128,6 +1160,16 @@ fun DrawingScreen(
                 showExportImportSheet = false
                 exportProjectLauncher.launch(EvoFileManager.timestampName("EvoDraw", "evodraw"))
             },
+            onShareProject = {
+                showExportImportSheet = false
+                triggerHaptic()
+                EvoFileManager.shareProjectFile(context, viewModel.toProjectData())
+                    .onSuccess { intent ->
+                        viewModel.soundEngine.playSuccessChime()
+                        context.startActivity(intent)
+                    }
+                    .onFailure { showMessage(context.getString(R.string.share_failed, it.message)) }
+            },
             onImportProjectJson = {
                 showExportImportSheet = false
                 importProjectLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*"))
@@ -1140,6 +1182,38 @@ fun DrawingScreen(
             onRemoveBackgroundImage = { viewModel.setImportedBackgroundBitmap(null) },
             onHapticTap = { triggerHaptic() },
             onDismiss = { showExportImportSheet = false }
+        )
+    }
+
+    if (showUpdateDialog) {
+        val release = updateRelease
+        AlertDialog(
+            onDismissRequest = { showUpdateDialog = false },
+            title = { Text(stringResource(R.string.update_available)) },
+            text = {
+                Text(
+                    if (release != null) {
+                        stringResource(R.string.update_available_msg, release.tag, release.name)
+                    } else {
+                        stringResource(R.string.update_available)
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showUpdateDialog = false
+                    triggerHaptic()
+                    val url = release?.htmlUrl ?: EvoUpdateChecker.RELEASES_PAGE_URL
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                }) {
+                    Text(stringResource(R.string.update_download))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUpdateDialog = false }) {
+                    Text(stringResource(R.string.update_later))
+                }
+            }
         )
     }
 

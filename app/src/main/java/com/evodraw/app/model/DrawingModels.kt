@@ -61,11 +61,25 @@ enum class PrintColorOption(@StringRes val label: Int) {
     MONOCHROME(R.string.print_color_monochrome)
 }
 
+/** Paper sizes for PDF/print output, in millimetres (portrait). */
+enum class PrintPaperSize(@StringRes val label: Int, val widthMm: Float, val heightMm: Float) {
+    A4(R.string.print_paper_a4, 210f, 297f),
+    A5(R.string.print_paper_a5, 148f, 210f),
+    LETTER(R.string.print_paper_letter, 215.9f, 279.4f),
+    LEGAL(R.string.print_paper_legal, 215.9f, 355.6f),
+    SQUARE(R.string.print_paper_square, 210f, 210f);
+
+    /** Page dimensions in mm, swapped when printing landscape. */
+    fun pageMm(landscape: Boolean): Pair<Float, Float> =
+        if (landscape) heightMm to widthMm else widthMm to heightMm
+}
+
 data class PrintOptions(
     val scaleMode: PrintScaleMode = PrintScaleMode.FIT,
     val orientation: PrintOrientationMode = PrintOrientationMode.PORTRAIT,
     val colorMode: PrintColorOption = PrintColorOption.COLOR,
-    val includeCanvasBackground: Boolean = true
+    val includeCanvasBackground: Boolean = true,
+    val paperSize: PrintPaperSize = PrintPaperSize.A4
 )
 
 data class StrokePoint(

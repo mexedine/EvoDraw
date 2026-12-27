@@ -203,4 +203,21 @@
     <string name="shake_to_undo">Shake to undo</string>
     <string name="shake_to_undo_subtitle">Undo the last action when you shake the device</string>
     <string name="shake_undo_done">Last action undone</string>
+    <string name="update_available">Update available</string>
+    <string name="update_available_msg">Version %1$s (%2$s) is ready on GitHub.</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_up_to_date">EvoDraw is up to date</string>
+    <string name="update_check_failed">Could not check for updates right now</string>
+    <string name="app_version">Version %1$s</string>
+    <string name="paper_size">Paper size</string>
+    <string name="print_paper_a4">A4</string>
+    <string name="print_paper_a5">A5</string>
+    <string name="print_paper_letter">Letter</string>
+    <string name="print_paper_legal">Legal</string>
+    <string name="print_paper_square">Square</string>
+    <string name="share_project_file">Share project file</string>
+    <string name="send_the_evodraw_file_to_another_app_or_device">Send the .evodraw file to another app or device</string>
+    <string name="share_evodraw_project">Share EvoDraw project</string>
 </resources>

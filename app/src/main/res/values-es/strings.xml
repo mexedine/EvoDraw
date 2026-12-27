@@ -203,4 +203,21 @@
     <string name="shake_to_undo">Agitar para deshacer</string>
     <string name="shake_to_undo_subtitle">Deshace la última acción al agitar el dispositivo</string>
     <string name="shake_undo_done">Última acción deshecha</string>
+    <string name="update_available">Actualización disponible</string>
+    <string name="update_available_msg">La versión %1$s (%2$s) está disponible en GitHub.</string>
+    <string name="update_download">Descargar</string>
+    <string name="update_later">Más tarde</string>
+    <string name="update_check">Buscar actualizaciones</string>
+    <string name="update_up_to_date">EvoDraw está actualizado</string>
+    <string name="update_check_failed">No se pudo buscar actualizaciones ahora</string>
+    <string name="app_version">Versión %1$s</string>
+    <string name="paper_size">Tamaño de papel</string>
+    <string name="print_paper_a4">A4</string>
+    <string name="print_paper_a5">A5</string>
+    <string name="print_paper_letter">Carta</string>
+    <string name="print_paper_legal">Legal</string>
+    <string name="print_paper_square">Cuadrado</string>
+    <string name="share_project_file">Compartir archivo del proyecto</string>
+    <string name="send_the_evodraw_file_to_another_app_or_device">Envía el archivo .evodraw a otra app o dispositivo</string>
+    <string name="share_evodraw_project">Compartir proyecto de EvoDraw</string>
 </resources>

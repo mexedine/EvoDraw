@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.evodraw.app.model.PrintColorOption
 import com.evodraw.app.model.PrintOptions
 import com.evodraw.app.model.PrintOrientationMode
+import com.evodraw.app.model.PrintPaperSize
 import com.evodraw.app.model.PrintScaleMode
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
@@ -74,6 +75,7 @@ fun ExportImportSheet(
     onExportPdf: () -> Unit,
     onExportGif: () -> Unit,
     onExportProjectJson: () -> Unit,
+    onShareProject: () -> Unit,
     onImportProjectJson: () -> Unit,
     onImportBackgroundImage: () -> Unit,
     onBackgroundAlphaChange: (Float) -> Unit,
@@ -213,6 +215,19 @@ fun ExportImportSheet(
                             onClick = {
                                 onHapticTap()
                                 onExportProjectJson()
+                            }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                        )
+                        SheetActionRow(
+                            icon = Icons.Rounded.Share,
+                            title = stringResource(R.string.share_project_file),
+                            subtitle = stringResource(R.string.send_the_evodraw_file_to_another_app_or_device),
+                            onClick = {
+                                onHapticTap()
+                                onShareProject()
                             }
                         )
                     }
@@ -424,6 +439,16 @@ fun PrintOptionsDialog(
                 onSelect = { idx ->
                     onHapticTap()
                     onUpdateOptions { it.copy(orientation = PrintOrientationMode.entries[idx]) }
+                }
+            )
+
+            SegmentedOptionRow(
+                title = stringResource(R.string.paper_size),
+                options = PrintPaperSize.entries.map { stringResource(it.label) },
+                selectedIndex = PrintPaperSize.entries.indexOf(printOptions.paperSize),
+                onSelect = { idx ->
+                    onHapticTap()
+                    onUpdateOptions { it.copy(paperSize = PrintPaperSize.entries[idx]) }
                 }
             )
 

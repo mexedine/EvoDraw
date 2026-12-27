@@ -85,6 +85,8 @@ fun CustomizeUiSheet(
     onUpdateSoundSettings: ((SoundAndTouchSettings) -> SoundAndTouchSettings) -> Unit,
     onOpenColorMixer: () -> Unit,
     onTestSound: () -> Unit,
+    appVersion: String,
+    onCheckForUpdates: () -> Unit,
     onHapticTap: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -624,6 +626,38 @@ fun CustomizeUiSheet(
                 }
             }
         }
+
+        // About / updates card
+        Spacer(Modifier.height(16.dp))
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.app_version, appVersion),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                OutlinedButton(onClick = {
+                    onHapticTap()
+                    onCheckForUpdates()
+                }) {
+                    Text(stringResource(R.string.update_check))
+                }
+            }
+        }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
