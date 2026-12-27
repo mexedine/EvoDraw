@@ -116,10 +116,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAction
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.evodraw.app.R
 
 @Composable
@@ -510,24 +509,12 @@ fun DrawingScreen(
             DrawingCanvas(
                 modifier = Modifier.semantics(mergeDescendants = true) {
                     contentDescription = canvasTalkbackDescription
-                    if (state.canUndo) {
-                        customActions += CustomAction(undoLabel) {
-                            viewModel.undo()
-                            true
-                        }
-                    }
-                    if (state.canRedo) {
-                        customActions += CustomAction(redoLabel) {
-                            viewModel.redo()
-                            true
-                        }
-                    }
-                    if (state.hasSelection) {
-                        customActions += CustomAction(deleteSelectionLabel) {
-                            viewModel.deleteSelectedStrokes()
-                            true
-                        }
-                    }
+                    // Spoken state (custom actions need Compose 1.8; stateDescription works everywhere)
+                    stateDescription = buildList {
+                        if (state.canUndo) add(undoLabel)
+                        if (state.canRedo) add(redoLabel)
+                        if (state.hasSelection) add(deleteSelectionLabel)
+                    }.joinToString(separator = ", ")
                 },
                 layers = state.layers,
                 activeStroke = state.activeStroke,
