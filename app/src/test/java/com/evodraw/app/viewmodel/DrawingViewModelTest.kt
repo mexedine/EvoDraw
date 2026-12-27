@@ -409,7 +409,9 @@ class DrawingViewModelTest {
             .onEach { activePointCounts.add(it.activeStroke?.points?.size ?: -1) }
             .launchIn(this)
         vm.startStroke(Offset(10f, 10f))
+        advanceUntilIdle() // let the collector observe this emission
         vm.appendStrokePoint(Offset(20f, 20f), 10f)
+        advanceUntilIdle()
         vm.appendStrokePoint(Offset(30f, 30f), 10f)
         advanceUntilIdle()
         job.cancel()

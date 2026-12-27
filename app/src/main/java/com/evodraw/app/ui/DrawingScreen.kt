@@ -17,10 +17,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -837,13 +838,14 @@ fun DrawingScreen(
                     .navigationBarsPadding()
                     .padding(horizontal = barHorizontalPadding, vertical = barVerticalPadding)
             ) {
-                Row(
+                // FlowRow (never horizontalScroll): on narrow screens the bar wraps to a
+                // second line instead of sliding sideways and cutting off the brush pill
+                FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Brush & Size Studio Pill
                     Surface(
@@ -1032,8 +1034,8 @@ fun DrawingScreen(
                         }
                     }
 
-                    // Quick 1-Tap Ink Swatches
-                    state.recentColors.take(5).forEach { colorArgb ->
+                    // Quick 1-Tap Ink Swatches (a few basics here; the full palette is in Color Studio)
+                    state.recentColors.take(3).forEach { colorArgb ->
                         ColorSwatchCircle(
                             color = Color(colorArgb.toInt()),
                             selected = colorArgb == state.selectedColorArgb && !isEraser,
@@ -1138,6 +1140,9 @@ fun DrawingScreen(
     if (state.onboardingVisible) {
         AlertDialog(
             onDismissRequest = { viewModel.dismissOnboarding() },
+            // M3 dialogs have a spec minimum height; wrap content instead so a short
+            // body doesn't leave a large empty area below the "Get started" button
+            modifier = Modifier.wrapContentHeight(),
             title = { Text(stringResource(R.string.welcome_title)) },
             text = { Text(stringResource(R.string.welcome_body)) },
             confirmButton = {
