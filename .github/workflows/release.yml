@@ -36,21 +36,14 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Set up Android SDK
-        # v3 installs the legacy "tools" package that Google removed from the SDK repo and
-        # fails on current runners; v4 runs on Node 24 and only installs what still exists
-        uses: android-actions/setup-android@v4
-        with:
-          packages: platform-tools
-
-      - name: Setup Gradle
+      - name: Setup Gradle with cache
         uses: gradle/actions/setup-gradle@v4
 
       - name: Make gradlew executable
         run: chmod +x gradlew
 
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew testDebugUnitTest --no-daemon
 
       - name: Decode signing keystore
         if: env.EVODRAW_KEYSTORE_BASE64 != ''
@@ -59,7 +52,7 @@ jobs:
           echo "EVODRAW_KEYSTORE_FILE=${GITHUB_WORKSPACE}/evodraw-release.keystore" >> "$GITHUB_ENV"
 
       - name: Build release APK
-        run: ./gradlew assembleRelease
+        run: ./gradlew assembleRelease --no-daemon
 
       - name: Name artifact and detect signing type
         id: artifact
