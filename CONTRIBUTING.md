@@ -1,34 +1,51 @@
 # Contributing to EvoDraw
 
-Thanks for your interest in contributing! This guide covers everything you need to get started.
+Thanks for taking an interest in EvoDraw! This is a small, dependency-light Jetpack
+Compose app — keep PRs focused and the diff easy to review.
 
-## Ways to contribute
-
-- **Bug reports** — open an issue using the bug report template
-- **Feature requests** — describe the problem you're trying to solve; concrete proposals are much easier to evaluate
-- **Code** — bug fixes, new features, refactors, and tests
-- **Docs** — README improvements, screenshots, better explanations
-
-## Development setup
-
-1. Install **JDK 17** and **Android Studio (Ladybug or newer)**
-2. Clone and build:
+## Getting started
 
 ```bash
 git clone https://github.com/mexedine/EvoDraw.git
 cd EvoDraw
-./gradlew assembleDebug
+./gradlew testDebugUnitTest   # unit tests
+./gradlew lintDebug           # Android lint
+./gradlew assembleDebug       # debug APK -> app/build/outputs/apk/debug/app-debug.apk
 ```
 
-3. Run the unit tests:
+Requirements: JDK 17, Gradle 8.9 (wrapper included), Android SDK with platform 35.
+Open the project in Android Studio (Ladybug or newer) for IDE builds; on Windows use
+`gradlew.bat`.
 
-```bash
-./gradlew testDebugUnitTest
-```
+## Code style
 
-On Windows, use `gradlew.bat` instead of `./gradlew`.
+- Kotlin, `official` code style (configured in `gradle.properties`).
+- Compose UI lives in `app/src/main/java/com/evodraw/app/ui/`; keep Composables
+  stateless and push logic into `DrawingViewModel`.
+- New user-facing strings go into `app/src/main/res/values/strings.xml`
+  (use `stringResource(...)`), so the app stays localizable and lint-clean.
+- Heavy work (bitmap rendering, file IO) must not run on the main thread.
 
-Key toolchain versions are listed in the README under **Requirements**.
+## Tests
+
+- Unit tests live in `app/src/test/` and run on the JVM with
+  `./gradlew testDebugUnitTest`. Keep business logic (serialization, undo/redo
+  history, zoom math) free of Android imports so it stays unit-testable —
+  see `CanvasHistory` and `EvoProjectSerializer` for the pattern.
+- CI (`.github/workflows/build-debug-apk.yml`) runs unit tests, `lintDebug`, and
+  builds the debug APK on every push/PR to `main`.
+
+## The `.evodraw` format
+
+`EvoProjectSerializer` is the single source of truth for the file format. Bump
+`CURRENT_VERSION` when adding fields, keep older versions readable, and reject
+newer versions loudly. See the README for the schema.
+
+## Pull requests
+
+- One logical change per PR, with a short description of the *why*.
+- Make sure `./gradlew testDebugUnitTest lintDebug assembleDebug` passes locally.
+- PRs to `main` trigger CI; tag releases with `v*` (see `.github/workflows/release.yml`).
 
 ## Project layout
 
@@ -38,31 +55,6 @@ See the **Project Structure** section of the [README](README.md) for a map of th
 - Per-brush rendering is in `ui/StrokeRenderer.kt`
 - File I/O (gallery, SAF, print, project files) is under `io/`
 
-## Code style
-
-- Follow the official [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html)
-- Prefer idiomatic Jetpack Compose: keep composables stateless where possible and hoist state into the ViewModel
-- Match the existing naming and file organization patterns
-- Do not introduce new permissions or network dependencies — the app is fully offline by design
-
-## The `.evodraw` project format
-
-Project files are versioned JSON (see README). If your change affects the format:
-
-- Bump the schema `version`
-- Keep the parser defensive: unknown enum names must fall back to defaults, invalid values must be clamped or dropped
-- Add or update serializer tests in `app/src/test/`
-
-## Pull requests
-
-1. Fork or create a branch from `main`
-2. Keep changes focused — one feature or fix per PR
-3. Make sure `./gradlew testDebugUnitTest` passes
-4. For UI changes, attach screenshots or a short GIF
-5. Open the PR using the provided template
-
-CI runs unit tests and a debug build on every push and PR, so check the checks tab after opening.
-
 ## Reporting security issues
 
 Please do not open public issues for security problems. Contact the maintainer directly first.
@@ -70,3 +62,4 @@ Please do not open public issues for security problems. Contact the maintainer d
 ## License
 
 By contributing, you agree that your contributions will be released under the [MIT License](LICENSE) that covers this project.
+

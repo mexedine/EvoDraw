@@ -75,6 +75,8 @@ import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.ShapeTool
 import com.evodraw.app.model.StrokePoint
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.stringResource
+import com.evodraw.app.R
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -107,7 +109,7 @@ fun BrushStudioSheet(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Text("Brush & Tool Studio", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.brush_tool_studio), style = MaterialTheme.typography.titleLarge)
 
             // Live Stroke Preview
             Surface(
@@ -151,7 +153,7 @@ fun BrushStudioSheet(
 
             // Brush Style Tiles (horizontal scroll with generous touch targets)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Brush Style", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.brush_style), style = MaterialTheme.typography.titleSmall)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -185,12 +187,12 @@ fun BrushStudioSheet(
                             ) {
                                 Icon(
                                     imageVector = brushIcon(brush),
-                                    contentDescription = brush.label,
+                                    contentDescription = stringResource(brush.label),
                                     tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(22.dp)
                                 )
                                 Text(
-                                    text = brush.label,
+                                    text = stringResource(brush.label),
                                     style = MaterialTheme.typography.labelMedium,
                                     maxLines = 1,
                                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
@@ -203,7 +205,7 @@ fun BrushStudioSheet(
 
             // Shape Mode (equal-width segmented bar)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Shape Mode", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.shape_mode), style = MaterialTheme.typography.titleSmall)
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     shape = RoundedCornerShape(14.dp),
@@ -234,12 +236,12 @@ fun BrushStudioSheet(
                                 ) {
                                     Icon(
                                         imageVector = shapeIcon(shape),
-                                        contentDescription = shape.label,
+                                        contentDescription = stringResource(shape.label),
                                         tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = if (shape == ShapeTool.RECTANGLE) "Rect" else shape.label,
+                                        text = stringResource(shape.label),
                                         style = MaterialTheme.typography.labelSmall,
                                         maxLines = 1,
                                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -267,9 +269,9 @@ fun BrushStudioSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Brush Size", style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.brush_size), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "${brushSize.roundToInt()} px",
+                                stringResource(R.string.brush_size_px, brushSize.roundToInt()),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -301,7 +303,7 @@ fun BrushStudioSheet(
                                         modifier = Modifier.padding(vertical = 6.dp)
                                     ) {
                                         Text(
-                                            text = "${preset.roundToInt()}",
+                                            text = stringResource(R.string.size_preset, preset.roundToInt()),
                                             style = MaterialTheme.typography.labelMedium,
                                             color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                         )
@@ -317,9 +319,9 @@ fun BrushStudioSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Opacity", style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.opacity), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "${(brushAlpha * 100).roundToInt()}%",
+                                stringResource(R.string.brush_alpha_percent, (brushAlpha * 100).roundToInt()),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -351,7 +353,7 @@ fun BrushStudioSheet(
                                         modifier = Modifier.padding(vertical = 6.dp)
                                     ) {
                                         Text(
-                                            text = "${(preset * 100).roundToInt()}%",
+                                            text = stringResource(R.string.alpha_preset, (preset * 100).roundToInt()),
                                             style = MaterialTheme.typography.labelMedium,
                                             color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                                         )
@@ -438,10 +440,10 @@ fun ColorStudioSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("Color Studio", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.color_studio), style = MaterialTheme.typography.titleLarge)
 
             TabRow(selectedTabIndex = targetTab) {
-                listOf("Brush Ink", "Canvas Paper", "UI Accent").forEachIndexed { idx, label ->
+                listOf(stringResource(R.string.tab_brush_ink), stringResource(R.string.tab_canvas_paper), stringResource(R.string.tab_ui_accent)).forEachIndexed { idx, label ->
                     Tab(
                         selected = targetTab == idx,
                         onClick = {
@@ -454,7 +456,7 @@ fun ColorStudioSheet(
             }
 
             if (targetTab == 0 && recentColors.isNotEmpty()) {
-                Text("Recent Ink Colors", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.recent_ink_colors), style = MaterialTheme.typography.titleSmall)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.horizontalScroll(rememberScrollState())
@@ -477,7 +479,7 @@ fun ColorStudioSheet(
                 }
             }
 
-            Text("Studio Palette", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.studio_palette), style = MaterialTheme.typography.titleSmall)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -499,7 +501,7 @@ fun ColorStudioSheet(
                 }
             }
 
-            Text("Custom Color Mixer", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.custom_color_mixer), style = MaterialTheme.typography.titleSmall)
 
             // 2D Saturation / Value Picker Pad
             Box(
@@ -623,7 +625,7 @@ fun ColorStudioSheet(
                             }
                         }
                     },
-                    label = { Text("Hex Color") },
+                    label = { Text(stringResource(R.string.hex_color)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -653,7 +655,7 @@ fun ColorSwatchCircle(
             val lum = 0.299f * color.red + 0.587f * color.green + 0.114f * color.blue
             Icon(
                 imageVector = Icons.Rounded.Check,
-                contentDescription = "Selected",
+                contentDescription = stringResource(R.string.selected),
                 tint = if (lum > 0.6f) Color.Black else Color.White,
                 modifier = Modifier.size(18.dp)
             )

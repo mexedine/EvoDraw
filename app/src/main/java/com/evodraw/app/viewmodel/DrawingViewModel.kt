@@ -1,37 +1,80 @@
 package com.evodraw.app.viewmodel
 
 import android.app.Application
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import androidx.core.content.IntentCompat
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.evodraw.app.R
 import com.evodraw.app.audio.EvoSoundEngine
+import com.evodraw.app.data.AutoSaveRepository
 import com.evodraw.app.data.PreferencesRepository
+import com.evodraw.app.io.EvoBitmapRenderer
+import com.evodraw.app.io.EvoFileManager
+import com.evodraw.app.io.EvoProjectSerializer
 import com.evodraw.app.model.BrushType
+import com.evodraw.app.model.CanvasHistory
 import com.evodraw.app.model.CanvasPattern
+import com.evodraw.app.model.CanvasText
+import com.evodraw.app.model.CanvasSnapshot
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.EvoFontOption
 import com.evodraw.app.model.EvoProjectData
 import com.evodraw.app.model.EvoThemePreset
+import com.evodraw.app.model.Bounds
+import com.evodraw.app.model.DrawMode
+import com.evodraw.app.model.FloodFill
+import com.evodraw.app.model.Layer
 import com.evodraw.app.model.PrintOptions
 import com.evodraw.app.model.ShapeTool
+import com.evodraw.app.model.area
+import com.evodraw.app.model.containsPadded
+import com.evodraw.app.model.rectFromPoints
+import com.evodraw.app.model.selectStrokeIdsInRect
+import com.evodraw.app.model.snapShapeEnd
+import com.evodraw.app.model.snapToGrid
+import com.evodraw.app.model.SymmetryMode
+import com.evodraw.app.model.symmetricStrokeVariants
+import com.evodraw.app.model.strokeAtPoint
+import com.evodraw.app.model.textAtPoint
+import com.evodraw.app.model.translateStroke
+import com.evodraw.app.model.unionBounds
 import com.evodraw.app.model.SoundAndTouchSettings
 import com.evodraw.app.model.StrokePoint
 import com.evodraw.app.model.TouchRippleEvent
 import com.evodraw.app.model.UiCustomization
+import com.evodraw.app.model.ViewportMath
+import com.evodraw.app.model.simplifyRdp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 data class DrawingUiState(
-    val strokes: List<DrawStroke> = emptyList(),
-    val redoStack: List<List<DrawStroke>> = emptyList(),
-    val undoSnapshots: List<List<DrawStroke>> = emptyList(),
+    val layers: List<Layer> = listOf(Layer(id = 1L, name = "Layer 1")),
+    val activeLayerId: Long = 1L,
+    val canUndo: Boolean = false,
+    val canRedo: Boolean = false,
     val activeStroke: DrawStroke? = null,
     val selectedBrush: BrushType = BrushType.PEN,
+    val lastNonEraserBrush: BrushType = BrushType.PEN,
     val selectedShapeTool: ShapeTool = ShapeTool.FREEHAND,
     val selectedColorArgb: Long = 0xFF111827L,
     val brushSize: Float = 12f,
@@ -45,35 +88,165 @@ data class DrawingUiState(
     val zoom: Float = 1f,
     val panOffset: Offset = Offset.Zero,
     val canvasSize: IntSize = IntSize(1080, 1920),
-    val touchRipple: TouchRippleEvent? = null
+    // Document size in px — the coordinate space strokes live in and exports render at
+    val documentSize: IntSize = IntSize(1080, 1920),
+    val touchRipple: TouchRippleEvent? = null,
+    // Selection mode (marquee select / move / delete / duplicate strokes)
+    val drawMode: DrawMode = DrawMode.DRAW,
+    val selectedStrokeIds: Set<Long> = emptySet(),
+    val selectionRect: Bounds? = null,
+    // First-run welcome dialog (until dismissed once)
+    val onboardingVisible: Boolean = false
 ) {
-    val canUndo: Boolean get() = undoSnapshots.isNotEmpty()
-    val canRedo: Boolean get() = redoStack.isNotEmpty()
+    val activeLayer: Layer? get() = layers.firstOrNull { it.id == activeLayerId }
+    /** Strokes of the active layer (what the canvas draws/commits into). */
+    val strokes: List<DrawStroke> get() = activeLayer?.strokes ?: emptyList()
+    val hasAnyStrokes: Boolean get() = layers.any { it.strokes.isNotEmpty() }
+    /** All strokes across layers (selection works across layers). */
+    val allStrokes: List<DrawStroke> get() = layers.flatMap { it.strokes }
+    val selectedStrokes: List<DrawStroke> get() = allStrokes.filter { it.id in selectedStrokeIds }
+    /** Union bounds of the current selection, in document coordinates. */
+    val selectionBounds: Bounds? get() = unionBounds(selectedStrokes)
+    val hasSelection: Boolean get() = selectedStrokeIds.isNotEmpty()
 }
 
 class DrawingViewModel(application: Application) : AndroidViewModel(application) {
     private val prefsRepo = PreferencesRepository(application)
+    private val autoSaveRepo = AutoSaveRepository(application)
     val soundEngine = EvoSoundEngine(application)
 
     private val strokeIdGen = AtomicLong(1L)
     private val rippleIdGen = AtomicLong(1L)
+    // The default state's first layer is hardcoded to id 1, so the generator starts
+    // at 2 — otherwise addLayer() would mint a duplicate layer id
+    private val layerIdGen = AtomicLong(2L)
+    private val textIdGen = AtomicLong(1L)
+
+    // Undo/redo history lives outside the StateFlow; canUndo/canRedo mirror its state
+    private val history = CanvasHistory<Bitmap?>(MAX_HISTORY)
+
+    // One-shot UI messages (import results, external intents, ...) for the snackbar
+    private val _uiEvents = MutableSharedFlow<String>(extraBufferCapacity = 64)
+    val uiEvents: SharedFlow<String> = _uiEvents.asSharedFlow()
+
+    private fun snapshotOf(state: DrawingUiState): CanvasSnapshot<Bitmap?> =
+        CanvasSnapshot(layers = state.layers, background = state.backgroundBitmap)
 
     // Synchronous initial state load so app enters directly onto canvas with zero loading screen
     private val initialUi = prefsRepo.loadUiCustomization()
+    private val initialOnboardingVisible = !prefsRepo.loadSeenOnboarding()
     private val initialSound = prefsRepo.loadSoundAndTouchSettings().also {
         soundEngine.settings = it
     }
     private val initialColors = prefsRepo.loadRecentColors()
+    private val initialDocSize = prefsRepo.loadDocumentSize()
 
     private val _uiState = MutableStateFlow(
         DrawingUiState(
             recentColors = initialColors,
             selectedColorArgb = initialColors.firstOrNull() ?: 0xFF111827L,
             uiCustomization = initialUi,
-            soundSettings = initialSound
+            soundSettings = initialSound,
+            documentSize = initialDocSize
         )
     )
     val uiState: StateFlow<DrawingUiState> = _uiState.asStateFlow()
+
+    private var autoSaveJob: Job? = null
+    private var restoredSession = false
+
+    init {
+        restoreAutoSave()
+        // Don't greet users who came back to an existing drawing
+        _uiState.update {
+            it.copy(
+                onboardingVisible = initialOnboardingVisible &&
+                    !it.hasAnyStrokes && it.backgroundBitmap == null
+            )
+        }
+    }
+
+    fun dismissOnboarding() {
+        prefsRepo.markSeenOnboarding()
+        _uiState.update { it.copy(onboardingVisible = false) }
+    }
+
+    /** One-shot flag: true when this ViewModel restored a previous session's drawing. */
+    fun consumeRestoredSession(): Boolean {
+        val r = restoredSession
+        restoredSession = false
+        return r
+    }
+
+    private fun restoreAutoSave() {
+        val project = autoSaveRepo.load() ?: return
+        val bgBitmap = project.backgroundImageBase64?.let { EvoFileManager.decodeBitmapImage(it) }
+        _uiState.update { state ->
+            val doc = if (project.canvasWidth > 0 && project.canvasHeight > 0) {
+                IntSize(project.canvasWidth, project.canvasHeight)
+            } else {
+                state.documentSize
+            }
+            val rescale = doc != state.documentSize
+            val layers = project.layers.map { layer ->
+                val strokes = if (rescale) {
+                    rescaleStrokes(
+                        layer.strokes,
+                        state.documentSize.width, state.documentSize.height,
+                        doc.width, doc.height
+                    )
+                } else {
+                    layer.strokes
+                }
+                val texts = if (rescale) {
+                    rescaleTexts(
+                        layer.texts,
+                        state.documentSize.width, state.documentSize.height,
+                        doc.width, doc.height
+                    )
+                } else {
+                    layer.texts
+                }
+                layer.copy(
+                    strokes = strokes.map { it.copy(id = strokeIdGen.getAndIncrement()) },
+                    texts = texts.map { it.copy(id = textIdGen.getAndIncrement()) }
+                )
+            }.ifEmpty { listOf(Layer(id = layerIdGen.getAndIncrement(), name = "Layer 1")) }
+            val updatedUi = state.uiCustomization.copy(
+                canvasBackgroundArgb = project.canvasBackgroundArgb,
+                canvasPattern = project.canvasPattern
+            )
+            prefsRepo.saveUiCustomization(updatedUi)
+            prefsRepo.saveDocumentSize(doc.width, doc.height)
+            state.copy(
+                documentSize = doc,
+                layers = layers,
+                activeLayerId = layers.last().id,
+                backgroundBitmap = bgBitmap,
+                uiCustomization = updatedUi,
+                canUndo = false,
+                canRedo = false
+            )
+        }
+        restoredSession = _uiState.value.hasAnyStrokes || _uiState.value.backgroundBitmap != null
+        // Restored layers keep their original ids — move the generator past them so
+        // addLayer() can never mint a duplicate layer id
+        bumpLayerIdGen(_uiState.value.layers)
+    }
+
+    private fun bumpLayerIdGen(layers: List<Layer>) {
+        val maxId = layers.maxOfOrNull { it.id } ?: 0L
+        while (layerIdGen.get() <= maxId) layerIdGen.incrementAndGet()
+    }
+
+    /** Debounced write of the whole session; cancelled and rescheduled on each change. */
+    private fun scheduleAutoSave() {
+        autoSaveJob?.cancel()
+        autoSaveJob = viewModelScope.launch {
+            delay(AUTO_SAVE_DELAY_MS)
+            autoSaveRepo.save(toProjectData())
+        }
+    }
 
     fun updateCanvasSize(size: IntSize) {
         if (size.width > 0 && size.height > 0) {
@@ -81,19 +254,23 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun startStroke(point: Offset) {
+    fun startStroke(point: Offset, pressure: Float = 1f, brushOverride: BrushType? = null) {
         val state = _uiState.value
+        // Stylus eraser tip: draw with the eraser for this stroke only, without
+        // changing the user's selected brush
+        val effectiveBrush = brushOverride ?: state.selectedBrush
         val stroke = DrawStroke(
             id = strokeIdGen.getAndIncrement(),
-            points = listOf(StrokePoint(point.x, point.y)),
+            // Mutable buffer while drawing; finishStroke() stores an immutable copy
+            points = mutableListOf(StrokePoint(point.x, point.y, pressure.coerceIn(0f, 1f))),
             colorArgb = state.selectedColorArgb,
             strokeWidth = state.brushSize,
             alpha = state.brushAlpha,
-            brushType = state.selectedBrush,
+            brushType = effectiveBrush,
             shapeTool = state.selectedShapeTool,
             spraySeed = Random.nextInt()
         )
-        val rippleColor = if (state.selectedBrush == BrushType.ERASER) {
+        val rippleColor = if (effectiveBrush == BrushType.ERASER) {
             0xFF94A3B8L
         } else {
             state.selectedColorArgb
@@ -104,17 +281,37 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
             y = point.y,
             colorArgb = rippleColor
         )
-        soundEngine.playStrokeDown(state.selectedBrush)
+        soundEngine.playStrokeDown(effectiveBrush)
         _uiState.update { it.copy(activeStroke = stroke, touchRipple = ripple) }
     }
 
-    fun appendStrokePoint(point: Offset, screenDistancePx: Float) {
+    fun appendStrokePoint(point: Offset, screenDistancePx: Float, pressure: Float = 1f) {
         val state = _uiState.value
         val current = state.activeStroke ?: return
+        val p = pressure.coerceIn(0f, 1f)
+        val snap = state.uiCustomization.snapEnabled
+        val grid = snapGridPx(state)
         val updatedPoints = if (current.shapeTool == ShapeTool.FREEHAND) {
-            current.points + StrokePoint(point.x, point.y)
+            val (nx, ny) = if (snap) snapToGrid(point.x, point.y, grid) else point.x to point.y
+            val pts = current.points
+            if (pts.size >= MAX_POINTS_PER_STROKE) {
+                // Soft cap keeps pathological strokes from growing without bound
+                pts
+            } else if (pts is MutableList) {
+                // In-place append: copying the whole list on every pointer event is O(n^2)
+                pts.add(StrokePoint(nx, ny, p))
+                pts
+            } else {
+                pts + StrokePoint(nx, ny, p)
+            }
         } else {
-            listOf(current.points.first(), StrokePoint(point.x, point.y))
+            val first = current.points.first()
+            val (ex, ey) = if (snap) {
+                snapShapeEnd(first.x, first.y, point.x, point.y, grid, 15f)
+            } else {
+                point.x to point.y
+            }
+            listOf(first, StrokePoint(ex, ey, p))
         }
         soundEngine.playDrawingMotion(screenDistancePx, current.brushType)
         _uiState.update { it.copy(activeStroke = current.copy(points = updatedPoints)) }
@@ -123,15 +320,36 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
     fun finishStroke() {
         val state = _uiState.value
         val finished = state.activeStroke ?: return
-        val newUndo = (state.undoSnapshots + listOf(state.strokes)).takeLast(MAX_HISTORY)
+        history.push(snapshotOf(state))
+        val committed = finished.copy(points = simplifyPoints(finished).toList())
+        // Symmetry: commit the mirrored/rotated copies as real strokes (undo/exports just work)
+        val variants = symmetricStrokeVariants(
+            committed,
+            state.uiCustomization.symmetryMode,
+            state.documentSize.width / 2f,
+            state.documentSize.height / 2f,
+            idAllocator = { strokeIdGen.getAndIncrement() }
+        )
         _uiState.update {
             it.copy(
-                strokes = it.strokes + finished,
-                undoSnapshots = newUndo,
-                redoStack = emptyList(),
-                activeStroke = null
+                // Commit into the active layer; toList() because the point buffer may be shared/mutable
+                layers = it.layers.map { layer ->
+                    if (layer.id == it.activeLayerId) {
+                        layer.copy(strokes = layer.strokes + variants)
+                    } else layer
+                },
+                activeStroke = null,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
             )
         }
+        scheduleAutoSave()
+    }
+
+    private fun simplifyPoints(stroke: DrawStroke): List<StrokePoint> {
+        if (stroke.shapeTool != ShapeTool.FREEHAND) return stroke.points
+        if (stroke.points.size <= 64) return stroke.points
+        return simplifyRdp(stroke.points, epsilon = 1.5f)
     }
 
     fun cancelActiveStroke() {
@@ -140,55 +358,64 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
 
     fun undo() {
         val state = _uiState.value
-        if (state.undoSnapshots.isEmpty()) return
-        val previous = state.undoSnapshots.last()
+        val previous = history.undo(snapshotOf(state)) ?: return
         soundEngine.playUndo()
         _uiState.update {
             it.copy(
-                strokes = previous,
-                undoSnapshots = it.undoSnapshots.dropLast(1),
-                redoStack = it.redoStack + listOf(state.strokes)
+                layers = previous.layers,
+                activeLayerId = previous.layers.firstOrNull()?.id ?: it.activeLayerId,
+                // Restoring the background image too: Clear must be fully undoable
+                backgroundBitmap = previous.background,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
             )
         }
+        scheduleAutoSave()
     }
 
     fun redo() {
         val state = _uiState.value
-        if (state.redoStack.isEmpty()) return
-        val next = state.redoStack.last()
+        val next = history.redo(snapshotOf(state)) ?: return
         soundEngine.playRedo()
         _uiState.update {
             it.copy(
-                strokes = next,
-                undoSnapshots = (it.undoSnapshots + listOf(state.strokes)).takeLast(MAX_HISTORY),
-                redoStack = it.redoStack.dropLast(1)
+                layers = next.layers,
+                activeLayerId = next.layers.firstOrNull()?.id ?: it.activeLayerId,
+                backgroundBitmap = next.background,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
             )
         }
+        scheduleAutoSave()
     }
 
     fun clearCanvas() {
         val state = _uiState.value
-        if (state.strokes.isEmpty() && state.backgroundBitmap == null) return
+        if (!state.hasAnyStrokes && state.backgroundBitmap == null) return
         soundEngine.playClear()
-        val newUndo = if (state.strokes.isNotEmpty()) {
-            (state.undoSnapshots + listOf(state.strokes)).takeLast(MAX_HISTORY)
-        } else {
-            state.undoSnapshots
-        }
+        // Always push a snapshot — even with no strokes, the background image must be undoable
+        history.push(snapshotOf(state))
         _uiState.update {
             it.copy(
-                strokes = emptyList(),
-                undoSnapshots = newUndo,
-                redoStack = emptyList(),
+                layers = it.layers.map { layer -> layer.copy(strokes = emptyList()) },
                 activeStroke = null,
-                backgroundBitmap = null
+                selectedStrokeIds = emptySet(),
+                backgroundBitmap = null,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
             )
         }
+        scheduleAutoSave()
     }
 
     fun selectBrush(brush: BrushType) {
         soundEngine.playTouchPress()
-        _uiState.update { it.copy(selectedBrush = brush) }
+        _uiState.update { state ->
+            state.copy(
+                selectedBrush = brush,
+                lastNonEraserBrush = if (brush != BrushType.ERASER) brush else state.lastNonEraserBrush
+            )
+        }
     }
 
     fun selectShapeTool(shapeTool: ShapeTool) {
@@ -210,7 +437,7 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
         val updatedRecent = (listOf(colorArgb) + currentRecent.filter { it != colorArgb }).take(8)
         prefsRepo.saveRecentColors(updatedRecent)
         _uiState.update {
-            val nextBrush = if (it.selectedBrush == BrushType.ERASER) BrushType.PEN else it.selectedBrush
+            val nextBrush = if (it.selectedBrush == BrushType.ERASER) it.lastNonEraserBrush else it.selectedBrush
             it.copy(
                 selectedColorArgb = colorArgb,
                 recentColors = updatedRecent,
@@ -257,6 +484,7 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
             prefsRepo.saveUiCustomization(updated)
             state.copy(uiCustomization = updated)
         }
+        scheduleAutoSave()
     }
 
     fun updateCanvasPattern(pattern: CanvasPattern) {
@@ -266,12 +494,35 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
             prefsRepo.saveUiCustomization(updated)
             state.copy(uiCustomization = updated)
         }
+        scheduleAutoSave()
     }
 
     fun toggleCompactFloatingBars(compact: Boolean) {
         soundEngine.playTouchPress()
         _uiState.update { state ->
             val updated = state.uiCustomization.copy(compactFloatingBars = compact)
+            prefsRepo.saveUiCustomization(updated)
+            state.copy(uiCustomization = updated)
+        }
+    }
+
+    fun toggleSnap(enabled: Boolean) {
+        soundEngine.playTouchPress()
+        _uiState.update { state ->
+            val updated = state.uiCustomization.copy(snapEnabled = enabled)
+            prefsRepo.saveUiCustomization(updated)
+            state.copy(uiCustomization = updated)
+        }
+    }
+
+    /** Guide-grid cell in document px: 48 cells across the longer document side. */
+    private fun snapGridPx(state: DrawingUiState): Float =
+        maxOf(state.documentSize.width, state.documentSize.height) / 48f
+
+    fun selectSymmetry(mode: SymmetryMode) {
+        soundEngine.playTouchPress()
+        _uiState.update { state ->
+            val updated = state.uiCustomization.copy(symmetryMode = mode)
             prefsRepo.saveUiCustomization(updated)
             state.copy(uiCustomization = updated)
         }
@@ -290,32 +541,69 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
         _uiState.update { it.copy(printOptions = transform(it.printOptions)) }
     }
 
+    // The gesture math works in "total scale" (fit-scale * user zoom) and effective
+    // pan (centering offset + user pan); state keeps the user-facing values.
+    private fun baseScaleOf(state: DrawingUiState): Float = ViewportMath.fitScale(
+        state.canvasSize.width, state.canvasSize.height,
+        state.documentSize.width, state.documentSize.height
+    )
+
+    private fun baseOffsetOf(state: DrawingUiState): Offset {
+        val base = baseScaleOf(state)
+        return Offset(
+            ViewportMath.centerOffsetX(state.canvasSize.width, state.documentSize.width, base),
+            ViewportMath.centerOffsetY(state.canvasSize.height, state.documentSize.height, base)
+        )
+    }
+
     fun applyTransformGesture(zoomDelta: Float, panDelta: Offset, centroid: Offset) {
         _uiState.update { state ->
-            val oldZoom = state.zoom
-            val nextZoom = (oldZoom * zoomDelta).coerceIn(MIN_ZOOM, MAX_ZOOM)
-            val scaleRatio = nextZoom / oldZoom
-            val nextPan = if (centroid != Offset.Unspecified) {
-                centroid * (1f - scaleRatio) + state.panOffset * scaleRatio + panDelta
-            } else {
-                state.panOffset + panDelta
-            }
-            state.copy(zoom = nextZoom, panOffset = nextPan)
+            val base = baseScaleOf(state)
+            val off = baseOffsetOf(state)
+            val result = ViewportMath.zoomAt(
+                oldZoom = base * state.zoom,
+                panX = off.x + state.panOffset.x,
+                panY = off.y + state.panOffset.y,
+                zoomDelta = zoomDelta,
+                panDX = panDelta.x,
+                panDY = panDelta.y,
+                centroidX = centroid.x,
+                centroidY = centroid.y,
+                hasCentroid = centroid != Offset.Unspecified,
+                minZoom = base * MIN_ZOOM,
+                maxZoom = base * MAX_ZOOM
+            )
+            state.copy(
+                zoom = result.zoom / base,
+                panOffset = Offset(result.panX - off.x, result.panY - off.y)
+            )
         }
     }
 
     fun zoomByFactor(factor: Float) {
         soundEngine.playTouchPress()
         _uiState.update { state ->
-            val center = Offset(
-                state.canvasSize.width / 2f,
-                state.canvasSize.height / 2f
+            val base = baseScaleOf(state)
+            val off = baseOffsetOf(state)
+            val centerX = state.canvasSize.width / 2f
+            val centerY = state.canvasSize.height / 2f
+            val result = ViewportMath.zoomAt(
+                oldZoom = base * state.zoom,
+                panX = off.x + state.panOffset.x,
+                panY = off.y + state.panOffset.y,
+                zoomDelta = factor,
+                panDX = 0f,
+                panDY = 0f,
+                centroidX = centerX,
+                centroidY = centerY,
+                hasCentroid = true,
+                minZoom = base * MIN_ZOOM,
+                maxZoom = base * MAX_ZOOM
             )
-            val oldZoom = state.zoom
-            val nextZoom = (oldZoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)
-            val scaleRatio = nextZoom / oldZoom
-            val nextPan = center * (1f - scaleRatio) + state.panOffset * scaleRatio
-            state.copy(zoom = nextZoom, panOffset = nextPan)
+            state.copy(
+                zoom = result.zoom / base,
+                panOffset = Offset(result.panX - off.x, result.panY - off.y)
+            )
         }
     }
 
@@ -335,11 +623,29 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
 
     fun importProjectData(project: EvoProjectData, mergeWithExisting: Boolean) {
         val state = _uiState.value
-        val newUndo = (state.undoSnapshots + listOf(state.strokes)).takeLast(MAX_HISTORY)
-        val mergedStrokes = if (mergeWithExisting) {
-            state.strokes + project.strokes.map { it.copy(id = strokeIdGen.getAndIncrement()) }
+        history.push(snapshotOf(state))
+        // Projects know the document size they were drawn on; rescale so they land
+        // correctly on the current document instead of clipping/misaligning
+        val importedLayers = project.layers.map { layer ->
+            val strokes = rescaleStrokes(
+                layer.strokes,
+                project.canvasWidth, project.canvasHeight,
+                state.documentSize.width, state.documentSize.height
+            )
+            layer.copy(
+                id = layerIdGen.getAndIncrement(),
+                strokes = strokes.map { it.copy(id = strokeIdGen.getAndIncrement()) },
+                texts = rescaleTexts(
+                    layer.texts,
+                    project.canvasWidth, project.canvasHeight,
+                    state.documentSize.width, state.documentSize.height
+                ).map { it.copy(id = textIdGen.getAndIncrement()) }
+            )
+        }.ifEmpty { listOf(Layer(id = layerIdGen.getAndIncrement(), name = "Layer 1")) }
+        val newLayers = if (mergeWithExisting) {
+            state.layers + importedLayers
         } else {
-            project.strokes.map { it.copy(id = strokeIdGen.getAndIncrement()) }
+            importedLayers
         }
         val updatedUi = state.uiCustomization.copy(
             canvasBackgroundArgb = project.canvasBackgroundArgb,
@@ -347,33 +653,540 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
         )
         prefsRepo.saveUiCustomization(updatedUi)
         soundEngine.playSuccessChime()
+        val bgBitmap = project.backgroundImageBase64?.let { EvoFileManager.decodeBitmapImage(it) }
         _uiState.update {
             it.copy(
-                strokes = mergedStrokes,
-                undoSnapshots = newUndo,
-                redoStack = emptyList(),
-                uiCustomization = updatedUi
+                layers = newLayers,
+                activeLayerId = newLayers.last().id,
+                backgroundBitmap = bgBitmap ?: it.backgroundBitmap,
+                uiCustomization = updatedUi,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
             )
         }
+        scheduleAutoSave()
     }
 
     fun toProjectData(): EvoProjectData {
         val state = _uiState.value
         return EvoProjectData(
-            version = 1,
+            // Single source of truth for the format version
+            version = EvoProjectSerializer.CURRENT_VERSION,
             canvasBackgroundArgb = state.uiCustomization.canvasBackgroundArgb,
             canvasPattern = state.uiCustomization.canvasPattern,
-            strokes = state.strokes
+            layers = state.layers,
+            canvasWidth = state.documentSize.width,
+            canvasHeight = state.documentSize.height,
+            // Embed the reference image (downscaled) so projects keep it across save/reopen
+            backgroundImageBase64 = state.backgroundBitmap?.let { EvoFileManager.encodeBitmapImage(it) }
         )
     }
 
+    /**
+     * Changes the document size (the coordinate space strokes live in) and rescales
+     * existing strokes so the drawing keeps its proportions. Persisted + auto-saved.
+     */
+    fun updateDocumentSize(size: IntSize) {
+        if (size.width < 64 || size.height < 64 || size.width > 8192 || size.height > 8192) return
+        _uiState.update { state ->
+            state.copy(
+                documentSize = size,
+                layers = state.layers.map { layer ->
+                    layer.copy(
+                        strokes = rescaleStrokes(
+                            layer.strokes,
+                            state.documentSize.width, state.documentSize.height,
+                            size.width, size.height
+                        ),
+                        texts = rescaleTexts(
+                            layer.texts,
+                            state.documentSize.width, state.documentSize.height,
+                            size.width, size.height
+                        )
+                    )
+                }
+            )
+        }
+        prefsRepo.saveDocumentSize(size.width, size.height)
+        scheduleAutoSave()
+    }
+
+    private fun rescaleTexts(
+        texts: List<CanvasText>,
+        fromWidth: Int,
+        fromHeight: Int,
+        toWidth: Int,
+        toHeight: Int
+    ): List<CanvasText> {
+        if (fromWidth <= 0 || fromHeight <= 0 || toWidth <= 0 || toHeight <= 0) return texts
+        val sx = toWidth.toFloat() / fromWidth
+        val sy = toHeight.toFloat() / fromHeight
+        if (abs(sx - 1f) < 0.01f && abs(sy - 1f) < 0.01f) return texts
+        val s = sqrt(sx * sy)
+        return texts.map { t ->
+            t.copy(
+                x = t.x * sx,
+                y = t.y * sy,
+                sizePx = (t.sizePx * s).coerceIn(8f, 400f)
+            )
+        }
+    }
+
+    private fun rescaleStrokes(
+        strokes: List<DrawStroke>,
+        fromWidth: Int,
+        fromHeight: Int,
+        toWidth: Int,
+        toHeight: Int
+    ): List<DrawStroke> {
+        if (fromWidth <= 0 || fromHeight <= 0) return strokes // legacy v1 file: keep as-is
+        if (toWidth <= 0 || toHeight <= 0) return strokes
+        val sx = toWidth.toFloat() / fromWidth
+        val sy = toHeight.toFloat() / fromHeight
+        if (abs(sx - 1f) < 0.01f && abs(sy - 1f) < 0.01f) return strokes
+        val widthScale = sqrt(sx * sy)
+        return strokes.map { stroke ->
+            stroke.copy(
+                points = stroke.points.map { StrokePoint(it.x * sx, it.y * sy) },
+                strokeWidth = (stroke.strokeWidth * widthScale).coerceIn(1f, 200f)
+            )
+        }
+    }
+
+    // ---------- Layers ----------
+
+    fun addLayer() {
+        soundEngine.playTouchPress()
+        val state = _uiState.value
+        history.push(snapshotOf(state))
+        val id = layerIdGen.getAndIncrement()
+        _uiState.update {
+            it.copy(
+                layers = it.layers + Layer(id = id, name = "Layer ${it.layers.size + 1}"),
+                activeLayerId = id,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        scheduleAutoSave()
+    }
+
+    fun removeLayer(layerId: Long) {
+        val state = _uiState.value
+        if (state.layers.size <= 1) return
+        history.push(snapshotOf(state))
+        soundEngine.playTouchPress()
+        _uiState.update {
+            val remaining = it.layers.filter { layer -> layer.id != layerId }
+            it.copy(
+                layers = remaining,
+                activeLayerId = if (it.activeLayerId == layerId) remaining.first().id else it.activeLayerId,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        scheduleAutoSave()
+    }
+
+    fun duplicateLayer(layerId: Long) {
+        val state = _uiState.value
+        val index = state.layers.indexOfFirst { it.id == layerId }
+        if (index < 0) return
+        history.push(snapshotOf(state))
+        soundEngine.playTouchPress()
+        val newId = layerIdGen.getAndIncrement()
+        _uiState.update {
+            val original = it.layers[index]
+            val copy = original.copy(
+                id = newId,
+                name = original.name + " copy",
+                strokes = original.strokes.map { s -> s.copy(id = strokeIdGen.getAndIncrement()) }
+            )
+            it.copy(
+                layers = it.layers.toMutableList().apply { add(index + 1, copy) },
+                activeLayerId = newId,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        scheduleAutoSave()
+    }
+
+    fun moveLayer(layerId: Long, delta: Int) {
+        val state = _uiState.value
+        val index = state.layers.indexOfFirst { it.id == layerId }
+        val target = index + delta
+        if (index < 0 || target < 0 || target >= state.layers.size) return
+        history.push(snapshotOf(state))
+        _uiState.update {
+            it.copy(
+                layers = it.layers.toMutableList().apply { add(target, removeAt(index)) },
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        scheduleAutoSave()
+    }
+
+    fun setLayerVisible(layerId: Long, visible: Boolean) {
+        soundEngine.playTouchPress()
+        _uiState.update { state ->
+            state.copy(layers = state.layers.map { if (it.id == layerId) it.copy(visible = visible) else it })
+        }
+        scheduleAutoSave()
+    }
+
+    fun setLayerOpacity(layerId: Long, opacity: Float) {
+        _uiState.update { state ->
+            state.copy(layers = state.layers.map { if (it.id == layerId) it.copy(opacity = opacity.coerceIn(0.05f, 1f)) else it })
+        }
+        scheduleAutoSave()
+    }
+
+    fun selectLayer(layerId: Long) {
+        if (_uiState.value.layers.none { it.id == layerId }) return
+        soundEngine.playTouchPress()
+        _uiState.update { it.copy(activeLayerId = layerId) }
+    }
+
+    // ---------- Selection (marquee select, move, delete, duplicate) ----------
+
+    private var selectionDragStart: Offset? = null
+    private var movingSelection = false
+
+    fun setDrawMode(mode: DrawMode) {
+        if (_uiState.value.drawMode == mode) return
+        cancelActiveStroke()
+        soundEngine.playTouchPress()
+        _uiState.update { it.copy(drawMode = mode, selectedStrokeIds = emptySet(), selectionRect = null) }
+    }
+
+    /** Tap in select mode: select the topmost stroke under the point, or clear the selection. */
+    fun onSelectTap(at: Offset) {
+        val id = strokeAtPoint(_uiState.value.layers, at.x, at.y)
+        _uiState.update { it.copy(selectedStrokeIds = if (id != null) setOf(id) else emptySet()) }
+    }
+
+    fun beginSelectionDrag(start: Offset) {
+        val state = _uiState.value
+        // Drag starting inside the current selection moves it (one undo step for the whole move)
+        movingSelection = state.hasSelection &&
+            state.selectionBounds?.containsPadded(start.x, start.y, 8f) == true
+        selectionDragStart = start
+        if (movingSelection) {
+            history.push(snapshotOf(state))
+        } else {
+            _uiState.update { it.copy(selectionRect = Bounds(start.x, start.y, start.x, start.y)) }
+        }
+    }
+
+    fun updateSelectionDrag(current: Offset) {
+        val start = selectionDragStart ?: return
+        if (movingSelection) {
+            val dx = current.x - start.x
+            val dy = current.y - start.y
+            selectionDragStart = current
+            if (dx != 0f || dy != 0f) moveSelectedBy(dx, dy)
+        } else {
+            _uiState.update { it.copy(selectionRect = rectFromPoints(start.x, start.y, current.x, current.y)) }
+        }
+    }
+
+    fun endSelectionDrag(end: Offset) {
+        val rect = _uiState.value.selectionRect
+        selectionDragStart = null
+        if (movingSelection) {
+            movingSelection = false
+            _uiState.update { it.copy(canUndo = history.canUndo, canRedo = history.canRedo) }
+            scheduleAutoSave()
+            return
+        }
+        _uiState.update { it.copy(selectionRect = null) }
+        if (rect != null && rect.area() > 36f) {
+            // Real marquee drag: select everything the rect touches
+            _uiState.update { it.copy(selectedStrokeIds = selectStrokeIdsInRect(it.layers, rect)) }
+        } else {
+            // Barely moved: treat as a tap
+            onSelectTap(end)
+        }
+    }
+
+    fun clearSelection() {
+        _uiState.update { it.copy(selectedStrokeIds = emptySet()) }
+    }
+
+    private fun moveSelectedBy(dx: Float, dy: Float) {
+        val selected = _uiState.value.selectedStrokeIds
+        if (selected.isEmpty()) return
+        _uiState.update { state ->
+            state.copy(
+                layers = state.layers.map { layer ->
+                    layer.copy(strokes = layer.strokes.map { st ->
+                        if (st.id in selected) translateStroke(st, dx, dy) else st
+                    })
+                }
+            )
+        }
+    }
+
+    fun deleteSelectedStrokes() {
+        val state = _uiState.value
+        if (!state.hasSelection) return
+        history.push(snapshotOf(state))
+        soundEngine.playTouchPress()
+        val selected = state.selectedStrokeIds
+        _uiState.update {
+            it.copy(
+                layers = it.layers.map { layer ->
+                    layer.copy(strokes = layer.strokes.filter { s -> s.id !in selected })
+                },
+                selectedStrokeIds = emptySet(),
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        scheduleAutoSave()
+    }
+
+    fun duplicateSelectedStrokes() {
+        val state = _uiState.value
+        if (!state.hasSelection) return
+        history.push(snapshotOf(state))
+        soundEngine.playTouchPress()
+        val selected = state.selectedStrokeIds
+        _uiState.update { cur ->
+            val newIds = mutableSetOf<Long>()
+            val layers = cur.layers.map { layer ->
+                val out = ArrayList<DrawStroke>(layer.strokes.size + selected.size)
+                for (st in layer.strokes) {
+                    out.add(st)
+                    if (st.id in selected) {
+                        val copy = st.copy(id = strokeIdGen.getAndIncrement())
+                        newIds.add(copy.id)
+                        out.add(copy) // copy sits right above the original in z-order
+                    }
+                }
+                layer.copy(strokes = out)
+            }
+            cur.copy(
+                layers = layers,
+                selectedStrokeIds = newIds,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        scheduleAutoSave()
+    }
+
+    // ---------- Flood fill (paint bucket) ----------
+
+    private var fillRasterEdge = 480
+
+    /**
+     * Tap in fill mode: rasterize the canvas, flood-fill from the tap point, trace the
+     * filled region's boundary and commit it as a filled polygon stroke on the active layer.
+     * Heavy work runs off the main thread.
+     */
+    fun onFillTap(at: Offset) {
+        viewModelScope.launch(Dispatchers.Default) {
+            val state = _uiState.value
+            val docW = state.documentSize.width
+            val docH = state.documentSize.height
+            val scale = minOf(1f, fillRasterEdge / maxOf(docW, docH).toFloat())
+            val w = maxOf(8, (docW * scale).roundToInt())
+            val h = maxOf(8, (docH * scale).roundToInt())
+            val bmp = EvoBitmapRenderer.renderArtworkBitmap(
+                width = w,
+                height = h,
+                layers = state.layers,
+                canvasBackgroundArgb = state.uiCustomization.canvasBackgroundArgb,
+                canvasPattern = state.uiCustomization.canvasPattern,
+                backgroundBitmap = null,
+                backgroundImageAlpha = 1f,
+                includeBackground = true,
+                maxEdgePx = maxOf(w, h)
+            )
+            val pixels = IntArray(w * h)
+            bmp.getPixels(pixels, 0, w, 0, 0, w, h)
+            bmp.recycle()
+
+            val sx = (at.x * scale).roundToInt().coerceIn(0, w - 1)
+            val sy = (at.y * scale).roundToInt().coerceIn(0, h - 1)
+            val fillColor = state.selectedColorArgb.toInt()
+            val mask = FloodFill.floodFillMask(pixels, w, h, sx, sy, fillColor, tolerance = 48f)
+            if (mask.count { it } < 4) {
+                withContext(Dispatchers.Main) {
+                    _uiEvents.tryEmit(getApplication<Application>().getString(R.string.nothing_to_fill))
+                }
+                return@launch
+            }
+            val loop = FloodFill.outerBoundary(mask, w, h) ?: return@launch
+            // Crack corners -> document coordinates; drop the duplicated closing point
+            val invScaleX = docW / w.toFloat()
+            val invScaleY = docH / h.toFloat()
+            var pts = loop.dropLast(1).map { StrokePoint(it.first * invScaleX, it.second * invScaleY) }
+            if (pts.size < 3) return@launch
+            // Simplify the closed loop (RDP on loop + first point appended, then drop it again)
+            val closed = pts + pts.first()
+            pts = simplifyRdp(closed, epsilon = 1.5f * maxOf(invScaleX, invScaleY)).dropLast(1)
+            if (pts.size < 3) return@launch
+
+            withContext(Dispatchers.Main) {
+                val cur = _uiState.value
+                history.push(snapshotOf(cur))
+                val stroke = DrawStroke(
+                    id = strokeIdGen.getAndIncrement(),
+                    points = pts,
+                    colorArgb = cur.selectedColorArgb,
+                    strokeWidth = 1f,
+                    alpha = cur.brushAlpha,
+                    brushType = BrushType.PEN,
+                    shapeTool = ShapeTool.FREEHAND,
+                    spraySeed = 0,
+                    filled = true
+                )
+                _uiState.update {
+                    it.copy(
+                        layers = it.layers.map { layer ->
+                            if (layer.id == it.activeLayerId) layer.copy(strokes = layer.strokes + stroke) else layer
+                        },
+                        canUndo = history.canUndo,
+                        canRedo = history.canRedo
+                    )
+                }
+                soundEngine.playTouchPress()
+                scheduleAutoSave()
+            }
+        }
+    }
+
+    // ---------- Text stamps ----------
+
+    /** Topmost text stamp under a point (searches top layers first), or null. */
+    fun findTextAt(at: Offset): CanvasText? {
+        for (layer in _uiState.value.layers.asReversed()) {
+            if (!layer.visible) continue
+            textAtPoint(layer.texts, at.x, at.y)?.let { return it }
+        }
+        return null
+    }
+
+    fun addText(at: Offset, text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        val state = _uiState.value
+        history.push(snapshotOf(state))
+        soundEngine.playTouchPress()
+        val stamp = CanvasText(
+            id = textIdGen.getAndIncrement(),
+            text = trimmed,
+            x = at.x,
+            y = at.y,
+            sizePx = (state.brushSize * 4f).coerceIn(16f, 200f),
+            colorArgb = state.selectedColorArgb,
+            alpha = state.brushAlpha,
+            fontStyle = state.uiCustomization.fontOption.name
+        )
+        _uiState.update {
+            it.copy(
+                layers = it.layers.map { layer ->
+                    if (layer.id == it.activeLayerId) layer.copy(texts = layer.texts + stamp) else layer
+                },
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        scheduleAutoSave()
+    }
+
+    fun updateText(id: Long, text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) {
+            removeText(id)
+            return
+        }
+        val state = _uiState.value
+        if (state.layers.none { l -> l.texts.any { it.id == id } }) return
+        history.push(snapshotOf(state))
+        _uiState.update {
+            it.copy(
+                layers = it.layers.map { layer ->
+                    layer.copy(texts = layer.texts.map { t -> if (t.id == id) t.copy(text = trimmed) else t })
+                },
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        scheduleAutoSave()
+    }
+
+    fun removeText(id: Long) {
+        val state = _uiState.value
+        if (state.layers.none { l -> l.texts.any { it.id == id } }) return
+        history.push(snapshotOf(state))
+        soundEngine.playTouchPress()
+        _uiState.update {
+            it.copy(
+                layers = it.layers.map { layer ->
+                    layer.copy(texts = layer.texts.filter { t -> t.id != id })
+                },
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        scheduleAutoSave()
+    }
+
+    // ---------- External intents (share image into EvoDraw, open .evodraw files) ----------
+
+    fun handleExternalIntent(intent: Intent) {
+        when (intent.action) {
+            Intent.ACTION_SEND -> {
+                val uri: Uri? = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                    ?: intent.data
+                if (uri != null && intent.type?.startsWith("image/") == true) {
+                    viewModelScope.launch(Dispatchers.IO) {
+                        val result = EvoFileManager.loadDownsampledBitmap(getApplication(), uri)
+                        withContext(Dispatchers.Main) {
+                            result.onSuccess { bmp ->
+                                setImportedBackgroundBitmap(bmp)
+                                _uiEvents.tryEmit(getApplication<Application>().getString(R.string.image_opened_as_reference))
+                            }.onFailure {
+                                _uiEvents.tryEmit(getApplication<Application>().getString(R.string.could_not_open_file, it.message ?: ""))
+                            }
+                        }
+                    }
+                }
+            }
+            Intent.ACTION_VIEW -> {
+                val uri = intent.data ?: return
+                viewModelScope.launch(Dispatchers.IO) {
+                    val result = EvoFileManager.readProjectFromUri(getApplication(), uri)
+                    withContext(Dispatchers.Main) {
+                        result.onSuccess { project ->
+                            importProjectData(project, mergeWithExisting = false)
+                            _uiEvents.tryEmit(getApplication<Application>().getString(R.string.project_opened, project.strokes.size))
+                        }.onFailure {
+                            _uiEvents.tryEmit(getApplication<Application>().getString(R.string.could_not_open_file, it.message ?: ""))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     override fun onCleared() {
+        // Final synchronous flush — process death may not run any debounced save
+        autoSaveJob?.cancel()
+        runCatching { autoSaveRepo.save(toProjectData()) }
         soundEngine.release()
         super.onCleared()
     }
 
     companion object {
         private const val MAX_HISTORY = 60
+        private const val MAX_POINTS_PER_STROKE = 20_000
+        private const val AUTO_SAVE_DELAY_MS = 300L
         const val MIN_ZOOM = 0.4f
         const val MAX_ZOOM = 6.0f
     }

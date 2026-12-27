@@ -16,6 +16,9 @@ import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.ShapeTool
+import com.evodraw.app.model.StrokePoint
+import com.evodraw.app.model.pressureWidthFactor
+import com.evodraw.app.model.strokeHasPressure
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -90,11 +93,44 @@ fun DrawScope.drawCanvasPattern(
     }
 }
 
+/**
+ * Draws a stroke segment-by-segment so each segment's width follows the local pressure.
+ * Used only when the stroke actually carries pressure data; otherwise the single-width
+ * smooth path is both prettier and cheaper.
+ */
+private fun DrawScope.drawPressureSegments(
+    pts: List<StrokePoint>,
+    color: Color,
+    baseWidth: Float
+) {
+    for (i in 1 until pts.size) {
+        val a = pts[i - 1]
+        val b = pts[i]
+        val w = baseWidth * (pressureWidthFactor(a.pressure) + pressureWidthFactor(b.pressure)) * 0.5f
+        drawLine(color, Offset(a.x, a.y), Offset(b.x, b.y), strokeWidth = w, cap = StrokeCap.Round)
+    }
+}
+
 fun DrawScope.drawEvoStroke(stroke: DrawStroke) {
     val pts = stroke.points
     if (pts.isEmpty()) return
 
     val baseColor = Color(stroke.colorArgb.toInt()).copy(alpha = stroke.alpha.coerceIn(0.05f, 1f))
+
+    // Flood-fill result: fill the closed polygon instead of stroking it
+    if (stroke.filled) {
+        if (pts.size >= 3) {
+            val path = Path().apply {
+                moveTo(pts[0].x, pts[0].y)
+                for (i in 1 until pts.size) lineTo(pts[i].x, pts[i].y)
+                close()
+            }
+            drawPath(path, baseColor)
+        } else if (pts.size == 1) {
+            drawCircle(baseColor, radius = stroke.strokeWidth / 2f, center = Offset(pts[0].x, pts[0].y))
+        }
+        return
+    }
 
     if (stroke.shapeTool != ShapeTool.FREEHAND && pts.size >= 2) {
         drawShapeStroke(stroke, baseColor)
@@ -129,9 +165,11 @@ fun DrawScope.drawEvoStroke(stroke: DrawStroke) {
             if (pts.size == 1) {
                 drawCircle(
                     color = baseColor,
-                    radius = stroke.strokeWidth / 2f,
+                    radius = stroke.strokeWidth / 2f * pressureWidthFactor(pts[0].pressure),
                     center = Offset(pts[0].x, pts[0].y)
                 )
+            } else if (strokeHasPressure(stroke)) {
+                drawPressureSegments(pts, baseColor, stroke.strokeWidth)
             } else {
                 drawPath(
                     path = buildSmoothPath(pts),
@@ -156,6 +194,8 @@ fun DrawScope.drawEvoStroke(stroke: DrawStroke) {
                     ),
                     size = Size(stroke.strokeWidth, stroke.strokeWidth)
                 )
+            } else if (strokeHasPressure(stroke)) {
+                drawPressureSegments(pts, markerColor, stroke.strokeWidth * 1.25f)
             } else {
                 drawPath(
                     path = buildSmoothPath(pts),

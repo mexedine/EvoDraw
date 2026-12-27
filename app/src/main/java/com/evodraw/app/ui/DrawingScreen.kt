@@ -1,6 +1,16 @@
 package com.evodraw.app.ui
 
+import android.Manifest
+import android.content.Context
 import android.graphics.Bitmap
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.Build
+import android.os.SystemClock
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -30,10 +40,17 @@ import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.SelectAll
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.AutoFixOff
 import androidx.compose.material.icons.rounded.CenterFocusWeak
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.FormatColorFill
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Remove
@@ -43,6 +60,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -50,6 +68,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,13 +87,26 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.evodraw.app.io.EvoBitmapRenderer
 import com.evodraw.app.io.EvoFileManager
+import com.evodraw.app.io.EvoUpdateChecker
+import com.evodraw.app.io.AppRelease
+import com.evodraw.app.io.EvoGifEncoder
+import com.evodraw.app.io.EvoGifExport
+import com.evodraw.app.io.EvoPdfExporter
 import com.evodraw.app.io.EvoPrintHelper
+import com.evodraw.app.io.SvgExporter
 import com.evodraw.app.model.BrushType
+import com.evodraw.app.model.PrintOrientationMode
+import com.evodraw.app.model.ShakeDetector
+import com.evodraw.app.model.DrawMode
 import com.evodraw.app.model.EvoProjectData
 import com.evodraw.app.ui.theme.LocalEvoThemeColors
 import com.evodraw.app.viewmodel.DrawingViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.stringResource
+import com.evodraw.app.R
 
 @Composable
 fun DrawingScreen(
@@ -90,10 +123,14 @@ fun DrawingScreen(
     var showColorSheet by remember { mutableStateOf(false) }
     var showCustomizeSheet by remember { mutableStateOf(false) }
     var showExportImportSheet by remember { mutableStateOf(false) }
+    var showLayersSheet by remember { mutableStateOf(false) }
+    var pendingTextTap by remember { mutableStateOf<Offset?>(null) }
+    var editingTextId by remember { mutableStateOf<Long?>(null) }
     var showClearConfirm by remember { mutableStateOf(false) }
     var showPrintDialog by remember { mutableStateOf(false) }
     var pendingImportedProject by remember { mutableStateOf<EvoProjectData?>(null) }
-    var lastNonEraserBrush by remember { mutableStateOf(BrushType.PEN) }
+    var updateRelease by remember { mutableStateOf<AppRelease?>(null) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
 
     fun triggerHaptic(strong: Boolean = false) {
         if (state.soundSettings.hapticsEnabled) {
@@ -109,18 +146,115 @@ fun DrawingScreen(
         }
     }
 
-    fun renderCurrentBitmap(includeBackground: Boolean = true, maxEdge: Int = 2048): Bitmap {
+    // Tell the user their previous session was restored after a process death
+    LaunchedEffect(Unit) {
+        if (viewModel.consumeRestoredSession()) {
+            showMessage(context.getString(R.string.restored_last_drawing))
+        }
+    }
+
+    // Silent update check once per app start (manual check from the settings sheet)
+    fun appVersionName(): String = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
+    }.getOrDefault("?")
+
+    fun checkForUpdates(manual: Boolean = false) {
+        scope.launch {
+            val release = withContext(Dispatchers.IO) { EvoUpdateChecker.fetchLatestRelease() }
+            when {
+                release == null -> if (manual) showMessage(context.getString(R.string.update_check_failed))
+                EvoUpdateChecker.isNewerVersion(appVersionName(), release.tag) -> {
+                    updateRelease = release
+                    showUpdateDialog = true
+                }
+                manual -> showMessage(context.getString(R.string.update_up_to_date))
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { checkForUpdates(manual = false) }
+
+    // ViewModel one-shot messages (external intents, import results, ...)
+    LaunchedEffect(Unit) {
+        viewModel.uiEvents.collect { msg -> showMessage(msg) }
+    }
+
+    // Shake-to-undo: accelerometer listener active only while the setting is on
+    DisposableEffect(state.soundSettings.shakeToUndoEnabled) {
+        if (!state.soundSettings.shakeToUndoEnabled) {
+            onDispose { }
+        } else {
+            val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+            val detector = ShakeDetector()
+            val listener = object : SensorEventListener {
+                override fun onSensorChanged(event: SensorEvent) {
+                    if (event.sensor.type != Sensor.TYPE_ACCELEROMETER) return
+                    val v = event.values
+                    val now = SystemClock.elapsedRealtime()
+                    if (detector.onAcceleration(v[0], v[1], v[2], now)) {
+                        scope.launch {
+                            if (state.canUndo) {
+                                triggerHaptic(strong = true)
+                                viewModel.undo()
+                                showMessage(context.getString(R.string.shake_undo_done))
+                            }
+                        }
+                    }
+                }
+
+                override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
+            }
+            val accelerometer = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            if (accelerometer != null) {
+                sensorManager?.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_UI)
+            }
+            onDispose {
+                sensorManager?.unregisterListener(listener)
+            }
+        }
+    }
+
+    // Renders at the document's own resolution (not the screen's), so exports are
+    // deterministic across devices. maxEdge = 0 means "no downscale".
+    fun renderCurrentBitmap(includeBackground: Boolean = true, maxEdge: Int = 0): Bitmap {
+        val docW = state.documentSize.width
+        val docH = state.documentSize.height
+        val cap = if (maxEdge > 0) maxEdge else maxOf(docW, docH)
         return EvoBitmapRenderer.renderArtworkBitmap(
-            width = state.canvasSize.width,
-            height = state.canvasSize.height,
-            strokes = state.strokes,
+            width = docW,
+            height = docH,
+            layers = state.layers,
             canvasBackgroundArgb = state.uiCustomization.canvasBackgroundArgb,
             canvasPattern = state.uiCustomization.canvasPattern,
             backgroundBitmap = state.backgroundBitmap,
             backgroundImageAlpha = state.backgroundImageAlpha,
             includeBackground = includeBackground,
-            maxEdgePx = maxEdge
+            maxEdgePx = cap
         )
+    }
+
+    // Heavy bitmap rendering never runs on the UI thread — worker dispatcher, Main callback
+    fun renderOffMain(
+        includeBackground: Boolean = true,
+        maxEdge: Int = 0,
+        onDone: (Bitmap) -> Unit
+    ) {
+        scope.launch(Dispatchers.Default) {
+            val bmp = renderCurrentBitmap(includeBackground, maxEdge)
+            withContext(Dispatchers.Main) { onDone(bmp) }
+        }
+    }
+
+    fun savePngToGalleryNow() {
+        renderOffMain { bmp ->
+            EvoFileManager.savePngToGallery(context, bmp)
+                .onSuccess {
+                    viewModel.soundEngine.playSuccessChime()
+                    showMessage(it)
+                }
+                .onFailure { showMessage(context.getString(R.string.save_failed, it.message)) }
+            bmp.recycle()
+        }
     }
 
     // Storage Access Framework launchers
@@ -128,13 +262,15 @@ fun DrawingScreen(
         ActivityResultContracts.CreateDocument("image/png")
     ) { uri ->
         if (uri != null) {
-            val bmp = renderCurrentBitmap()
-            EvoFileManager.writeBitmapToUri(context, uri, bmp, Bitmap.CompressFormat.PNG)
-                .onSuccess {
-                    viewModel.soundEngine.playSuccessChime()
-                    showMessage("Exported PNG successfully")
-                }
-                .onFailure { showMessage("PNG export failed: ${it.message}") }
+            renderOffMain { bmp ->
+                EvoFileManager.writeBitmapToUri(context, uri, bmp, Bitmap.CompressFormat.PNG)
+                    .onSuccess {
+                        viewModel.soundEngine.playSuccessChime()
+                        showMessage(context.getString(R.string.exported_png_successfully))
+                    }
+                    .onFailure { showMessage(context.getString(R.string.png_export_failed, it.message)) }
+                bmp.recycle()
+            }
         }
     }
 
@@ -142,13 +278,94 @@ fun DrawingScreen(
         ActivityResultContracts.CreateDocument("image/jpeg")
     ) { uri ->
         if (uri != null) {
-            val bmp = renderCurrentBitmap()
-            EvoFileManager.writeBitmapToUri(context, uri, bmp, Bitmap.CompressFormat.JPEG)
-                .onSuccess {
-                    viewModel.soundEngine.playSuccessChime()
-                    showMessage("Exported JPEG successfully")
+            renderOffMain { bmp ->
+                EvoFileManager.writeBitmapToUri(context, uri, bmp, Bitmap.CompressFormat.JPEG)
+                    .onSuccess {
+                        viewModel.soundEngine.playSuccessChime()
+                        showMessage(context.getString(R.string.exported_jpeg_successfully))
+                    }
+                    .onFailure { showMessage(context.getString(R.string.jpeg_export_failed, it.message)) }
+                bmp.recycle()
+            }
+        }
+    }
+
+    val exportSvgLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("image/svg+xml")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch(Dispatchers.Default) {
+                val bgB64 = state.backgroundBitmap?.let {
+                    EvoFileManager.encodeBitmapImage(it, maxEdge = 1600, quality = 80)
                 }
-                .onFailure { showMessage("JPEG export failed: ${it.message}") }
+                val svg = SvgExporter.exportSvg(
+                    width = state.documentSize.width,
+                    height = state.documentSize.height,
+                    layers = state.layers,
+                    canvasBackgroundArgb = state.uiCustomization.canvasBackgroundArgb,
+                    canvasPattern = state.uiCustomization.canvasPattern,
+                    backgroundImageBase64Jpeg = bgB64,
+                    backgroundImageAlpha = state.backgroundImageAlpha
+                )
+                withContext(Dispatchers.Main) {
+                    EvoFileManager.writeTextToUri(context, uri, svg)
+                        .onSuccess {
+                            viewModel.soundEngine.playSuccessChime()
+                            showMessage(context.getString(R.string.exported_svg_successfully))
+                        }
+                        .onFailure { showMessage(context.getString(R.string.svg_export_failed, it.message)) }
+                }
+            }
+        }
+    }
+
+    val exportPdfLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) {
+            renderOffMain { bmp ->
+                EvoPdfExporter.writePdfToUri(
+                    context, uri, bmp,
+                    state.documentSize.width, state.documentSize.height,
+                    paperSize = state.printOptions.paperSize,
+                    landscape = state.printOptions.orientation == PrintOrientationMode.LANDSCAPE
+                )
+                    .onSuccess {
+                        viewModel.soundEngine.playSuccessChime()
+                        showMessage(context.getString(R.string.exported_pdf_successfully))
+                    }
+                    .onFailure { showMessage(context.getString(R.string.pdf_export_failed, it.message)) }
+                bmp.recycle()
+            }
+        }
+    }
+
+    val exportGifLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("image/gif")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch(Dispatchers.Default) {
+                val result = runCatching {
+                    val frames = EvoGifExport.buildFrames(
+                        layers = state.layers,
+                        canvasBackgroundArgb = state.uiCustomization.canvasBackgroundArgb,
+                        canvasPattern = state.uiCustomization.canvasPattern,
+                        docW = state.documentSize.width,
+                        docH = state.documentSize.height
+                    )
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        EvoGifEncoder.encode(frames, delayCentiseconds = 8, loop = true, out = out)
+                    } ?: error("Unable to open destination file")
+                }
+                withContext(Dispatchers.Main) {
+                    result.onSuccess {
+                        viewModel.soundEngine.playSuccessChime()
+                        showMessage(context.getString(R.string.exported_gif_successfully))
+                    }.onFailure {
+                        showMessage(context.getString(R.string.gif_export_failed, it.message))
+                    }
+                }
+            }
         }
     }
 
@@ -159,9 +376,9 @@ fun DrawingScreen(
             EvoFileManager.writeProjectToUri(context, uri, viewModel.toProjectData())
                 .onSuccess {
                     viewModel.soundEngine.playSuccessChime()
-                    showMessage("Exported .evodraw project")
+                    showMessage(context.getString(R.string.exported_evodraw_project))
                 }
-                .onFailure { showMessage("Project export failed: ${it.message}") }
+                .onFailure { showMessage(context.getString(R.string.project_export_failed, it.message)) }
         }
     }
 
@@ -171,14 +388,14 @@ fun DrawingScreen(
         if (uri != null) {
             EvoFileManager.readProjectFromUri(context, uri)
                 .onSuccess { project ->
-                    if (state.strokes.isEmpty()) {
+                    if (!state.hasAnyStrokes) {
                         viewModel.importProjectData(project, mergeWithExisting = false)
-                        showMessage("Imported ${project.strokes.size} strokes")
+                        showMessage(context.getString(R.string.imported_strokes, project.strokes.size))
                     } else {
                         pendingImportedProject = project
                     }
                 }
-                .onFailure { showMessage("Invalid .evodraw file: ${it.message}") }
+                .onFailure { showMessage(context.getString(R.string.invalid_project_file, it.message)) }
         }
     }
 
@@ -189,10 +406,20 @@ fun DrawingScreen(
             EvoFileManager.loadDownsampledBitmap(context, uri)
                 .onSuccess { bmp ->
                     viewModel.setImportedBackgroundBitmap(bmp)
-                    showMessage("Background image imported")
+                    showMessage(context.getString(R.string.background_image_imported))
                 }
-                .onFailure { showMessage("Image import failed: ${it.message}") }
+                .onFailure { showMessage(context.getString(R.string.image_import_failed, it.message)) }
         }
+    }
+
+    // API 26–28 needs the runtime WRITE_EXTERNAL_STORAGE permission to write into public Pictures
+    val storagePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) {
+            showMessage(context.getString(R.string.storage_permission_denied_saving_to_the_app_folder_instead))
+        }
+        savePngToGalleryNow()
     }
 
     val barShape = if (state.uiCustomization.compactFloatingBars) {
@@ -214,7 +441,7 @@ fun DrawingScreen(
         ) {
             // Instant Canvas on Entry (No loading screen!)
             DrawingCanvas(
-                strokes = state.strokes,
+                layers = state.layers,
                 activeStroke = state.activeStroke,
                 canvasBackgroundColor = Color(state.uiCustomization.canvasBackgroundArgb.toInt()),
                 canvasPattern = state.uiCustomization.canvasPattern,
@@ -222,22 +449,62 @@ fun DrawingScreen(
                 backgroundImageAlpha = state.backgroundImageAlpha,
                 zoom = state.zoom,
                 panOffset = state.panOffset,
+                viewSize = state.canvasSize,
+                documentSize = state.documentSize,
                 touchRipple = state.touchRipple,
                 touchRippleEnabled = state.soundSettings.touchRippleEnabled,
                 onCanvasSizeChanged = { viewModel.updateCanvasSize(it) },
-                onStrokeStart = { pos ->
+                onStrokeStart = { pos, pressure, eraserTip ->
                     triggerHaptic(strong = false)
-                    viewModel.startStroke(pos)
+                    viewModel.startStroke(
+                        pos, pressure,
+                        brushOverride = if (eraserTip) BrushType.ERASER else null
+                    )
                 },
-                onStrokeMove = { pos, dist ->
-                    viewModel.appendStrokePoint(pos, dist)
+                onStrokeMove = { pos, dist, pressure ->
+                    viewModel.appendStrokePoint(pos, dist, pressure)
                 },
-                onStrokeEnd = { viewModel.finishStroke() },
+                onStrokeEnd = {
+                    triggerHaptic(strong = true)
+                    viewModel.finishStroke()
+                },
                 onStrokeCancel = { viewModel.cancelActiveStroke() },
                 onTransformGesture = { zoomDelta, panDelta, centroid ->
                     viewModel.applyTransformGesture(zoomDelta, panDelta, centroid)
+                },
+                drawMode = state.drawMode,
+                symmetryMode = state.uiCustomization.symmetryMode,
+                selectionColor = evoColors.accent,
+                selectionRect = state.selectionRect,
+                selectionBounds = state.selectionBounds,
+                onSelectionDragStart = { viewModel.beginSelectionDrag(it) },
+                onSelectionDragMove = { viewModel.updateSelectionDrag(it) },
+                onSelectionDragEnd = { viewModel.endSelectionDrag(it) },
+                onFillTap = { viewModel.onFillTap(it) },
+                onTextTap = { pos ->
+                    val existing = viewModel.findTextAt(pos)
+                    editingTextId = existing?.id
+                    pendingTextTap = pos
                 }
             )
+
+            // Empty-canvas hint (draw mode, nothing on canvas yet)
+            if (state.drawMode == DrawMode.DRAW && !state.hasAnyStrokes &&
+                state.backgroundBitmap == null && !state.onboardingVisible
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.welcome_hint),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 48.dp)
+                    )
+                }
+            }
 
             // Top Toolbar
             Surface(
@@ -260,7 +527,7 @@ fun DrawingScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "EvoDraw",
+                        text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleMedium,
                         color = evoColors.accent
                     )
@@ -268,21 +535,30 @@ fun DrawingScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = {
-                                triggerHaptic()
+                                triggerHaptic(strong = true)
                                 viewModel.undo()
                             },
                             enabled = state.canUndo
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = "Undo")
+                            Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.undo))
                         }
                         IconButton(
                             onClick = {
-                                triggerHaptic()
+                                triggerHaptic(strong = true)
                                 viewModel.redo()
                             },
                             enabled = state.canRedo
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.Redo, contentDescription = "Redo")
+                            Icon(Icons.AutoMirrored.Rounded.Redo, contentDescription = stringResource(R.string.redo))
+                        }
+                        IconButton(
+                            onClick = {
+                                triggerHaptic()
+                                viewModel.soundEngine.playTouchPress()
+                                showLayersSheet = true
+                            }
+                        ) {
+                            Icon(Icons.Rounded.Layers, contentDescription = stringResource(R.string.layers))
                         }
                         IconButton(
                             onClick = {
@@ -290,18 +566,22 @@ fun DrawingScreen(
                                 viewModel.soundEngine.playTouchPress()
                                 showClearConfirm = true
                             },
-                            enabled = state.strokes.isNotEmpty() || state.backgroundBitmap != null
+                            enabled = state.hasAnyStrokes || state.backgroundBitmap != null
                         ) {
-                            Icon(Icons.Rounded.DeleteSweep, contentDescription = "Clear")
+                            Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.clear))
                         }
                         IconButton(
                             onClick = {
                                 triggerHaptic()
                                 viewModel.soundEngine.playTouchPress()
-                                showPrintDialog = true
+                                if (EvoPrintHelper.isPrintSupported()) {
+                                    showPrintDialog = true
+                                } else {
+                                    showMessage(context.getString(R.string.printing_is_not_supported_on_this_device))
+                                }
                             }
                         ) {
-                            Icon(Icons.Rounded.Print, contentDescription = "Print")
+                            Icon(Icons.Rounded.Print, contentDescription = stringResource(R.string.print))
                         }
                         IconButton(
                             onClick = {
@@ -310,7 +590,7 @@ fun DrawingScreen(
                                 showExportImportSheet = true
                             }
                         ) {
-                            Icon(Icons.Rounded.FolderOpen, contentDescription = "Export and Import")
+                            Icon(Icons.Rounded.FolderOpen, contentDescription = stringResource(R.string.export_and_import))
                         }
                         IconButton(
                             onClick = {
@@ -319,7 +599,48 @@ fun DrawingScreen(
                                 showCustomizeSheet = true
                             }
                         ) {
-                            Icon(Icons.Rounded.Tune, contentDescription = "Customize UI and Sounds")
+                            Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.customize_ui_and_sounds))
+                        }
+                    }
+                }
+            }
+
+            // Selection action pill (select mode with an active selection)
+            if (state.drawMode == DrawMode.SELECT && state.hasSelection) {
+                Surface(
+                    color = evoColors.toolbarContainer.copy(alpha = 0.95f),
+                    contentColor = evoColors.toolbarContent,
+                    tonalElevation = 3.dp,
+                    shadowElevation = 4.dp,
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = if (state.uiCustomization.compactFloatingBars) 84.dp else 72.dp)
+                        .border(
+                            1.dp,
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                            RoundedCornerShape(20.dp)
+                        )
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.selected_count, state.selectedStrokeIds.size),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = evoColors.accent,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        )
+                        IconButton(onClick = { triggerHaptic(); viewModel.duplicateSelectedStrokes() }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.duplicate_selected), modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = { triggerHaptic(strong = true); viewModel.deleteSelectedStrokes() }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.delete_selected), modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = { triggerHaptic(); viewModel.clearSelection() }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.clear_selection), modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -357,7 +678,7 @@ fun DrawingScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Remove,
-                            contentDescription = "Zoom out",
+                            contentDescription = stringResource(R.string.zoom_out),
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -373,7 +694,7 @@ fun DrawingScreen(
                             .padding(horizontal = 6.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "${(state.zoom * 100).roundToInt()}%",
+                            text = stringResource(R.string.zoom_percent, (state.zoom * 100).roundToInt()),
                             style = MaterialTheme.typography.labelLarge,
                             color = if (isTransformed) evoColors.accent else evoColors.toolbarContent
                         )
@@ -389,7 +710,7 @@ fun DrawingScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Add,
-                            contentDescription = "Zoom in",
+                            contentDescription = stringResource(R.string.zoom_in),
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -404,7 +725,7 @@ fun DrawingScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.CenterFocusWeak,
-                                contentDescription = "Reset view",
+                                contentDescription = stringResource(R.string.reset_view),
                                 tint = evoColors.accent,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -453,12 +774,12 @@ fun DrawingScreen(
                         ) {
                             Icon(
                                 imageVector = brushIcon(state.selectedBrush),
-                                contentDescription = "Brush Options",
+                                contentDescription = stringResource(R.string.brush_options),
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = "${state.selectedBrush.label} · ${state.brushSize.roundToInt()}",
+                                text = stringResource(R.string.brush_pill_format, stringResource(state.selectedBrush.label), state.brushSize.roundToInt()),
                                 style = MaterialTheme.typography.labelLarge
                             )
                         }
@@ -489,7 +810,7 @@ fun DrawingScreen(
                                     .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                             )
                             Spacer(Modifier.width(6.dp))
-                            Icon(Icons.Rounded.Palette, contentDescription = "Colors", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Palette, contentDescription = stringResource(R.string.colors), modifier = Modifier.size(18.dp))
                         }
                     }
 
@@ -509,15 +830,90 @@ fun DrawingScreen(
                             .clickable {
                                 triggerHaptic()
                                 if (isEraser) {
-                                    viewModel.selectBrush(lastNonEraserBrush)
+                                    viewModel.selectBrush(state.lastNonEraserBrush)
                                 } else {
-                                    lastNonEraserBrush = state.selectedBrush
                                     viewModel.selectBrush(BrushType.ERASER)
                                 }
                             }
                     ) {
                         Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                            Icon(Icons.Rounded.AutoFixOff, contentDescription = "Toggle Eraser", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.AutoFixOff, contentDescription = stringResource(R.string.toggle_eraser), modifier = Modifier.size(18.dp))
+                        }
+                    }
+
+                    // Select Mode Toggle (marquee select / move / delete / duplicate)
+                    val isSelect = state.drawMode == DrawMode.SELECT
+                    Surface(
+                        color = if (isSelect) evoColors.chipSelectedContainer else Color.Transparent,
+                        contentColor = if (isSelect) evoColors.chipSelectedContent else evoColors.toolbarContent,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .border(
+                                1.dp,
+                                if (isSelect) evoColors.accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                                RoundedCornerShape(16.dp)
+                            )
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable {
+                                triggerHaptic()
+                                viewModel.setDrawMode(
+                                    if (isSelect) DrawMode.DRAW
+                                    else DrawMode.SELECT
+                                )
+                            }
+                    ) {
+                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                            Icon(Icons.Rounded.SelectAll, contentDescription = stringResource(R.string.select_mode), modifier = Modifier.size(18.dp))
+                        }
+                    }
+
+                    // Fill (paint bucket) toggle
+                    val isFill = state.drawMode == DrawMode.FILL
+                    Surface(
+                        color = if (isFill) evoColors.chipSelectedContainer else Color.Transparent,
+                        contentColor = if (isFill) evoColors.chipSelectedContent else evoColors.toolbarContent,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .border(
+                                1.dp,
+                                if (isFill) evoColors.accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                                RoundedCornerShape(16.dp)
+                            )
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable {
+                                triggerHaptic()
+                                viewModel.setDrawMode(
+                                    if (isFill) DrawMode.DRAW else DrawMode.FILL
+                                )
+                            }
+                    ) {
+                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                            Icon(Icons.Rounded.FormatColorFill, contentDescription = stringResource(R.string.fill_mode), modifier = Modifier.size(18.dp))
+                        }
+                    }
+
+                    // Text tool toggle
+                    val isText = state.drawMode == DrawMode.TEXT
+                    Surface(
+                        color = if (isText) evoColors.chipSelectedContainer else Color.Transparent,
+                        contentColor = if (isText) evoColors.chipSelectedContent else evoColors.toolbarContent,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .border(
+                                1.dp,
+                                if (isText) evoColors.accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                                RoundedCornerShape(16.dp)
+                            )
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable {
+                                triggerHaptic()
+                                viewModel.setDrawMode(
+                                    if (isText) DrawMode.DRAW else DrawMode.TEXT
+                                )
+                            }
+                    ) {
+                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                            Icon(Icons.Rounded.TextFields, contentDescription = stringResource(R.string.text_mode), modifier = Modifier.size(18.dp))
                         }
                     }
 
@@ -552,7 +948,7 @@ fun DrawingScreen(
                             } else {
                                 Icons.AutoMirrored.Rounded.VolumeOff
                             },
-                            contentDescription = "Toggle Sounds"
+                            contentDescription = stringResource(R.string.toggle_sounds)
                         )
                     }
                 }
@@ -569,10 +965,7 @@ fun DrawingScreen(
             selectedColorArgb = state.selectedColorArgb,
             canvasBgColor = Color(state.uiCustomization.canvasBackgroundArgb.toInt()),
             canvasPattern = state.uiCustomization.canvasPattern,
-            onSelectBrush = {
-                if (it != BrushType.ERASER) lastNonEraserBrush = it
-                viewModel.selectBrush(it)
-            },
+            onSelectBrush = { viewModel.selectBrush(it) },
             onSelectShape = { viewModel.selectShapeTool(it) },
             onSizeChange = { viewModel.updateBrushSize(it) },
             onAlphaChange = { viewModel.updateBrushAlpha(it) },
@@ -599,6 +992,7 @@ fun DrawingScreen(
         CustomizeUiSheet(
             uiCustomization = state.uiCustomization,
             soundSettings = state.soundSettings,
+            documentSize = state.documentSize,
             onSelectTheme = { viewModel.selectThemePreset(it) },
             onSelectFont = { viewModel.selectFontOption(it) },
             onToggleCustomAccent = { enabled ->
@@ -607,15 +1001,111 @@ fun DrawingScreen(
             onSelectAccentColor = { viewModel.updateAccentColor(true, it) },
             onSelectCanvasBg = { viewModel.updateCanvasBackground(it) },
             onSelectCanvasPattern = { viewModel.updateCanvasPattern(it) },
+            onSelectDocumentSize = { viewModel.updateDocumentSize(it) },
             onToggleCompactBars = { viewModel.toggleCompactFloatingBars(it) },
+            onToggleSnap = { viewModel.toggleSnap(it) },
+            onSelectSymmetry = { viewModel.selectSymmetry(it) },
             onUpdateSoundSettings = { viewModel.updateSoundAndTouchSettings(it) },
             onOpenColorMixer = {
                 showCustomizeSheet = false
                 showColorSheet = true
             },
             onTestSound = { viewModel.soundEngine.playSuccessChime() },
+            appVersion = appVersionName(),
+            onCheckForUpdates = { checkForUpdates(manual = true) },
             onHapticTap = { triggerHaptic() },
             onDismiss = { showCustomizeSheet = false }
+        )
+    }
+
+    // First-run welcome dialog
+    if (state.onboardingVisible) {
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissOnboarding() },
+            title = { Text(stringResource(R.string.welcome_title)) },
+            text = { Text(stringResource(R.string.welcome_body)) },
+            confirmButton = {
+                TextButton(onClick = { triggerHaptic(); viewModel.dismissOnboarding() }) {
+                    Text(stringResource(R.string.get_started))
+                }
+            }
+        )
+    }
+
+    // Text input dialog (text mode tap; edits existing stamp when one is under the tap)
+    pendingTextTap?.let { tapPos ->
+        var textValue by remember(tapPos, editingTextId) {
+            mutableStateOf(editingTextId?.let { id -> viewModel.uiState.value.layers.flatMap { l -> l.texts }.firstOrNull { it.id == id }?.text } ?: "")
+        }
+        AlertDialog(
+            onDismissRequest = {
+                pendingTextTap = null
+                editingTextId = null
+            },
+            title = {
+                Text(stringResource(if (editingTextId != null) R.string.edit_text else R.string.add_text))
+            },
+            text = {
+                OutlinedTextField(
+                    value = textValue,
+                    onValueChange = { textValue = it },
+                    placeholder = { Text(stringResource(R.string.text_placeholder)) },
+                    singleLine = false,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val id = editingTextId
+                        if (id != null) viewModel.updateText(id, textValue)
+                        else viewModel.addText(tapPos, textValue)
+                        pendingTextTap = null
+                        editingTextId = null
+                    }
+                ) {
+                    Text(stringResource(R.string.ok))
+                }
+            },
+            dismissButton = {
+                Row {
+                    if (editingTextId != null) {
+                        TextButton(
+                            onClick = {
+                                viewModel.removeText(editingTextId!!)
+                                pendingTextTap = null
+                                editingTextId = null
+                            }
+                        ) {
+                            Text(stringResource(R.string.delete_text))
+                        }
+                    }
+                    TextButton(
+                        onClick = {
+                            pendingTextTap = null
+                            editingTextId = null
+                        }
+                    ) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            }
+        )
+    }
+
+    if (showLayersSheet) {
+        LayersSheet(
+            layers = state.layers,
+            activeLayerId = state.activeLayerId,
+            onSelectLayer = { viewModel.selectLayer(it) },
+            onToggleVisible = { id, visible -> viewModel.setLayerVisible(id, visible) },
+            onSetOpacity = { id, opacity -> viewModel.setLayerOpacity(id, opacity) },
+            onMoveLayer = { id, delta -> viewModel.moveLayer(id, delta) },
+            onDuplicateLayer = { viewModel.duplicateLayer(it) },
+            onRemoveLayer = { viewModel.removeLayer(it) },
+            onAddLayer = { viewModel.addLayer() },
+            onHapticTap = { triggerHaptic() },
+            onDismiss = { showLayersSheet = false }
         )
     }
 
@@ -625,23 +1115,26 @@ fun DrawingScreen(
             backgroundImageAlpha = state.backgroundImageAlpha,
             onSavePngGallery = {
                 showExportImportSheet = false
-                val bmp = renderCurrentBitmap()
-                EvoFileManager.savePngToGallery(context, bmp)
-                    .onSuccess {
-                        viewModel.soundEngine.playSuccessChime()
-                        showMessage(it)
-                    }
-                    .onFailure { showMessage("Save failed: ${it.message}") }
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+                    !EvoFileManager.hasGalleryWritePermission(context)
+                ) {
+                    storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                } else {
+                    savePngToGalleryNow()
+                }
             },
             onSharePng = {
                 showExportImportSheet = false
-                val bmp = renderCurrentBitmap()
-                EvoFileManager.shareBitmap(context, bmp)
-                    .onSuccess { intent ->
-                        viewModel.soundEngine.playSuccessChime()
-                        context.startActivity(intent)
-                    }
-                    .onFailure { showMessage("Share failed: ${it.message}") }
+                renderOffMain { bmp ->
+                    EvoFileManager.shareBitmap(context, bmp)
+                        .onSuccess { intent ->
+                            viewModel.soundEngine.playSuccessChime()
+                            context.startActivity(intent)
+                        }
+                        .onFailure { showMessage(context.getString(R.string.share_failed, it.message)) }
+                    // The PNG is already written to cache; the bitmap itself is no longer needed
+                    bmp.recycle()
+                }
             },
             onExportPngAs = {
                 showExportImportSheet = false
@@ -651,9 +1144,31 @@ fun DrawingScreen(
                 showExportImportSheet = false
                 exportJpegLauncher.launch(EvoFileManager.timestampName("EvoDraw", "jpg"))
             },
+            onExportSvg = {
+                showExportImportSheet = false
+                exportSvgLauncher.launch(EvoFileManager.timestampName("EvoDraw", "svg"))
+            },
+            onExportPdf = {
+                showExportImportSheet = false
+                exportPdfLauncher.launch(EvoFileManager.timestampName("EvoDraw", "pdf"))
+            },
+            onExportGif = {
+                showExportImportSheet = false
+                exportGifLauncher.launch(EvoFileManager.timestampName("EvoDraw", "gif"))
+            },
             onExportProjectJson = {
                 showExportImportSheet = false
                 exportProjectLauncher.launch(EvoFileManager.timestampName("EvoDraw", "evodraw"))
+            },
+            onShareProject = {
+                showExportImportSheet = false
+                triggerHaptic()
+                EvoFileManager.shareProjectFile(context, viewModel.toProjectData())
+                    .onSuccess { intent ->
+                        viewModel.soundEngine.playSuccessChime()
+                        context.startActivity(intent)
+                    }
+                    .onFailure { showMessage(context.getString(R.string.share_failed, it.message)) }
             },
             onImportProjectJson = {
                 showExportImportSheet = false
@@ -670,19 +1185,56 @@ fun DrawingScreen(
         )
     }
 
+    if (showUpdateDialog) {
+        val release = updateRelease
+        AlertDialog(
+            onDismissRequest = { showUpdateDialog = false },
+            title = { Text(stringResource(R.string.update_available)) },
+            text = {
+                Text(
+                    if (release != null) {
+                        stringResource(R.string.update_available_msg, release.tag, release.name)
+                    } else {
+                        stringResource(R.string.update_available)
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showUpdateDialog = false
+                    triggerHaptic()
+                    val url = release?.htmlUrl ?: EvoUpdateChecker.RELEASES_PAGE_URL
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                }) {
+                    Text(stringResource(R.string.update_download))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUpdateDialog = false }) {
+                    Text(stringResource(R.string.update_later))
+                }
+            }
+        )
+    }
+
     if (showPrintDialog) {
-        val previewBmp = remember(
-            state.strokes,
+        var previewBmp by remember { mutableStateOf<Bitmap?>(null) }
+        LaunchedEffect(
+            state.layers,
             state.printOptions.includeCanvasBackground,
             state.uiCustomization.canvasBackgroundArgb,
             state.uiCustomization.canvasPattern,
             state.backgroundBitmap,
             state.backgroundImageAlpha
         ) {
-            renderCurrentBitmap(
-                includeBackground = state.printOptions.includeCanvasBackground,
-                maxEdge = 720
-            )
+            val previous = previewBmp
+            previewBmp = withContext(Dispatchers.Default) {
+                renderCurrentBitmap(
+                    includeBackground = state.printOptions.includeCanvasBackground,
+                    maxEdge = 720
+                )
+            }
+            previous?.recycle()
         }
         PrintOptionsDialog(
             printOptions = state.printOptions,
@@ -690,12 +1242,13 @@ fun DrawingScreen(
             onUpdateOptions = { viewModel.updatePrintOptions(it) },
             onConfirmPrint = {
                 showPrintDialog = false
-                val printBitmap = renderCurrentBitmap(
-                    includeBackground = state.printOptions.includeCanvasBackground,
-                    maxEdge = 2048
-                )
-                EvoPrintHelper.printArtwork(context, printBitmap, state.printOptions)
-                    .onFailure { showMessage("Print failed: ${it.message}") }
+                renderOffMain(
+                    includeBackground = state.printOptions.includeCanvasBackground
+                ) { printBitmap ->
+                    EvoPrintHelper.printArtwork(context, printBitmap, state.printOptions)
+                        .onFailure { showMessage(context.getString(R.string.print_failed, it.message)) }
+                    // Not recycled here: the system print service may still read the bitmap
+                }
             },
             onHapticTap = { triggerHaptic() },
             onDismiss = { showPrintDialog = false }
@@ -705,15 +1258,15 @@ fun DrawingScreen(
     if (showClearConfirm) {
         AlertDialog(
             onDismissRequest = { showClearConfirm = false },
-            title = { Text("Clear Canvas?") },
-            text = { Text("This clears all strokes and any imported background image. You can still Undo cleared strokes.") },
+            title = { Text(stringResource(R.string.clear_canvas)) },
+            text = { Text(stringResource(R.string.this_clears_all_strokes_and_any_imported_background_image_you_can_still_undo_cleared_strokes)) },
             confirmButton = {
                 Button(onClick = {
                     triggerHaptic(strong = true)
                     viewModel.clearCanvas()
                     showClearConfirm = false
                 }) {
-                    Text("Clear")
+                    Text(stringResource(R.string.clear))
                 }
             },
             dismissButton = {
@@ -721,7 +1274,7 @@ fun DrawingScreen(
                     triggerHaptic()
                     showClearConfirm = false
                 }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )
@@ -730,16 +1283,16 @@ fun DrawingScreen(
     pendingImportedProject?.let { project ->
         AlertDialog(
             onDismissRequest = { pendingImportedProject = null },
-            title = { Text("Import EvoDraw Project") },
-            text = { Text("Your canvas already has strokes. Replace current drawing or merge ${project.strokes.size} imported strokes on top?") },
+            title = { Text(stringResource(R.string.import_evodraw_project)) },
+            text = { Text(stringResource(R.string.import_dialog_body, project.strokes.size)) },
             confirmButton = {
                 Button(onClick = {
                     triggerHaptic()
                     viewModel.importProjectData(project, mergeWithExisting = false)
                     pendingImportedProject = null
-                    showMessage("Replaced canvas with ${project.strokes.size} strokes")
+                    showMessage(context.getString(R.string.replaced_canvas_strokes, project.strokes.size))
                 }) {
-                    Text("Replace")
+                    Text(stringResource(R.string.replace))
                 }
             },
             dismissButton = {
@@ -748,15 +1301,15 @@ fun DrawingScreen(
                         triggerHaptic()
                         pendingImportedProject = null
                     }) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.cancel))
                     }
                     TextButton(onClick = {
                         triggerHaptic()
                         viewModel.importProjectData(project, mergeWithExisting = true)
                         pendingImportedProject = null
-                        showMessage("Merged ${project.strokes.size} strokes")
+                        showMessage(context.getString(R.string.merged_strokes, project.strokes.size))
                     }) {
-                        Text("Merge")
+                        Text(stringResource(R.string.merge))
                     }
                 }
             }

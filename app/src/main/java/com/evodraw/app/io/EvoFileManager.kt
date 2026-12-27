@@ -1,24 +1,47 @@
 package com.evodraw.app.io
 
+import android.Manifest
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.evodraw.app.R
 import com.evodraw.app.model.EvoProjectData
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
+import java.util.Base64
 import java.util.Date
 import java.util.Locale
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 object EvoFileManager {
+
+    /** Upper bound for a user-picked .evodraw file read fully into memory. */
+    const val MAX_PROJECT_FILE_BYTES = 10 * 1024 * 1024
+
+    /**
+     * True when saving into the public Pictures gallery needs no runtime permission
+     * (Android 10+ uses MediaStore) or the legacy WRITE_EXTERNAL_STORAGE permission
+     * (API 26–28) has already been granted.
+     */
+    fun hasGalleryWritePermission(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return true
+        return ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.WRITE_EXTERNAL_STORAGE
+        ) == PackageManager.PERMISSION_GRANTED
+    }
 
     fun timestampName(prefix: String, ext: String): String {
         val fmt = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
@@ -45,8 +68,28 @@ object EvoFileManager {
                 values.clear()
                 values.put(MediaStore.Images.Media.IS_PENDING, 0)
                 resolver.update(uri, values, null, null)
-                "Saved to Pictures/EvoDraw/$filename"
+                context.getString(R.string.saved_to_pictures, filename)
+            } else if (hasGalleryWritePermission(context)) {
+                // API 26–28: write to the public Pictures dir (needs WRITE_EXTERNAL_STORAGE,
+                // requested at runtime by the caller) and make it visible to gallery apps
+                val dir = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+                    "EvoDraw"
+                ).apply { mkdirs() }
+                val file = File(dir, filename)
+                FileOutputStream(file).use { out ->
+                    check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) { "PNG compression failed" }
+                }
+                MediaScannerConnection.scanFile(
+                    context,
+                    arrayOf(file.absolutePath),
+                    arrayOf("image/png"),
+                    null
+                )
+                context.getString(R.string.saved_to_pictures, filename)
             } else {
+                // Permission denied: fall back to the app-private external dir (no permission
+                // needed, but the file is not in the gallery and disappears on uninstall)
                 val dir = File(
                     context.getExternalFilesDir(Environment.DIRECTORY_PICTURES),
                     "EvoDraw"
@@ -55,7 +98,7 @@ object EvoFileManager {
                 FileOutputStream(file).use { out ->
                     check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) { "PNG compression failed" }
                 }
-                "Saved to ${file.absolutePath}"
+                context.getString(R.string.saved_to_app_folder, file.absolutePath)
             }
         }
     }
@@ -90,7 +133,37 @@ object EvoFileManager {
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            Intent.createChooser(sendIntent, "Share EvoDraw Artwork")
+            Intent.createChooser(sendIntent, context.getString(R.string.share_evodraw_artwork))
+        }
+    }
+
+    /** Writes the project to the cache and returns a share Intent for the .evodraw file. */
+    fun shareProjectFile(context: Context, project: EvoProjectData): Result<Intent> {
+        return runCatching {
+            val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+            val file = File(exportDir, timestampName("EvoDraw_Share", "evodraw"))
+            FileOutputStream(file).use { out ->
+                out.write(EvoProjectSerializer.serialize(project).toByteArray(Charsets.UTF_8))
+            }
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                file
+            )
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/x-evodraw"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            Intent.createChooser(sendIntent, context.getString(R.string.share_evodraw_project))
+        }
+    }
+
+    fun writeTextToUri(context: Context, uri: Uri, text: String): Result<Unit> {
+        return runCatching {
+            context.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(text.toByteArray(Charsets.UTF_8))
+            } ?: error("Unable to open destination file")
         }
     }
 
@@ -110,6 +183,40 @@ object EvoFileManager {
             } ?: error("Unable to read selected file")
             EvoProjectSerializer.deserialize(text).getOrThrow()
         }
+    }
+
+    /**
+     * Encodes a bitmap as a base64 JPEG (downscaled to [maxEdge]) so it can be embedded
+     * in a .evodraw project file. Returns null on failure. Uses java.util.Base64 so the
+     * codec stays unit-testable on the JVM (minSdk 26 has it).
+     */
+    fun encodeBitmapImage(source: Bitmap, maxEdge: Int = 1024, quality: Int = 85): String? {
+        return runCatching {
+            val scale = if (maxOf(source.width, source.height) > maxEdge) {
+                maxEdge.toFloat() / maxOf(source.width, source.height)
+            } else 1f
+            val bmp = if (scale < 1f) {
+                Bitmap.createScaledBitmap(
+                    source,
+                    (source.width * scale).coerceAtLeast(1f).roundToInt(),
+                    (source.height * scale).coerceAtLeast(1f).roundToInt(),
+                    true
+                )
+            } else source
+            val bytes = java.io.ByteArrayOutputStream().use { out ->
+                check(bmp.compress(Bitmap.CompressFormat.JPEG, quality, out)) { "JPEG encode failed" }
+                out.toByteArray()
+            }
+            if (bmp !== source) bmp.recycle()
+            Base64.getEncoder().encodeToString(bytes)
+        }.getOrNull()
+    }
+
+    fun decodeBitmapImage(base64: String): Bitmap? {
+        return runCatching {
+            val bytes = Base64.getDecoder().decode(base64)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        }.getOrNull()
     }
 
     fun loadDownsampledBitmap(context: Context, uri: Uri, maxEdge: Int = 2048): Result<Bitmap> {

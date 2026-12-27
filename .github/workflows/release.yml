@@ -37,7 +37,11 @@ jobs:
           distribution: 'temurin'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        # v3 installs the legacy "tools" package that Google removed from the SDK repo and
+        # fails on current runners; v4 runs on Node 24 and only installs what still exists
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4

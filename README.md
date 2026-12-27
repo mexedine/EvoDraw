@@ -4,7 +4,7 @@
 
 A customizable drawing app for Android, built entirely with Jetpack Compose. Sketch with expressive brushes, shape tools, and patterned canvases — then export, share, print, or save your work as an editable project.
 
-**Current version:** 1.1.0 · **Package:** `com.evodraw.app`
+**Current version:** 1.3.0 · **Package:** `com.evodraw.app`
 
 ## Screenshots
 
@@ -22,29 +22,55 @@ A customizable drawing app for Android, built entirely with Jetpack Compose. Ske
 - **7 brushes** — Pen, Marker, Calligraphy, Spray, Dashed, Glow, and Eraser
 - **Shape tools** — Freehand, Line, Rectangle, and Circle
 - Adjustable brush size (2–96 px) and opacity (5–100%)
-- **Undo / redo** with up to 60 history steps, plus one-tap canvas clear
+- **Layers** — add, remove, duplicate, reorder, toggle visibility, and set per-layer opacity; new strokes land on the active layer; structural layer changes are undoable
+- **Selection** — marquee-select strokes across layers, drag to move the selection, and delete/duplicate it (all undoable); a tap selects the topmost stroke under the finger
+- **Text** — tap to place text stamps (current ink color, brush size drives font size, current UI font style), tap an existing stamp to edit or delete it
+- **Pressure sensitivity** — stylus/touch pressure drives stroke width in real time (Pen/Marker) and is stored per point in `.evodraw` files
+- **Flood fill (paint bucket)** — tap to fill an enclosed region with the current color; the fill is stored as a vector polygon (filled path), so it stays editable, erasable, and exports to SVG/PDF
+- **Undo / redo** with up to 60 history steps, plus one-tap canvas clear (fully undoable, including the reference image)
+- **Auto-save** — the drawing is debounce-saved to app-internal storage and restored on the next launch, so a crash or process death never loses work
 - **Pinch-to-zoom and pan** (0.4×–6×) with viewport reset
+- **Symmetry modes** — mirror horizontally/vertically, quad mirror, or 4-fold radial around the document center (committed as real strokes, so undo/exports just work)
+- **Snap to grid & angles** — freehand points snap to the guide grid; shapes align to 15° increments
+- **First-run welcome dialog** and an empty-canvas hint
+- **Render caching** — each layer and the paper/grid are rasterized once per change on a worker thread (with a memory budget); pan/zoom only blits cached bitmaps instead of re-tracing every stroke path per frame
+- **Locales** — English, Español, Filipino (system locale, plus per-app language picker on Android 13+)
 - Recent-color swatches (last 8 colors, persisted between sessions)
 
 ### Canvas & Customization
 - Canvas backgrounds: Solid, Dot Grid, Square Grid, or Ruled
 - **Import a reference image** to trace over, with adjustable opacity (10–100%)
-- **6 theme presets** — Studio Light, Midnight Ink, Solarized Paper, Cyber Neon, Pastel Blossom, High Contrast
+- **9 theme presets** — Studio Light, Midnight Ink, Solarized Paper, Cyber Neon, Pastel Blossom, High Contrast, Forest, Sunset, Blueprint
 - **4 font styles** — Modern Sans, Classic Serif, Studio Mono, Expressive
 - Custom accent color and compact floating-bar layout
+- **Document size presets** (A4 @150/300 dpi, square, 16:9, 9:16) — strokes live in document coordinates and the view letterboxes to fit, so the drawing looks the same on any screen
 - All preferences persist locally via SharedPreferences — no accounts, no cloud
+
+### Languages
+- English, **Español** (`values-es`), and **Filipino** (`values-fil`) — all 180+ strings translated; picked automatically from the system locale, with an in-app language picker on Android 13+
 
 ### Sound & Touch
 - Procedurally generated drawing sounds per brush (no audio assets)
 - Touch sounds, haptic feedback, and touch ripples — each individually toggleable
+- Stronger haptics on stroke end / undo / redo
+- **Shake to undo** (accelerometer, toggleable)
 - Master sound volume control
 
+### Stylus & Input
+- Stylus-aware input: palm/finger contacts are ignored while the pen is down (palm rejection)
+- Stylus **eraser tip** draws with the eraser for that stroke only, without changing the selected brush
+
+### Updates
+- **In-app update check** against GitHub releases (runs silently at startup, or manually from Settings → "Check for updates"); opens the release page to download
+
 ### Export, Import & Print
-- **Save PNG to gallery** (`Pictures/EvoDraw`, MediaStore on Android 10+)
+- **Save PNG to gallery** (`Pictures/EvoDraw`; MediaStore on Android 10+, public Pictures + media scan with runtime permission on Android 8.x)
 - **Share** artwork as PNG via the system share sheet
-- **Export as** PNG (lossless) or JPEG (smaller files) to any location
-- **Editable projects** — save and reopen `.evodraw` files; import can replace or merge with the current canvas
-- **Print** with fit/fill page scaling, portrait/landscape, color or monochrome, and an optional plain-white "save ink" mode
+- **Export as** PNG (lossless), JPEG (smaller files), **SVG** (vector, editable in other apps), **PDF** (single page), or **animated GIF** (replays the drawing stroke by stroke, looping) to any location — rendered at the full document resolution, independent of the device screen
+- **Editable projects** — save and reopen `.evodraw` files; import can replace or merge with the current canvas; open `.evodraw` files directly from a file manager, or share any image into EvoDraw to use it as a tracing reference
+- The reference image is embedded (downscaled JPEG, base64) in `.evodraw` projects, so it travels with the file
+- **Print** with fit/fill page scaling, portrait/landscape, color or monochrome, paper size (A4, A5, Letter, Legal, Square), and an optional plain-white "save ink" mode; PDF export honors the same paper size and centers the artwork
+- **Share the `.evodraw` project file** itself to another app or device via the system share sheet
 
 ## Requirements
 
@@ -58,7 +84,7 @@ A customizable drawing app for Android, built entirely with Jetpack Compose. Ske
 | Android Gradle Plugin | 8.7.3 |
 | Jetpack Compose BOM | 2024.12.01 |
 
-No API keys or external services are needed. The only declared permission is `WRITE_EXTERNAL_STORAGE`, capped at API 28 for legacy gallery saves.
+No API keys or external services are needed. The only declared permission is `WRITE_EXTERNAL_STORAGE`, capped at API 28: it is requested at runtime on Android 8.0–8.1 to save PNGs into the public `Pictures/EvoDraw` gallery folder. On Android 10+ saving uses MediaStore and needs no permission; if the permission is denied on 8.x, the PNG falls back to the app-private folder.
 
 ## Building
 
@@ -86,12 +112,16 @@ app/src/main/java/com/evodraw/app/
 ├── MainActivity.kt              # Entry point
 ├── audio/EvoSoundEngine.kt      # Procedural drawing & UI sounds
 ├── data/PreferencesRepository.kt# SharedPreferences persistence
+│   └── AutoSaveRepository.kt    # Crash-safe session auto-save (app-internal)
 ├── io/
 │   ├── EvoBitmapRenderer.kt     # Stroke-to-bitmap rendering for export/print
 │   ├── EvoFileManager.kt        # Gallery saves, sharing, SAF import/export
 │   ├── EvoPrintHelper.kt        # Android print framework integration
 │   └── EvoProjectSerializer.kt  # .evodraw JSON read/write
 ├── model/DrawingModels.kt       # Brushes, shapes, themes, strokes, options
+│   ├── CanvasHistory.kt         # Pure-Kotlin undo/redo history (unit-tested)
+│   ├── ViewportMath.kt          # Pure zoom/pan/fit math (unit-tested)
+│   └── Geometry.kt              # Stroke bounds, culling, RDP simplification (unit-tested)
 ├── ui/
 │   ├── DrawingScreen.kt         # Main screen & floating toolbars
 │   ├── DrawingCanvas.kt         # Gesture handling & canvas surface
@@ -103,7 +133,7 @@ app/src/main/java/com/evodraw/app/
 └── viewmodel/DrawingViewModel.kt# State, history, zoom/pan, import logic
 ```
 
-Unit tests live in `app/src/test/` (currently covering the project serializer).
+Unit tests live in `app/src/test/` — plain JUnit for the pure logic (`.evodraw` serializer, `CanvasHistory`, `ViewportMath`, `Geometry`) and Robolectric for `DrawingViewModel` (stroke lifecycle, undo/clear regression, import rescaling, auto-save round-trip) and `PreferencesRepository`. Instrumented Compose UI tests live in `app/src/androidTest/` (`./gradlew connectedDebugAndroidTest`).
 
 ## The `.evodraw` Format
 
@@ -112,25 +142,40 @@ Projects are plain JSON with a versioned schema:
 ```json
 {
   "format": "evodraw",
-  "version": 1,
+  "version": 3,
   "canvasBackgroundArgb": 4294967295,
   "canvasPattern": "DOT_GRID",
-  "strokes": [
+  "canvasWidth": 1080,
+  "canvasHeight": 1920,
+  "backgroundImage": "…base64 JPEG, optional…",
+  "layers": [
     {
       "id": 1,
-      "colorArgb": 4279308327,
-      "strokeWidth": 12.0,
-      "alpha": 1.0,
-      "brushType": "PEN",
-      "shapeTool": "FREEHAND",
-      "spraySeed": 0,
-      "points": [[100.0, 200.0], [101.5, 202.0]]
+      "name": "Layer 1",
+      "visible": true,
+      "opacity": 1.0,
+      "strokes": [
+        {
+          "id": 1,
+          "colorArgb": 4279308327,
+          "strokeWidth": 12.0,
+          "alpha": 1.0,
+          "brushType": "PEN",
+          "shapeTool": "FREEHAND",
+          "spraySeed": 0,
+          "points": [[100.0, 200.0], [101.5, 202.0]]
+        }
+      ]
     }
   ]
 }
 ```
 
-The parser is defensive: unknown brush/pattern names fall back to defaults, non-finite points are dropped, and stroke width/alpha are clamped to valid ranges.
+Version 3 groups strokes into `layers` (each with `id`, `name`, `visible`, `opacity`) and adds an optional embedded `backgroundImage` (the reference photo as a downscaled base64 JPEG). Version 2 adds `canvasWidth`/`canvasHeight` — the document size in px the strokes were drawn on (since 1.3.0 this is the user-chosen document size, not the screen size), so projects reopen correctly on any device — points and stroke widths are rescaled on import. Version 1/2 files (top-level `strokes`, no `layers`) are still accepted and open as a single implicit layer. Files from a newer app version are rejected loudly instead of being silently truncated.
+
+Version 3 also carries optional per-point pressure (points may be `[x, y]` or `[x, y, pressure]`), a per-stroke `"filled": true` flag for flood-fill polygons, and a per-layer `"texts"` array of text stamps. All are optional — older v3 readers ignore them, and files without them read exactly as before.
+
+The parser is defensive: unknown brush/pattern names fall back to defaults, non-finite points are dropped, strokes with missing/invalid `points` are skipped individually, stroke width/alpha are clamped to valid ranges, and files larger than 10 MB are rejected before being read into memory.
 
 ## Continuous Integration
 

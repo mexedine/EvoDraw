@@ -1,70 +1,93 @@
 package com.evodraw.app.model
 
-enum class BrushType(val label: String) {
-    PEN("Pen"),
-    MARKER("Marker"),
-    CALLIGRAPHY("Calligraphy"),
-    SPRAY("Spray"),
-    DASHED("Dashed"),
-    GLOW("Glow"),
-    ERASER("Eraser")
+import androidx.annotation.StringRes
+import com.evodraw.app.R
+
+enum class BrushType(@StringRes val label: Int) {
+    PEN(R.string.brush_pen),
+    MARKER(R.string.brush_marker),
+    CALLIGRAPHY(R.string.brush_calligraphy),
+    SPRAY(R.string.brush_spray),
+    DASHED(R.string.brush_dashed),
+    GLOW(R.string.brush_glow),
+    ERASER(R.string.brush_eraser)
 }
 
-enum class ShapeTool(val label: String) {
-    FREEHAND("Freehand"),
-    LINE("Line"),
-    RECTANGLE("Rectangle"),
-    CIRCLE("Circle")
+enum class ShapeTool(@StringRes val label: Int) {
+    FREEHAND(R.string.shape_freehand),
+    LINE(R.string.shape_line),
+    RECTANGLE(R.string.shape_rectangle),
+    CIRCLE(R.string.shape_circle)
 }
 
-enum class CanvasPattern(val label: String) {
-    SOLID("Solid"),
-    DOT_GRID("Dot Grid"),
-    SQUARE_GRID("Grid"),
-    RULED("Ruled")
+enum class CanvasPattern(@StringRes val label: Int) {
+    SOLID(R.string.pattern_solid),
+    DOT_GRID(R.string.pattern_dot_grid),
+    SQUARE_GRID(R.string.pattern_grid),
+    RULED(R.string.pattern_ruled)
 }
 
-enum class EvoThemePreset(val label: String, val isDark: Boolean) {
-    STUDIO_LIGHT("Studio Light", false),
-    MIDNIGHT_INK("Midnight Ink", true),
-    SOLARIZED_PAPER("Solarized Paper", false),
-    CYBER_NEON("Cyber Neon", true),
-    PASTEL_BLOSSOM("Pastel Blossom", false),
-    HIGH_CONTRAST("High Contrast", true)
+enum class EvoThemePreset(@StringRes val label: Int, val isDark: Boolean) {
+    STUDIO_LIGHT(R.string.theme_studio_light, false),
+    MIDNIGHT_INK(R.string.theme_midnight_ink, true),
+    SOLARIZED_PAPER(R.string.theme_solarized_paper, false),
+    CYBER_NEON(R.string.theme_cyber_neon, true),
+    PASTEL_BLOSSOM(R.string.theme_pastel_blossom, false),
+    HIGH_CONTRAST(R.string.theme_high_contrast, true),
+    FOREST(R.string.theme_forest, false),
+    SUNSET(R.string.theme_sunset, true),
+    BLUEPRINT(R.string.theme_blueprint, true)
 }
 
-enum class EvoFontOption(val label: String) {
-    SANS("Modern Sans"),
-    SERIF("Classic Serif"),
-    MONO("Studio Mono"),
-    DISPLAY("Expressive")
+enum class EvoFontOption(@StringRes val label: Int) {
+    SANS(R.string.font_sans),
+    SERIF(R.string.font_serif),
+    MONO(R.string.font_mono),
+    DISPLAY(R.string.font_display)
 }
 
-enum class PrintScaleMode(val label: String) {
-    FIT("Fit Page"),
-    FILL("Fill Page")
+enum class PrintScaleMode(@StringRes val label: Int) {
+    FIT(R.string.print_scale_fit),
+    FILL(R.string.print_scale_fill)
 }
 
-enum class PrintOrientationMode(val label: String) {
-    PORTRAIT("Portrait"),
-    LANDSCAPE("Landscape")
+enum class PrintOrientationMode(@StringRes val label: Int) {
+    PORTRAIT(R.string.print_orientation_portrait),
+    LANDSCAPE(R.string.print_orientation_landscape)
 }
 
-enum class PrintColorOption(val label: String) {
-    COLOR("Color"),
-    MONOCHROME("Monochrome")
+enum class PrintColorOption(@StringRes val label: Int) {
+    COLOR(R.string.print_color_color),
+    MONOCHROME(R.string.print_color_monochrome)
+}
+
+/** Paper sizes for PDF/print output, in millimetres (portrait). */
+enum class PrintPaperSize(@StringRes val label: Int, val widthMm: Float, val heightMm: Float) {
+    A4(R.string.print_paper_a4, 210f, 297f),
+    A5(R.string.print_paper_a5, 148f, 210f),
+    LETTER(R.string.print_paper_letter, 215.9f, 279.4f),
+    LEGAL(R.string.print_paper_legal, 215.9f, 355.6f),
+    SQUARE(R.string.print_paper_square, 210f, 210f);
+
+    /** Page dimensions in mm, swapped when printing landscape. */
+    fun pageMm(landscape: Boolean): Pair<Float, Float> =
+        if (landscape) heightMm to widthMm else widthMm to heightMm
 }
 
 data class PrintOptions(
     val scaleMode: PrintScaleMode = PrintScaleMode.FIT,
     val orientation: PrintOrientationMode = PrintOrientationMode.PORTRAIT,
     val colorMode: PrintColorOption = PrintColorOption.COLOR,
-    val includeCanvasBackground: Boolean = true
+    val includeCanvasBackground: Boolean = true,
+    val paperSize: PrintPaperSize = PrintPaperSize.A4
 )
 
 data class StrokePoint(
     val x: Float,
-    val y: Float
+    val y: Float,
+    // Stylus/touch pressure 0..1; 1f = no pressure info (mouse, legacy files). Optional in
+    // the file format: points serialize as [x, y] or [x, y, pressure].
+    val pressure: Float = 1f
 )
 
 data class DrawStroke(
@@ -75,7 +98,10 @@ data class DrawStroke(
     val alpha: Float,
     val brushType: BrushType,
     val shapeTool: ShapeTool = ShapeTool.FREEHAND,
-    val spraySeed: Int = 0
+    val spraySeed: Int = 0,
+    // Flood-fill result: the closed point loop is filled with colorArgb instead of stroked.
+    // Optional in the file format ("filled": true), defaults to false.
+    val filled: Boolean = false
 )
 
 data class UiCustomization(
@@ -85,7 +111,11 @@ data class UiCustomization(
     val customAccentArgb: Long = 0xFF5B5CE2L,
     val canvasBackgroundArgb: Long = 0xFFFFFFFFL,
     val canvasPattern: CanvasPattern = CanvasPattern.SOLID,
-    val compactFloatingBars: Boolean = false
+    val compactFloatingBars: Boolean = false,
+    // Snap strokes to the guide grid and shape angles to 15° increments
+    val snapEnabled: Boolean = false,
+    // Symmetry drawing mode (mirrored/rotated copies around the document center)
+    val symmetryMode: SymmetryMode = SymmetryMode.NONE
 )
 
 data class SoundAndTouchSettings(
@@ -93,6 +123,8 @@ data class SoundAndTouchSettings(
     val touchSoundsEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val touchRippleEnabled: Boolean = true,
+    // Shake the device to undo the last action (accelerometer)
+    val shakeToUndoEnabled: Boolean = false,
     val soundVolume: Float = 0.75f
 )
 
@@ -103,9 +135,28 @@ data class TouchRippleEvent(
     val colorArgb: Long
 )
 
+data class Layer(
+    val id: Long,
+    val name: String = "Layer",
+    val visible: Boolean = true,
+    val opacity: Float = 1f,
+    val strokes: List<DrawStroke> = emptyList(),
+    // Text stamps placed on this layer (optional in the file format, "texts" array)
+    val texts: List<CanvasText> = emptyList()
+)
+
 data class EvoProjectData(
     val version: Int = 1,
     val canvasBackgroundArgb: Long,
     val canvasPattern: CanvasPattern,
-    val strokes: List<DrawStroke>
-)
+    // Format v3+: layers (v1/v2 files carry a single implicit "strokes" list)
+    val layers: List<Layer> = emptyList(),
+    // Format v2+: canvas size in px the strokes were drawn on (0 = legacy v1 file, unknown size)
+    val canvasWidth: Int = 0,
+    val canvasHeight: Int = 0,
+    // Format v3+: optional reference image, downscaled JPEG as base64
+    val backgroundImageBase64: String? = null
+) {
+    /** All strokes across all layers (convenience for v1/v2-style consumers). */
+    val strokes: List<DrawStroke> get() = layers.flatMap { it.strokes }
+}
