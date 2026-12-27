@@ -1005,6 +1005,7 @@ fun DrawingScreen(
             onToggleCompactBars = { viewModel.toggleCompactFloatingBars(it) },
             onToggleSnap = { viewModel.toggleSnap(it) },
             onSelectSymmetry = { viewModel.selectSymmetry(it) },
+            onUpdateUiCustomization = { viewModel.updateUiCustomization(it) },
             onUpdateSoundSettings = { viewModel.updateSoundAndTouchSettings(it) },
             onOpenColorMixer = {
                 showCustomizeSheet = false

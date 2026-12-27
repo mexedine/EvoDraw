@@ -115,7 +115,11 @@ data class UiCustomization(
     // Snap strokes to the guide grid and shape angles to 15° increments
     val snapEnabled: Boolean = false,
     // Symmetry drawing mode (mirrored/rotated copies around the document center)
-    val symmetryMode: SymmetryMode = SymmetryMode.NONE
+    val symmetryMode: SymmetryMode = SymmetryMode.NONE,
+    // Freehand stroke smoothing (0 = off, 0.95 = max) and pressure response curve
+    // exponent (1 = linear, >1 lighter mid-tones, <1 bolder)
+    val strokeSmoothing: Float = 0.5f,
+    val pressureCurveExponent: Float = 1f
 )
 
 data class SoundAndTouchSettings(

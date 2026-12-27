@@ -220,4 +220,6 @@
     <string name="share_project_file">Ibahagi ang project file</string>
     <string name="send_the_evodraw_file_to_another_app_or_device">Ipadala ang .evodraw file sa ibang app o device</string>
     <string name="share_evodraw_project">Ibahagi ang EvoDraw project</string>
+    <string name="stroke_smoothing">Pagpap smooth ng stroke %1$d%%</string>
+    <string name="pressure_curve">Pressure curve %1$.1f×</string>
 </resources>

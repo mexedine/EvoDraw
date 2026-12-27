@@ -37,7 +37,9 @@ import com.evodraw.app.model.rectFromPoints
 import com.evodraw.app.model.selectStrokeIdsInRect
 import com.evodraw.app.model.snapShapeEnd
 import com.evodraw.app.model.snapToGrid
+import com.evodraw.app.model.StrokeSmoother
 import com.evodraw.app.model.SymmetryMode
+import com.evodraw.app.model.applyPressureCurve
 import com.evodraw.app.model.symmetricStrokeVariants
 import com.evodraw.app.model.strokeAtPoint
 import com.evodraw.app.model.textAtPoint
@@ -254,8 +256,12 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    private val strokeSmoother = StrokeSmoother()
+
     fun startStroke(point: Offset, pressure: Float = 1f, brushOverride: BrushType? = null) {
         val state = _uiState.value
+        strokeSmoother.strength = state.uiCustomization.strokeSmoothing
+        strokeSmoother.reset()
         // Stylus eraser tip: draw with the eraser for this stroke only, without
         // changing the user's selected brush
         val effectiveBrush = brushOverride ?: state.selectedBrush
@@ -288,11 +294,14 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
     fun appendStrokePoint(point: Offset, screenDistancePx: Float, pressure: Float = 1f) {
         val state = _uiState.value
         val current = state.activeStroke ?: return
-        val p = pressure.coerceIn(0f, 1f)
+        // Pressure response curve is applied at input time, so every renderer
+        // (canvas, bitmap, SVG) honors it without knowing about the setting
+        val p = applyPressureCurve(pressure, state.uiCustomization.pressureCurveExponent)
         val snap = state.uiCustomization.snapEnabled
         val grid = snapGridPx(state)
         val updatedPoints = if (current.shapeTool == ShapeTool.FREEHAND) {
-            val (nx, ny) = if (snap) snapToGrid(point.x, point.y, grid) else point.x to point.y
+            val (sx, sy) = strokeSmoother.next(point.x, point.y)
+            val (nx, ny) = if (snap) snapToGrid(sx, sy, grid) else sx to sy
             val pts = current.points
             if (pts.size >= MAX_POINTS_PER_STROKE) {
                 // Soft cap keeps pathological strokes from growing without bound
@@ -501,6 +510,14 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
         soundEngine.playTouchPress()
         _uiState.update { state ->
             val updated = state.uiCustomization.copy(compactFloatingBars = compact)
+            prefsRepo.saveUiCustomization(updated)
+            state.copy(uiCustomization = updated)
+        }
+    }
+
+    fun updateUiCustomization(transform: (UiCustomization) -> UiCustomization) {
+        _uiState.update { state ->
+            val updated = transform(state.uiCustomization)
             prefsRepo.saveUiCustomization(updated)
             state.copy(uiCustomization = updated)
         }
