@@ -35,7 +35,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
@@ -997,7 +996,7 @@ fun DrawingScreen(
                             }
                     ) {
                         Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                            Icon(Colorize, contentDescription = stringResource(R.string.eyedropper_mode), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Colorize, contentDescription = stringResource(R.string.eyedropper_mode), modifier = Modifier.size(18.dp))
                         }
                     }
 
