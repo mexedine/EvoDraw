@@ -6,13 +6,11 @@ import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
-import android.graphics.Typeface
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
+import android.graphics.Typeface
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.CanvasPattern
@@ -43,7 +41,6 @@ object EvoBitmapRenderer {
         BlendMode.DARKEN -> PorterDuff.Mode.DARKEN
         BlendMode.LIGHTEN -> PorterDuff.Mode.LIGHTEN
     }
- {
 
     fun renderArtworkBitmap(
         width: Int,
