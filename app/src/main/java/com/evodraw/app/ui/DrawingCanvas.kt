@@ -93,7 +93,7 @@ fun DrawingCanvas(
     onColorPickTap: (Offset) -> Unit = {},
     // Selection transform handles: total scale + rotation (degrees, clockwise) since gesture start
     onSelectionTransformStart: () -> Unit = {},
-    onSelectionTransformUpdate: (scale: Float, rotationDeg: Float) -> Unit = { _, _ -> }
+    onSelectionTransformUpdate: (scale: Float, rotationDeg: Float) -> Unit = { _, _ -> },
     onSelectionTransformEnd: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
