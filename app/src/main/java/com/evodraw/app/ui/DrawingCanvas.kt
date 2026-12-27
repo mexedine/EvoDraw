@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
@@ -65,7 +66,8 @@ fun DrawingCanvas(
     touchRipple: TouchRippleEvent?,
     touchRippleEnabled: Boolean,
     onCanvasSizeChanged: (IntSize) -> Unit,
-    onStrokeStart: (Offset, Float) -> Unit,
+    // [eraserTip] is true when the stroke comes from a stylus eraser end (PointerType.Eraser)
+    onStrokeStart: (Offset, Float, Boolean) -> Unit,
     onStrokeMove: (Offset, Float, Float) -> Unit,
     onStrokeEnd: () -> Unit,
     onStrokeCancel: () -> Unit,
