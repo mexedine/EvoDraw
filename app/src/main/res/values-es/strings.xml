@@ -222,4 +222,6 @@
     <string name="share_evodraw_project">Compartir proyecto de EvoDraw</string>
     <string name="stroke_smoothing">Suavizado de trazo %1$d%%</string>
     <string name="pressure_curve">Curva de presión %1$.1f×</string>
+    <string name="eyedropper_mode">Cuentagotas (elegir un color del lienzo)</string>
+    <string name="picked_color">Color elegido %1$s</string>
 </resources>

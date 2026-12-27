@@ -85,6 +85,8 @@ fun DrawingCanvas(
     onFillTap: (Offset) -> Unit = {},
     // Text mode: a tap opens the text dialog at that point
     onTextTap: (Offset) -> Unit = {},
+    // Eyedropper mode: a tap samples the color under the finger
+    onColorPickTap: (Offset) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val imageBitmap = remember(backgroundBitmap) { backgroundBitmap?.asImageBitmap() }
@@ -184,12 +186,15 @@ fun DrawingCanvas(
                     val selecting = currentDrawMode == DrawMode.SELECT
                     val filling = currentDrawMode == DrawMode.FILL
                     val texting = currentDrawMode == DrawMode.TEXT
+                    val picking = currentDrawMode == DrawMode.EYEDROPPER
                     if (selecting) {
                         onSelectionDragStart(lastCanvasPos)
                     } else if (filling) {
                         onFillTap(lastCanvasPos)
                     } else if (texting) {
                         onTextTap(lastCanvasPos)
+                    } else if (picking) {
+                        onColorPickTap(lastCanvasPos)
                     } else {
                         onStrokeStart(lastCanvasPos, firstDown.pressure, eraserTip)
                     }

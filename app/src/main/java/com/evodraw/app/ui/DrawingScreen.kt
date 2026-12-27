@@ -35,6 +35,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
@@ -82,6 +83,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
@@ -254,6 +264,42 @@ fun DrawingScreen(
                 }
                 .onFailure { showMessage(context.getString(R.string.save_failed, it.message)) }
             bmp.recycle()
+        }
+    }
+
+    // External keyboard shortcuts (Ctrl/Cmd+Z/Y, Ctrl+S, [/], B/E/S/F/T, -/=, Del)
+    fun handleKeyEvent(event: KeyEvent): Boolean {
+        if (event.type != KeyEventType.KeyDown) return false
+        val ctrl = event.isCtrlPressed || event.isMetaPressed
+        val key = event.key
+        return when {
+            ctrl && key == Key.Z && event.isShiftPressed -> { viewModel.redo(); true }
+            ctrl && key == Key.Z -> { viewModel.undo(); true }
+            ctrl && key == Key.Y -> { viewModel.redo(); true }
+            ctrl && key == Key.S -> { savePngToGalleryNow(); true }
+            key == Key.LeftBracket -> { viewModel.updateBrushSize(state.brushSize - 2f); true }
+            key == Key.RightBracket -> { viewModel.updateBrushSize(state.brushSize + 2f); true }
+            key == Key.B -> { viewModel.selectBrush(BrushType.PEN); true }
+            key == Key.E -> { viewModel.selectBrush(BrushType.ERASER); true }
+            key == Key.S -> {
+                viewModel.setDrawMode(if (state.drawMode == DrawMode.SELECT) DrawMode.DRAW else DrawMode.SELECT)
+                true
+            }
+            key == Key.F -> {
+                viewModel.setDrawMode(if (state.drawMode == DrawMode.FILL) DrawMode.DRAW else DrawMode.FILL)
+                true
+            }
+            key == Key.T -> {
+                viewModel.setDrawMode(if (state.drawMode == DrawMode.TEXT) DrawMode.DRAW else DrawMode.TEXT)
+                true
+            }
+            key == Key.Minus -> { viewModel.zoomByFactor(1f / 1.25f); true }
+            key == Key.Equals -> { viewModel.zoomByFactor(1.25f); true }
+            (key == Key.Delete || key == Key.Backspace) && state.hasSelection -> {
+                viewModel.deleteSelectedStrokes()
+                true
+            }
+            else -> false
         }
     }
 
@@ -438,6 +484,7 @@ fun DrawingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .onPreviewKeyEvent { handleKeyEvent(it) }
         ) {
             // Instant Canvas on Entry (No loading screen!)
             DrawingCanvas(
@@ -481,6 +528,18 @@ fun DrawingScreen(
                 onSelectionDragMove = { viewModel.updateSelectionDrag(it) },
                 onSelectionDragEnd = { viewModel.endSelectionDrag(it) },
                 onFillTap = { viewModel.onFillTap(it) },
+                onColorPickTap = { pos ->
+                    scope.launch {
+                        val picked = viewModel.pickColorAt(pos)
+                        if (picked != null) {
+                            viewModel.selectBrushColor(picked)
+                            viewModel.setDrawMode(DrawMode.DRAW)
+                            triggerHaptic()
+                            val hex = String.format("#%06X", picked and 0xFFFFFFL)
+                            showMessage(context.getString(R.string.picked_color, hex))
+                        }
+                    }
+                },
                 onTextTap = { pos ->
                     val existing = viewModel.findTextAt(pos)
                     editingTextId = existing?.id
@@ -914,6 +973,31 @@ fun DrawingScreen(
                     ) {
                         Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
                             Icon(Icons.Rounded.TextFields, contentDescription = stringResource(R.string.text_mode), modifier = Modifier.size(18.dp))
+                        }
+                    }
+
+                    // Eyedropper (pick a color from the canvas)
+                    val isPicker = state.drawMode == DrawMode.EYEDROPPER
+                    Surface(
+                        color = if (isPicker) evoColors.chipSelectedContainer else Color.Transparent,
+                        contentColor = if (isPicker) evoColors.chipSelectedContent else evoColors.toolbarContent,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .border(
+                                1.dp,
+                                if (isPicker) evoColors.accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                                RoundedCornerShape(16.dp)
+                            )
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable {
+                                triggerHaptic()
+                                viewModel.setDrawMode(
+                                    if (isPicker) DrawMode.DRAW else DrawMode.EYEDROPPER
+                                )
+                            }
+                    ) {
+                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                            Icon(Colorize, contentDescription = stringResource(R.string.eyedropper_mode), modifier = Modifier.size(18.dp))
                         }
                     }
 

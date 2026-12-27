@@ -341,4 +341,22 @@ class DrawingViewModelTest {
             Dispatchers.resetMain()
         }
     }
+
+    @Test
+    fun pickColorAtSamplesStrokeAndBackgroundColors() = runTest {
+        val vm = newViewModel()
+        vm.updateDocumentSize(IntSize(400, 400))
+        vm.updateUiCustomization { it.copy(canvasBackgroundArgb = 0xFFFFFFFFL, strokeSmoothing = 0f) }
+        vm.selectBrushColor(0xFF112233L)
+        vm.updateBrushSize(24f)
+        vm.updateBrushAlpha(1f)
+        vm.startStroke(Offset(200f, 200f))
+        vm.appendStrokePoint(Offset(200f, 200f), 0f)
+        vm.finishStroke()
+
+        // Center of the fat dot is pure stroke color
+        assertEquals(0xFF112233L, vm.pickColorAt(Offset(200f, 200f)))
+        // Far corner is the paper color
+        assertEquals(0xFFFFFFFFL, vm.pickColorAt(Offset(10f, 10f)))
+    }
 }

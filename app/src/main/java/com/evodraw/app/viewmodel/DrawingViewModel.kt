@@ -946,6 +946,37 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /**
+     * Samples the rendered canvas color at [point] (document coordinates), including
+     * paper, pattern and reference image. Runs off the main thread; returns an
+     * opaque ARGB color, or null when the point is fully transparent.
+     */
+    suspend fun pickColorAt(point: Offset): Long? = withContext(Dispatchers.Default) {
+        val state = _uiState.value
+        val docW = state.documentSize.width
+        val docH = state.documentSize.height
+        val bmp = EvoBitmapRenderer.renderArtworkBitmap(
+            width = docW, height = docH,
+            layers = state.layers,
+            canvasBackgroundArgb = state.uiCustomization.canvasBackgroundArgb,
+            canvasPattern = state.uiCustomization.canvasPattern,
+            backgroundBitmap = state.backgroundBitmap,
+            backgroundImageAlpha = state.backgroundImageAlpha,
+            includeBackground = true,
+            maxEdgePx = maxOf(docW, docH)
+        )
+        // renderArtworkBitmap may downscale to maxEdgePx; map the point into bitmap space
+        val safeW = docW.coerceAtLeast(320)
+        val safeH = docH.coerceAtLeast(320)
+        val maxEdge = maxOf(docW, docH)
+        val scale = if (maxOf(safeW, safeH) > maxEdge) maxEdge.toFloat() / maxOf(safeW, safeH) else 1f
+        val x = (point.x * scale).toInt().coerceIn(0, bmp.width - 1)
+        val y = (point.y * scale).toInt().coerceIn(0, bmp.height - 1)
+        val px = bmp.getPixel(x, y)
+        bmp.recycle()
+        if (px == 0) null else 0xFF000000L or (px.toLong() and 0xFFFFFFL)
+    }
+
     fun deleteSelectedStrokes() {
         val state = _uiState.value
         if (!state.hasSelection) return

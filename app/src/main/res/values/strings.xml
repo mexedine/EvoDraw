@@ -222,4 +222,6 @@
     <string name="share_evodraw_project">Share EvoDraw project</string>
     <string name="stroke_smoothing">Stroke smoothing %1$d%%</string>
     <string name="pressure_curve">Pressure curve %1$.1f×</string>
+    <string name="eyedropper_mode">Eyedropper (pick a color from the canvas)</string>
+    <string name="picked_color">Picked %1$s</string>
 </resources>

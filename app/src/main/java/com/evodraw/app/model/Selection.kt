@@ -5,7 +5,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** Interaction mode of the canvas: freehand drawing vs. marquee/move selection. */
-enum class DrawMode { DRAW, SELECT, FILL, TEXT }
+enum class DrawMode { DRAW, SELECT, FILL, TEXT, EYEDROPPER }
 
 /** Normalizes two drag corners into a [Bounds] rect. */
 fun rectFromPoints(x1: Float, y1: Float, x2: Float, y2: Float): Bounds = Bounds(
