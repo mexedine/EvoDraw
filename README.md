@@ -148,7 +148,7 @@ Projects are plain JSON with a versioned schema:
 ```json
 {
   "format": "evodraw",
-  "version": 3,
+  "version": 4,
   "canvasBackgroundArgb": 4294967295,
   "canvasPattern": "DOT_GRID",
   "canvasWidth": 1080,
@@ -160,6 +160,7 @@ Projects are plain JSON with a versioned schema:
       "name": "Layer 1",
       "visible": true,
       "opacity": 1.0,
+      "blendMode": "NORMAL",
       "strokes": [
         {
           "id": 1,
@@ -180,6 +181,8 @@ Projects are plain JSON with a versioned schema:
 Version 3 groups strokes into `layers` (each with `id`, `name`, `visible`, `opacity`) and adds an optional embedded `backgroundImage` (the reference photo as a downscaled base64 JPEG). Version 2 adds `canvasWidth`/`canvasHeight` — the document size in px the strokes were drawn on (since 1.3.0 this is the user-chosen document size, not the screen size), so projects reopen correctly on any device — points and stroke widths are rescaled on import. Version 1/2 files (top-level `strokes`, no `layers`) are still accepted and open as a single implicit layer. Files from a newer app version are rejected loudly instead of being silently truncated.
 
 Version 3 also carries optional per-point pressure (points may be `[x, y]` or `[x, y, pressure]`), a per-stroke `"filled": true` flag for flood-fill polygons, and a per-layer `"texts"` array of text stamps. All are optional — older v3 readers ignore them, and files without them read exactly as before.
+
+Version 4 adds an optional per-layer `"blendMode"` (`NORMAL` — the default — `MULTIPLY`, `SCREEN`, `ADD`, `DARKEN`, `LIGHTEN`) controlling how the layer composites over the layers below it. Version 1–3 files load with `NORMAL`, and unknown values fall back to `NORMAL`, so old files read exactly as before.
 
 The parser is defensive: unknown brush/pattern names fall back to defaults, non-finite points are dropped, strokes with missing/invalid `points` are skipped individually, stroke width/alpha are clamped to valid ranges, and files larger than 10 MB are rejected before being read into memory.
 

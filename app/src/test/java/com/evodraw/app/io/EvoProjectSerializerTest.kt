@@ -534,4 +534,23 @@ class EvoProjectSerializerTest {
         val decoded = EvoProjectSerializer.deserialize(raw).getOrThrow()
         assertEquals(BlendMode.NORMAL, decoded.layers.single().blendMode)
     }
+
+    @Test
+    fun unknownEnumNamesFallBackToDefaults() {
+        val raw = """{"format":"evodraw","version":3,"canvasPattern":"POLKA_DOT","canvasWidth":100,"canvasHeight":100,"layers":[{"id":1,"strokes":[{"points":[[1.0,2.0]],"brushType":"LASER","shapeTool":"SPIRAL"}]}]}"""
+        val decoded = EvoProjectSerializer.deserialize(raw).getOrThrow()
+        assertEquals(CanvasPattern.SOLID, decoded.canvasPattern)
+        val stroke = decoded.layers.single().strokes.single()
+        assertEquals(BrushType.PEN, stroke.brushType)
+        assertEquals(ShapeTool.FREEHAND, stroke.shapeTool)
+    }
+
+    @Test
+    fun versionZeroOrNegativeIsRejected() {
+        for (v in listOf(0, -1)) {
+            val raw = """{"format":"evodraw","version":$v,"strokes":[]}"""
+            val result = EvoProjectSerializer.deserialize(raw)
+            assertTrue("version $v must be rejected", result.isFailure)
+        }
+    }
 }
