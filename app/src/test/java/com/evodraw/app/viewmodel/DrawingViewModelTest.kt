@@ -12,6 +12,7 @@ import com.evodraw.app.model.EvoProjectData
 import com.evodraw.app.model.Layer
 import com.evodraw.app.model.StrokePoint
 import com.evodraw.app.data.AutoSaveRepository
+import com.evodraw.app.data.PreferencesRepository
 import com.evodraw.app.model.SymmetryMode
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -225,7 +226,7 @@ class DrawingViewModelTest {
         assertEquals(1, active.strokes.size)
         val other = vm.uiState.value.layers.first { it.id != activeId }
         assertEquals(0, other.strokes.size)
-        assertTrue(vm.uiState.value.hasAnyStrokes)
+        assertTrue(vm.uiState.value.hasAnyContent)
     }
 
     @Test
@@ -499,5 +500,109 @@ class DrawingViewModelTest {
         } finally {
             Dispatchers.resetMain()
         }
+    }
+
+    // ---------- Prerequisite correctness fixes (1.5.0 plan Step 0b) ----------
+
+    @Test
+    fun clearCanvasAlsoClearsTextStamps() {
+        val vm = newViewModel()
+        vm.addText(Offset(40f, 40f), "Caption")
+
+        vm.clearCanvas()
+
+        assertTrue(vm.uiState.value.layers.single().texts.isEmpty())
+        vm.undo()
+        assertEquals("Clear must be undoable for text too", 1, vm.uiState.value.layers.single().texts.size)
+    }
+
+    @Test
+    fun clearCanvasRunsWhenOnlyTextIsPresent() {
+        val vm = newViewModel()
+        vm.addText(Offset(40f, 40f), "Caption")
+
+        // Regression: the guard only counted strokes, so Clear did nothing on a text-only canvas
+        assertTrue(vm.uiState.value.hasAnyContent)
+        vm.clearCanvas()
+        assertTrue(vm.uiState.value.layers.single().texts.isEmpty())
+    }
+
+    @Test
+    fun duplicateLayerReidentifiesTextStamps() {
+        val vm = newViewModel()
+        vm.addText(Offset(40f, 40f), "Caption")
+        val source = vm.uiState.value.layers.single()
+
+        vm.duplicateLayer(source.id)
+
+        val texts = vm.uiState.value.layers.flatMap { it.texts }
+        assertEquals(2, texts.size)
+        assertEquals("text ids must be unique across layers", 2, texts.map { it.id }.toSet().size)
+    }
+
+    @Test
+    fun resizingTheDocumentIsUndoableAndRestoresTheSize() {
+        val vm = newViewModel()
+        vm.updateDocumentSize(IntSize(1080, 1920))
+        vm.startStroke(Offset(100f, 100f))
+        vm.appendStrokePoint(Offset(200f, 200f), 20f)
+        vm.finishStroke()
+
+        vm.updateDocumentSize(IntSize(2160, 3840))
+        assertEquals(2160, vm.uiState.value.documentSize.width)
+
+        vm.undo()
+
+        // The snapshot carries the document size, so the artwork is not left scaled for a
+        // canvas the user just undid
+        assertEquals(IntSize(1080, 1920), vm.uiState.value.documentSize)
+        val point = vm.uiState.value.allStrokes.single().points.first()
+        assertEquals(100f, point.x, 0.01f)
+        assertEquals(100f, point.y, 0.01f)
+    }
+
+    @Test
+    fun resizingPreservesPointPressure() {
+        val vm = newViewModel()
+        vm.updateDocumentSize(IntSize(1080, 1920))
+        vm.startStroke(Offset(100f, 100f), pressure = 0.35f)
+        vm.appendStrokePoint(Offset(200f, 200f), screenDistancePx = 20f, pressure = 0.4f)
+        vm.finishStroke()
+
+        vm.updateDocumentSize(IntSize(2160, 3840))
+
+        val pressures = vm.uiState.value.allStrokes.single().points.map { it.pressure }
+        assertEquals(listOf(0.35f, 0.4f), pressures.map { Math.round(it * 100) / 100f })
+    }
+
+    @Test
+    fun autoSaveRestoreAdoptsTheSavedDocumentSizeInsteadOfRescaling() {
+        val savedStroke = DrawStroke(
+            id = 5L,
+            points = listOf(StrokePoint(100f, 150f), StrokePoint(300f, 400f)),
+            colorArgb = 0xFF000000L,
+            strokeWidth = 12f,
+            alpha = 1f,
+            brushType = BrushType.PEN
+        )
+        AutoSaveRepository(app).save(
+            EvoProjectData(
+                version = 4,
+                canvasBackgroundArgb = 0xFFFFFFFFL,
+                canvasPattern = CanvasPattern.SOLID,
+                layers = listOf(Layer(id = 9L, strokes = listOf(savedStroke))),
+                canvasWidth = 1080,
+                canvasHeight = 1920
+            )
+        )
+        // The preference disagrees with the file: restore used to rescale the art to fit it
+        PreferencesRepository(app).saveDocumentSize(2160, 3840)
+
+        val vm = newViewModel()
+
+        assertEquals(IntSize(1080, 1920), vm.uiState.value.documentSize)
+        val point = vm.uiState.value.allStrokes.single().points.first()
+        assertEquals(100f, point.x, 0.01f)
+        assertEquals(150f, point.y, 0.01f)
     }
 }

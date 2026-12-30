@@ -503,7 +503,7 @@ fun DrawingScreen(
                 val result = EvoFileManager.readProjectFromUri(context, uri)
                 withContext(Dispatchers.Main) {
                     result.onSuccess { project ->
-                        if (!state.hasAnyStrokes) {
+                        if (!state.hasAnyContent) {
                             viewModel.importProjectData(project, mergeWithExisting = false)
                             showMessage(context.getString(R.string.imported_strokes, project.strokes.size))
                         } else {
@@ -649,7 +649,7 @@ fun DrawingScreen(
             )
 
             // Empty-canvas hint (draw mode, nothing on canvas yet)
-            if (state.drawMode == DrawMode.DRAW && !state.hasAnyStrokes &&
+            if (state.drawMode == DrawMode.DRAW && !state.hasAnyContent &&
                 state.backgroundBitmap == null && !state.onboardingVisible
             ) {
                 Box(
@@ -726,7 +726,7 @@ fun DrawingScreen(
                                 viewModel.soundEngine.playTouchPress()
                                 showClearConfirm = true
                             },
-                            enabled = state.hasAnyStrokes || state.backgroundBitmap != null
+                            enabled = state.hasAnyContent || state.backgroundBitmap != null
                         ) {
                             Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.clear))
                         }

@@ -1,12 +1,19 @@
 package com.evodraw.app.model
 
+import androidx.compose.ui.unit.IntSize
+
 /**
  * A snapshot of everything "Clear canvas" and friends can take away: the layers
- * (with their strokes) plus the optional imported background image.
+ * (with their strokes and text stamps), the document size they were drawn on and the
+ * optional imported background image.
+ *
+ * The document size belongs here because resizing rescales every stroke: undoing a resize
+ * without restoring the size would leave the artwork scaled for a canvas it no longer has.
  */
 data class CanvasSnapshot<B>(
     val layers: List<Layer>,
-    val background: B?
+    val background: B?,
+    val documentSize: IntSize? = null
 )
 
 /**
