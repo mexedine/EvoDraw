@@ -247,13 +247,16 @@ fun DrawingScreen(
 
     fun savePngToGalleryNow() {
         renderOffMain { bmp ->
-            EvoFileManager.savePngToGallery(context, bmp)
-                .onSuccess {
-                    viewModel.soundEngine.playSuccessChime()
-                    showMessage(it)
+            scope.launch(Dispatchers.IO) {
+                val result = EvoFileManager.savePngToGallery(context, bmp)
+                bmp.recycle()
+                withContext(Dispatchers.Main) {
+                    result.onSuccess {
+                        viewModel.soundEngine.playSuccessChime()
+                        showMessage(it)
+                    }.onFailure { showMessage(context.getString(R.string.save_failed, it.message)) }
                 }
-                .onFailure { showMessage(context.getString(R.string.save_failed, it.message)) }
-            bmp.recycle()
+            }
         }
     }
 
@@ -263,13 +266,16 @@ fun DrawingScreen(
     ) { uri ->
         if (uri != null) {
             renderOffMain { bmp ->
-                EvoFileManager.writeBitmapToUri(context, uri, bmp, Bitmap.CompressFormat.PNG)
-                    .onSuccess {
-                        viewModel.soundEngine.playSuccessChime()
-                        showMessage(context.getString(R.string.exported_png_successfully))
+                scope.launch(Dispatchers.IO) {
+                    val result = EvoFileManager.writeBitmapToUri(context, uri, bmp, Bitmap.CompressFormat.PNG)
+                    bmp.recycle()
+                    withContext(Dispatchers.Main) {
+                        result.onSuccess {
+                            viewModel.soundEngine.playSuccessChime()
+                            showMessage(context.getString(R.string.exported_png_successfully))
+                        }.onFailure { showMessage(context.getString(R.string.png_export_failed, it.message)) }
                     }
-                    .onFailure { showMessage(context.getString(R.string.png_export_failed, it.message)) }
-                bmp.recycle()
+                }
             }
         }
     }
@@ -279,13 +285,16 @@ fun DrawingScreen(
     ) { uri ->
         if (uri != null) {
             renderOffMain { bmp ->
-                EvoFileManager.writeBitmapToUri(context, uri, bmp, Bitmap.CompressFormat.JPEG)
-                    .onSuccess {
-                        viewModel.soundEngine.playSuccessChime()
-                        showMessage(context.getString(R.string.exported_jpeg_successfully))
+                scope.launch(Dispatchers.IO) {
+                    val result = EvoFileManager.writeBitmapToUri(context, uri, bmp, Bitmap.CompressFormat.JPEG)
+                    bmp.recycle()
+                    withContext(Dispatchers.Main) {
+                        result.onSuccess {
+                            viewModel.soundEngine.playSuccessChime()
+                            showMessage(context.getString(R.string.exported_jpeg_successfully))
+                        }.onFailure { showMessage(context.getString(R.string.jpeg_export_failed, it.message)) }
                     }
-                    .onFailure { showMessage(context.getString(R.string.jpeg_export_failed, it.message)) }
-                bmp.recycle()
+                }
             }
         }
     }
@@ -307,13 +316,12 @@ fun DrawingScreen(
                     backgroundImageBase64Jpeg = bgB64,
                     backgroundImageAlpha = state.backgroundImageAlpha
                 )
+                val result = EvoFileManager.writeTextToUri(context, uri, svg)
                 withContext(Dispatchers.Main) {
-                    EvoFileManager.writeTextToUri(context, uri, svg)
-                        .onSuccess {
-                            viewModel.soundEngine.playSuccessChime()
-                            showMessage(context.getString(R.string.exported_svg_successfully))
-                        }
-                        .onFailure { showMessage(context.getString(R.string.svg_export_failed, it.message)) }
+                    result.onSuccess {
+                        viewModel.soundEngine.playSuccessChime()
+                        showMessage(context.getString(R.string.exported_svg_successfully))
+                    }.onFailure { showMessage(context.getString(R.string.svg_export_failed, it.message)) }
                 }
             }
         }
@@ -324,18 +332,21 @@ fun DrawingScreen(
     ) { uri ->
         if (uri != null) {
             renderOffMain { bmp ->
-                EvoPdfExporter.writePdfToUri(
-                    context, uri, bmp,
-                    state.documentSize.width, state.documentSize.height,
-                    paperSize = state.printOptions.paperSize,
-                    landscape = state.printOptions.orientation == PrintOrientationMode.LANDSCAPE
-                )
-                    .onSuccess {
-                        viewModel.soundEngine.playSuccessChime()
-                        showMessage(context.getString(R.string.exported_pdf_successfully))
+                scope.launch(Dispatchers.IO) {
+                    val result = EvoPdfExporter.writePdfToUri(
+                        context, uri, bmp,
+                        state.documentSize.width, state.documentSize.height,
+                        paperSize = state.printOptions.paperSize,
+                        landscape = state.printOptions.orientation == PrintOrientationMode.LANDSCAPE
+                    )
+                    bmp.recycle()
+                    withContext(Dispatchers.Main) {
+                        result.onSuccess {
+                            viewModel.soundEngine.playSuccessChime()
+                            showMessage(context.getString(R.string.exported_pdf_successfully))
+                        }.onFailure { showMessage(context.getString(R.string.pdf_export_failed, it.message)) }
                     }
-                    .onFailure { showMessage(context.getString(R.string.pdf_export_failed, it.message)) }
-                bmp.recycle()
+                }
             }
         }
     }
@@ -373,12 +384,15 @@ fun DrawingScreen(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
         if (uri != null) {
-            EvoFileManager.writeProjectToUri(context, uri, viewModel.toProjectData())
-                .onSuccess {
-                    viewModel.soundEngine.playSuccessChime()
-                    showMessage(context.getString(R.string.exported_evodraw_project))
+            scope.launch(Dispatchers.IO) {
+                val result = EvoFileManager.writeProjectToUri(context, uri, viewModel.toProjectData())
+                withContext(Dispatchers.Main) {
+                    result.onSuccess {
+                        viewModel.soundEngine.playSuccessChime()
+                        showMessage(context.getString(R.string.exported_evodraw_project))
+                    }.onFailure { showMessage(context.getString(R.string.project_export_failed, it.message)) }
                 }
-                .onFailure { showMessage(context.getString(R.string.project_export_failed, it.message)) }
+            }
         }
     }
 
@@ -386,16 +400,19 @@ fun DrawingScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            EvoFileManager.readProjectFromUri(context, uri)
-                .onSuccess { project ->
-                    if (!state.hasAnyStrokes) {
-                        viewModel.importProjectData(project, mergeWithExisting = false)
-                        showMessage(context.getString(R.string.imported_strokes, project.strokes.size))
-                    } else {
-                        pendingImportedProject = project
-                    }
+            scope.launch(Dispatchers.IO) {
+                val result = EvoFileManager.readProjectFromUri(context, uri)
+                withContext(Dispatchers.Main) {
+                    result.onSuccess { project ->
+                        if (!state.hasAnyStrokes) {
+                            viewModel.importProjectData(project, mergeWithExisting = false)
+                            showMessage(context.getString(R.string.imported_strokes, project.strokes.size))
+                        } else {
+                            pendingImportedProject = project
+                        }
+                    }.onFailure { showMessage(context.getString(R.string.invalid_project_file, it.message)) }
                 }
-                .onFailure { showMessage(context.getString(R.string.invalid_project_file, it.message)) }
+            }
         }
     }
 
@@ -403,12 +420,15 @@ fun DrawingScreen(
         ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
-            EvoFileManager.loadDownsampledBitmap(context, uri)
-                .onSuccess { bmp ->
-                    viewModel.setImportedBackgroundBitmap(bmp)
-                    showMessage(context.getString(R.string.background_image_imported))
+            scope.launch(Dispatchers.IO) {
+                val result = EvoFileManager.loadDownsampledBitmap(context, uri)
+                withContext(Dispatchers.Main) {
+                    result.onSuccess { bmp ->
+                        viewModel.setImportedBackgroundBitmap(bmp)
+                        showMessage(context.getString(R.string.background_image_imported))
+                    }.onFailure { showMessage(context.getString(R.string.image_import_failed, it.message)) }
                 }
-                .onFailure { showMessage(context.getString(R.string.image_import_failed, it.message)) }
+            }
         }
     }
 
@@ -1126,14 +1146,17 @@ fun DrawingScreen(
             onSharePng = {
                 showExportImportSheet = false
                 renderOffMain { bmp ->
-                    EvoFileManager.shareBitmap(context, bmp)
-                        .onSuccess { intent ->
-                            viewModel.soundEngine.playSuccessChime()
-                            context.startActivity(intent)
+                    scope.launch(Dispatchers.IO) {
+                        val result = EvoFileManager.shareBitmap(context, bmp)
+                        // The PNG is already written to cache; the bitmap itself is no longer needed
+                        bmp.recycle()
+                        withContext(Dispatchers.Main) {
+                            result.onSuccess { intent ->
+                                viewModel.soundEngine.playSuccessChime()
+                                context.startActivity(intent)
+                            }.onFailure { showMessage(context.getString(R.string.share_failed, it.message)) }
                         }
-                        .onFailure { showMessage(context.getString(R.string.share_failed, it.message)) }
-                    // The PNG is already written to cache; the bitmap itself is no longer needed
-                    bmp.recycle()
+                    }
                 }
             },
             onExportPngAs = {
@@ -1163,12 +1186,15 @@ fun DrawingScreen(
             onShareProject = {
                 showExportImportSheet = false
                 triggerHaptic()
-                EvoFileManager.shareProjectFile(context, viewModel.toProjectData())
-                    .onSuccess { intent ->
-                        viewModel.soundEngine.playSuccessChime()
-                        context.startActivity(intent)
+                scope.launch(Dispatchers.IO) {
+                    val result = EvoFileManager.shareProjectFile(context, viewModel.toProjectData())
+                    withContext(Dispatchers.Main) {
+                        result.onSuccess { intent ->
+                            viewModel.soundEngine.playSuccessChime()
+                            context.startActivity(intent)
+                        }.onFailure { showMessage(context.getString(R.string.share_failed, it.message)) }
                     }
-                    .onFailure { showMessage(context.getString(R.string.share_failed, it.message)) }
+                }
             },
             onImportProjectJson = {
                 showExportImportSheet = false

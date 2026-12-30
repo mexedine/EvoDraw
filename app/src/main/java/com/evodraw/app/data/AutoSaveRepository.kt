@@ -5,11 +5,15 @@ import com.evodraw.app.io.EvoFileManager
 import com.evodraw.app.io.EvoProjectSerializer
 import com.evodraw.app.model.EvoProjectData
 import java.io.File
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
- * Crash-safe session persistence: the current drawing is debounce-saved to an
- * app-internal .evodraw file and restored when the ViewModel is created, so a
- * process death never loses the artwork. Written atomically (tmp + rename).
+ * Session persistence: the current drawing is debounce-saved to an app-internal
+ * .evodraw file and restored when the ViewModel is created. Written atomically
+ * (tmp + fsync + rename), so a kill mid-write loses the newest edits but never
+ * corrupts or removes the previously saved drawing.
  */
 class AutoSaveRepository(context: Context) {
 
@@ -19,9 +23,18 @@ class AutoSaveRepository(context: Context) {
 
     fun save(project: EvoProjectData): Result<Unit> = runCatching {
         val json = EvoProjectSerializer.serialize(project)
-        tmpFile.writeText(json, Charsets.UTF_8)
-        if (file.exists()) file.delete()
-        check(tmpFile.renameTo(file)) { "Could not finalize autosave file" }
+        // fsync the temp file, then replace atomically: a crash mid-save must never leave the
+        // previous autosave deleted or a half-written file in its place
+        FileOutputStream(tmpFile).use { out ->
+            out.write(json.toByteArray(Charsets.UTF_8))
+            out.fd.sync()
+        }
+        Files.move(
+            tmpFile.toPath(),
+            file.toPath(),
+            StandardCopyOption.REPLACE_EXISTING,
+            StandardCopyOption.ATOMIC_MOVE
+        )
     }
 
     fun load(): EvoProjectData? = runCatching {

@@ -39,4 +39,13 @@ class MainActivity : ComponentActivity() {
             viewModel.handleExternalIntent(intent)
         }
     }
+
+    override fun onStop() {
+        super.onStop()
+        // Best-effort: shrinks the window where the process can die with edits unsaved, but the
+        // write is async and is not guaranteed to finish before process death
+        if (::viewModel.isInitialized) {
+            viewModel.flushAutoSave()
+        }
+    }
 }

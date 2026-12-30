@@ -4,7 +4,7 @@
 
 A customizable drawing app for Android, built entirely with Jetpack Compose. Sketch with expressive brushes, shape tools, and patterned canvases — then export, share, print, or save your work as an editable project.
 
-**Current version:** 1.3.0 · **Package:** `com.evodraw.app`
+**Current version:** 1.4.1 · **Package:** `com.evodraw.app`
 
 ## Screenshots
 
@@ -28,7 +28,7 @@ A customizable drawing app for Android, built entirely with Jetpack Compose. Ske
 - **Pressure sensitivity** — stylus/touch pressure drives stroke width in real time (Pen/Marker) and is stored per point in `.evodraw` files
 - **Flood fill (paint bucket)** — tap to fill an enclosed region with the current color; the fill is stored as a vector polygon (filled path), so it stays editable, erasable, and exports to SVG/PDF
 - **Undo / redo** with up to 60 history steps, plus one-tap canvas clear (fully undoable, including the reference image)
-- **Auto-save** — the drawing is debounce-saved to app-internal storage and restored on the next launch, so a crash or process death never loses work
+- **Auto-save** — the drawing is debounce-saved to app-internal storage (with a best-effort flush when the app goes to the background) and restored on the next launch, so a crash costs at most the last few hundred milliseconds of work; encoding runs off the UI thread
 - **Pinch-to-zoom and pan** (0.4×–6×) with viewport reset
 - **Symmetry modes** — mirror horizontally/vertically, quad mirror, or 4-fold radial around the document center (committed as real strokes, so undo/exports just work)
 - **Snap to grid & angles** — freehand points snap to the guide grid; shapes align to 15° increments
