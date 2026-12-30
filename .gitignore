@@ -17,3 +17,5 @@ bin/
 gen/
 out/
 local.properties
+.openhands/
+.agents_tmp/

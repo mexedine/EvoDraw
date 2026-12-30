@@ -37,6 +37,7 @@ import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.evodraw.app.io.EvoLayerBitmapCache
@@ -123,10 +124,10 @@ fun DrawingCanvas(
     // thread into an ImageBitmap, so committing a stroke only re-rasterizes the touched layer
     // and pan/zoom then only blits images instead of re-tracing every stroke path each frame.
     // The last published map stays on screen while the next one is built (no blank frame).
-    val layerCache = remember { EvoLayerBitmapCache() }
+    val context = LocalContext.current
+    val layerCache = remember(context) { EvoLayerBitmapCache.forContext(context.applicationContext) }
     val layerBitmaps = remember { mutableStateOf<Map<Long, ImageBitmap>>(emptyMap()) }
     LaunchedEffect(layers, viewSize, documentSize) {
-        // compose ImageBitmap has no close(); the GC releases the previous bitmaps
         layerBitmaps.value = withContext(Dispatchers.Default) {
             layerCache.render(layers, viewSize, documentSize) { !isActive }
                 .mapValues { (_, bmp) -> bmp.asImageBitmap() }
@@ -539,4 +540,3 @@ fun DrawingCanvas(
         }
     }
 }
-
