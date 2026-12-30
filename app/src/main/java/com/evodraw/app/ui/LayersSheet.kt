@@ -298,7 +298,7 @@ private fun LayerThumbnail(
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
         contentAlignment = Alignment.Center
     ) {
-        val bmp = bitmap
+        val bmp = bitmap.value
         if (bmp != null) {
             Image(
                 bitmap = bmp.asImageBitmap(),
