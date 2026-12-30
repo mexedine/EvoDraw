@@ -1,0 +1,122 @@
+name: Build EvoDraw Release APK
+
+# Builds a release-variant APK on every push to main (i.e. after a merge).
+# If signing secrets are configured, the APK is signed with the release key;
+# otherwise it falls back to the debug key so the workflow never fails.
+# The signed APK is uploaded as an artifact and (optionally) published as a
+# pre-release so testers can always grab the latest "green" build.
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed for creating pre-releases
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Set to 'true' to also create a GitHub pre-release on every main push.
+  # Keep 'false' if you only want the artifact.
+  CREATE_PRE_RELEASE: 'false'
+
+jobs:
+  build-release-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle with cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Run Android lint
+        run: ./gradlew lintDebug --no-daemon
+
+      # ------------------------------------------------------------------
+      # Restore release keystore from Base64 secret (if provided).
+      # Mirrors the approach in PR #8 / docs/signing.md.
+      # ------------------------------------------------------------------
+      - name: Restore release keystore
+        if: env.EVODRAW_KEYSTORE_BASE64 != ''
+        id: keystore
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="${RUNNER_TEMP}/evodraw-release.keystore"
+          echo "${EVODRAW_KEYSTORE_BASE64}" | base64 -d > "${KEYSTORE_PATH}"
+          echo "keystore_path=${KEYSTORE_PATH}" >> "${GITHUB_OUTPUT}"
+        env:
+          EVODRAW_KEYSTORE_BASE64: ${{ secrets.EVODRAW_KEYSTORE_BASE64 }}
+
+      # ------------------------------------------------------------------
+      # Build the release APK. Gradle picks up the keystore from env vars
+      # when they're set (see app/build.gradle.kts signingConfigs.release).
+      # ------------------------------------------------------------------
+      - name: Build Release APK
+        run: ./gradlew assembleRelease --no-daemon
+        env:
+          EVODRAW_KEYSTORE_FILE: ${{ steps.keystore.outputs.keystore_path }}
+          EVODRAW_KEYSTORE_PASSWORD: ${{ secrets.EVODRAW_KEYSTORE_PASSWORD }}
+          EVODRAW_KEY_ALIAS: ${{ secrets.EVODRAW_KEY_ALIAS }}
+          EVODRAW_KEY_PASSWORD: ${{ secrets.EVODRAW_KEY_PASSWORD }}
+
+      - name: Determine version from VERSION file
+        id: version
+        run: |
+          VERSION=$(tr -d '[:space:]' < VERSION | sed 's/^v//')
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+
+      - name: Prepare release asset
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk \
+             "EvoDraw-v${{ steps.version.outputs.version }}-release.apk"
+
+      - name: Upload Release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EvoDraw-release-apk
+          path: EvoDraw-v${{ steps.version.outputs.version }}-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      # ------------------------------------------------------------------
+      # Optional: publish as a pre-release so testers can download from
+      # the Releases page without waiting for a formal tag.
+      # ------------------------------------------------------------------
+      - name: Create/Update pre-release
+        if: env.CREATE_PRE_RELEASE == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ci-${{ steps.version.outputs.version }}-${{ github.sha::substr(0, 7) }}
+          name: "EvoDraw v${{ steps.version.outputs.version }} (CI build)"
+          body: |
+            ## EvoDraw v${{ steps.version.outputs.version }} — CI Build
+
+            Auto-built from commit ${{ github.sha }} (${{ github.ref_name }}).
+
+            **Asset:** `EvoDraw-v${{ steps.version.outputs.version }}-release.apk`
+
+            > This is a pre-release built on every push to `main`.
+            > For production releases, see the tagged releases.
+          draft: false
+          prerelease: true
+          make_latest: false
+          generate_release_notes: false
+          files: EvoDraw-v${{ steps.version.outputs.version }}-release.apk

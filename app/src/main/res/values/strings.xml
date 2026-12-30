@@ -250,4 +250,21 @@
     <string name="brush_library_legacy">Legacy</string>
     <string name="brush_maker_new">New brush…</string>
     <string name="brush_maker_edit">Edit brush…</string>
+    <string name="theme_ocean">Ocean</string>
+    <string name="theme_lavender">Lavender</string>
+    <string name="theme_mono">Mono</string>
+    <string name="theme_ember">Ember</string>
+    <string name="theme_aurora">Aurora</string>
+    <string name="theme_graphite">Graphite</string>
+    <string name="layout_and_readability">Layout &amp; readability</string>
+    <string name="large_touch_targets">Large touch targets</string>
+    <string name="larger_toolbar_buttons_and_icons">Bigger toolbar buttons and icons</string>
+    <string name="text_size">Text size</string>
+    <string name="text_scale_small">Small</string>
+    <string name="text_scale_default">Default</string>
+    <string name="text_scale_large">Large</string>
+    <string name="guide_density">Guide density</string>
+    <string name="guide_density_coarse">Coarse</string>
+    <string name="guide_density_default">Default</string>
+    <string name="guide_density_dense">Dense</string>
 </resources>

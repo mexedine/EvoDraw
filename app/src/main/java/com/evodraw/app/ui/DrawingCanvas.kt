@@ -37,11 +37,13 @@ import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import com.evodraw.app.io.EvoLayerBitmapCache
 import com.evodraw.app.model.Bounds
-import com.evodraw.app.model.DrawMode
 import com.evodraw.app.model.CanvasPattern
+import com.evodraw.app.model.DrawMode
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.Layer
 import com.evodraw.app.model.TouchRippleEvent
@@ -49,6 +51,7 @@ import com.evodraw.app.model.ViewportMath
 import com.evodraw.app.model.SymmetryMode
 import com.evodraw.app.model.symmetricStrokeVariants
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -73,6 +76,7 @@ fun DrawingCanvas(
     activeStroke: DrawStroke?,
     canvasBackgroundColor: Color,
     canvasPattern: CanvasPattern,
+    guideSpacingPx: Float = 48f,
     backgroundBitmap: Bitmap?,
     backgroundImageAlpha: Float,
     zoom: Float,
@@ -118,36 +122,23 @@ fun DrawingCanvas(
     val currentDocSize by rememberUpdatedState(documentSize)
 
     // Render cache: each layer is rasterized ONCE per content/view-size change on a worker
-    // thread into an ImageBitmap; pan/zoom then only blits images instead of re-tracing every
-    // stroke path each frame. A pixel budget caps total cached memory.
-    val layerBitmaps = remember(layers, viewSize) { mutableStateOf<Map<Long, ImageBitmap>>(emptyMap()) }
-    LaunchedEffect(layers, viewSize) {
-        // compose ImageBitmap has no close(); the GC releases the previous bitmaps
+    // thread into an ImageBitmap, so committing a stroke only re-rasterizes the touched layer
+    // and pan/zoom then only blits images instead of re-tracing every stroke path each frame.
+    // The last published map stays on screen while the next one is built (no blank frame).
+    val context = LocalContext.current
+    val layerCache = remember(context) { EvoLayerBitmapCache.forContext(context.applicationContext) }
+    val layerBitmaps = remember { mutableStateOf<Map<Long, ImageBitmap>>(emptyMap()) }
+    LaunchedEffect(layers, viewSize, documentSize) {
         layerBitmaps.value = withContext(Dispatchers.Default) {
-            val maxEdge = 1600
-            val pixelBudget = 24L * 1024 * 1024 // ~24M px (~96MB ARGB worst case)
-            var totalPixels = 0L
-            val map = HashMap<Long, ImageBitmap>()
-            for (layer in layers) {
-                val bmp = EvoBitmapRenderer.renderLayerToBitmap(
-                    layer, viewSize.width, viewSize.height,
-                    documentSize.width, documentSize.height, maxEdge
-                ) ?: continue
-                totalPixels += bmp.width.toLong() * bmp.height
-                if (totalPixels > pixelBudget) {
-                    bmp.recycle()
-                    break
-                }
-                map[layer.id] = bmp.asImageBitmap()
-            }
-            map
+            layerCache.render(layers, viewSize, documentSize) { !isActive }
+                .mapValues { (_, bmp) -> bmp.asImageBitmap() }
         }
     }
 
     // Paper + guide pattern is rasterized once per (pattern, bg, doc size) change at document
     // resolution, so panning keeps the grid glued to the document.
-    val patternBitmap = remember(canvasPattern, canvasBackgroundColor, documentSize) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(canvasPattern, canvasBackgroundColor, documentSize) {
+    val patternBitmap = remember(canvasPattern, canvasBackgroundColor, documentSize, guideSpacingPx) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(canvasPattern, canvasBackgroundColor, documentSize, guideSpacingPx) {
         patternBitmap.value = withContext(Dispatchers.Default) {
             val maxEdge = 1600
             val scale = minOf(1f, maxEdge / maxOf(documentSize.width, documentSize.height).toFloat())
@@ -155,8 +146,12 @@ fun DrawingCanvas(
             val h = maxOf(8, (documentSize.height * scale).roundToInt())
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = android.graphics.Canvas(bmp)
+            // The pattern bitmap is doc-size * scale; the bitmap is drawn back into doc
+            // space (1/scale), so the spacing must be pre-scaled to land at guideSpacingPx
+            // in DOCUMENT pixels on large documents (e.g. 1600px cap on a 1920px doc)
             EvoBitmapRenderer.drawPatternToCanvas(
-                c, canvasBackgroundColor.value.toLong().toInt(), canvasPattern, w.toFloat(), h.toFloat()
+                c, canvasBackgroundColor.value.toLong().toInt(), canvasPattern, w.toFloat(), h.toFloat(),
+                guideSpacingPx * scale
             )
             bmp.asImageBitmap()
         }
@@ -551,4 +546,3 @@ fun DrawingCanvas(
         }
     }
 }
-

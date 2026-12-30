@@ -250,4 +250,21 @@
     <string name="brush_library_legacy">Klasiko</string>
     <string name="brush_maker_new">Bagong brush…</string>
     <string name="brush_maker_edit">I-edit ang brush…</string>
+    <string name="theme_ocean">Dagat</string>
+    <string name="theme_lavender">Lavender</string>
+    <string name="theme_mono">Mono</string>
+    <string name="theme_ember">Ningas</string>
+    <string name="theme_aurora">Aurora</string>
+    <string name="theme_graphite">Graphite</string>
+    <string name="layout_and_readability">Layout at readability</string>
+    <string name="large_touch_targets">Malalaking mga touch target</string>
+    <string name="larger_toolbar_buttons_and_icons">Mas malalaking mga pindutan at icon sa toolbar</string>
+    <string name="text_size">Laki ng teksto</string>
+    <string name="text_scale_small">Maliit</string>
+    <string name="text_scale_default">Default</string>
+    <string name="text_scale_large">Malaki</string>
+    <string name="guide_density">Density ng mga gabay</string>
+    <string name="guide_density_coarse">Malayo</string>
+    <string name="guide_density_default">Default</string>
+    <string name="guide_density_dense">Masiksik</string>
 </resources>

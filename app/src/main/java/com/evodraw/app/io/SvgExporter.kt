@@ -43,7 +43,8 @@ object SvgExporter {
         canvasBackgroundArgb: Long,
         canvasPattern: CanvasPattern,
         backgroundImageBase64Jpeg: String? = null,
-        backgroundImageAlpha: Float = 1f
+        backgroundImageAlpha: Float = 1f,
+        guideSpacingPx: Float = 48f
     ): String {
         val bgHex = hex(canvasBackgroundArgb)
         val sb = StringBuilder(64 * 1024)
@@ -53,7 +54,7 @@ object SvgExporter {
         sb.append("\n")
         sb.append("""<rect width="$width" height="$height" fill="$bgHex"/>""")
         sb.append("\n")
-        appendPattern(sb, canvasPattern, width, height, canvasBackgroundArgb)
+        appendPattern(sb, canvasPattern, width, height, canvasBackgroundArgb, guideSpacingPx)
         if (!backgroundImageBase64Jpeg.isNullOrBlank()) {
             val op = fmt(backgroundImageAlpha.coerceIn(0f, 1f))
             sb.append("""<image href="data:image/jpeg;base64,$backgroundImageBase64Jpeg" x="0" y="0" width="$width" height="$height" opacity="$op" preserveAspectRatio="none"/>""")
@@ -98,26 +99,30 @@ object SvgExporter {
         pattern: CanvasPattern,
         width: Int,
         height: Int,
-        bgArgb: Long
+        bgArgb: Long,
+        guideSpacingPx: Float = 48f
     ) {
         if (pattern == CanvasPattern.SOLID) return
+        val sp = guideSpacingPx.coerceIn(12f, 120f)
+        val spFmt = fmt(sp)
+        val spHalfFmt = fmt(sp * 1.5f)
         val lum = luminance(bgArgb)
         val guide = if (lum < 0.45f) "#FFFFFF" else "#000000"
         val guideOpacity = if (lum < 0.45f) 0.14 else 0.11
         when (pattern) {
             CanvasPattern.SOLID -> Unit
             CanvasPattern.DOT_GRID -> {
-                sb.append("""<defs><pattern id="p" width="48" height="48" patternUnits="userSpaceOnUse"><circle cx="48" cy="48" r="2.2" fill="$guide" fill-opacity="$guideOpacity"/></pattern></defs>""")
+                sb.append("""<defs><pattern id="p" width="$spFmt" height="$spFmt" patternUnits="userSpaceOnUse"><circle cx="$spFmt" cy="$spFmt" r="2.2" fill="$guide" fill-opacity="$guideOpacity"/></pattern></defs>""")
                 sb.append("\n")
                 sb.append("""<rect width="$width" height="$height" fill="url(#p)"/>""")
             }
             CanvasPattern.SQUARE_GRID -> {
-                sb.append("""<defs><pattern id="p" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="$guide" stroke-opacity="$guideOpacity" stroke-width="1"/></pattern></defs>""")
+                sb.append("""<defs><pattern id="p" width="$spFmt" height="$spFmt" patternUnits="userSpaceOnUse"><path d="M$spFmt 0H0V$spFmt" fill="none" stroke="$guide" stroke-opacity="$guideOpacity" stroke-width="1"/></pattern></defs>""")
                 sb.append("\n")
                 sb.append("""<rect width="$width" height="$height" fill="url(#p)"/>""")
             }
             CanvasPattern.RULED -> {
-                sb.append("""<defs><pattern id="p" width="48" height="72" patternUnits="userSpaceOnUse"><line x1="0" y1="72" x2="48" y2="72" stroke="$guide" stroke-opacity="$guideOpacity" stroke-width="1.2"/></pattern></defs>""")
+                sb.append("""<defs><pattern id="p" width="$spFmt" height="$spHalfFmt" patternUnits="userSpaceOnUse"><line x1="0" y1="$spHalfFmt" x2="$spFmt" y2="$spHalfFmt" stroke="$guide" stroke-opacity="$guideOpacity" stroke-width="1.2"/></pattern></defs>""")
                 sb.append("\n")
                 sb.append("""<rect width="$width" height="$height" fill="url(#p)"/>""")
             }

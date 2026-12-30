@@ -35,7 +35,7 @@ A customizable drawing app for Android, built entirely with Jetpack Compose. Ske
 - **Accessibility** — the canvas exposes a TalkBack description (current tool, stroke count, zoom level, available actions) and all toolbar toggles and color swatches meet the 48 dp touch-target guideline
 - **Flood fill (paint bucket)** — tap to fill an enclosed region with the current color; the fill is stored as a vector polygon (filled path), so it stays editable, erasable, and exports to SVG/PDF
 - **Undo / redo** with up to 60 history steps, plus one-tap canvas clear (fully undoable, including the reference image)
-- **Auto-save** — the drawing is debounce-saved to app-internal storage (with a best-effort flush when the app goes to the background) and restored on the next launch, so a crash costs at most the last few hundred milliseconds of work; encoding runs off the UI thread
+- **Auto-save** — the drawing is debounce-saved to app-internal storage (with a best-effort flush whenever the app leaves the foreground) and restored on the next launch, so a crash costs at most the last few hundred milliseconds of work; encoding runs off the UI thread
 - **Pinch-to-zoom and pan** (0.4×–6×) with viewport reset
 - **Symmetry modes** — mirror horizontally/vertically, quad mirror, or 4-fold radial around the document center (committed as real strokes, so undo/exports just work)
 - **Snap to grid & angles** — freehand points snap to the guide grid; shapes align to 15° increments

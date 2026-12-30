@@ -252,6 +252,7 @@ fun DrawingScreen(
             layers = state.layers,
             canvasBackgroundArgb = state.uiCustomization.canvasBackgroundArgb,
             canvasPattern = state.uiCustomization.canvasPattern,
+            guideSpacingPx = state.uiCustomization.guideSpacingPx,
             backgroundBitmap = state.backgroundBitmap,
             backgroundImageAlpha = state.backgroundImageAlpha,
             includeBackground = includeBackground,
@@ -417,6 +418,7 @@ fun DrawingScreen(
                     layers = state.layers,
                     canvasBackgroundArgb = state.uiCustomization.canvasBackgroundArgb,
                     canvasPattern = state.uiCustomization.canvasPattern,
+                    guideSpacingPx = state.uiCustomization.guideSpacingPx,
                     backgroundImageBase64Jpeg = bgB64,
                     backgroundImageAlpha = state.backgroundImageAlpha
                 )
@@ -465,6 +467,7 @@ fun DrawingScreen(
                         layers = state.layers,
                         canvasBackgroundArgb = state.uiCustomization.canvasBackgroundArgb,
                         canvasPattern = state.uiCustomization.canvasPattern,
+                        guideSpacingPx = state.uiCustomization.guideSpacingPx,
                         docW = state.documentSize.width,
                         docH = state.documentSize.height
                     )
@@ -546,6 +549,10 @@ fun DrawingScreen(
         savePngToGalleryNow()
     }
 
+    // Large mode uses the M3-recommended 48dp minimum touch target (icons 24dp)
+    val toolbarButtonSize = if (state.uiCustomization.largeTouchTargets) 48.dp else 34.dp
+    val toolbarIconSize = if (state.uiCustomization.largeTouchTargets) 24.dp else 18.dp
+
     val barShape = if (state.uiCustomization.compactFloatingBars) {
         RoundedCornerShape(24.dp)
     } else {
@@ -595,6 +602,7 @@ fun DrawingScreen(
                 activeStroke = state.activeStroke,
                 canvasBackgroundColor = Color(state.uiCustomization.canvasBackgroundArgb.toInt()),
                 canvasPattern = state.uiCustomization.canvasPattern,
+                guideSpacingPx = state.uiCustomization.guideSpacingPx,
                 backgroundBitmap = state.backgroundBitmap,
                 backgroundImageAlpha = state.backgroundImageAlpha,
                 zoom = state.zoom,
@@ -697,7 +705,13 @@ fun DrawingScreen(
                         color = evoColors.accent
                     )
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    // FlowRow: in large-target mode the 48dp buttons wrap to a second
+                    // line on narrow screens instead of overflowing the bar
+                    FlowRow(
+                        modifier = Modifier.weight(1f, fill = false),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         IconButton(
                             onClick = {
                                 triggerHaptic(strong = true)
@@ -798,26 +812,26 @@ fun DrawingScreen(
                             color = evoColors.accent,
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
-                        IconButton(onClick = { copySelectionToClipboard() }, modifier = Modifier.size(34.dp)) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.copy_selection), modifier = Modifier.size(18.dp))
+                        IconButton(onClick = { copySelectionToClipboard() }, modifier = Modifier.size(toolbarButtonSize)) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.copy_selection), modifier = Modifier.size(toolbarIconSize))
                         }
-                        IconButton(onClick = { pasteFromClipboard() }, modifier = Modifier.size(34.dp)) {
-                            Icon(Icons.Rounded.ContentPaste, contentDescription = stringResource(R.string.paste), modifier = Modifier.size(18.dp))
+                        IconButton(onClick = { pasteFromClipboard() }, modifier = Modifier.size(toolbarButtonSize)) {
+                            Icon(Icons.Rounded.ContentPaste, contentDescription = stringResource(R.string.paste), modifier = Modifier.size(toolbarIconSize))
                         }
-                        IconButton(onClick = { triggerHaptic(); viewModel.flipSelectedStrokes(horizontal = true) }, modifier = Modifier.size(34.dp)) {
-                            Icon(Icons.Rounded.Flip, contentDescription = stringResource(R.string.flip_horizontal), modifier = Modifier.size(18.dp))
+                        IconButton(onClick = { triggerHaptic(); viewModel.flipSelectedStrokes(horizontal = true) }, modifier = Modifier.size(toolbarButtonSize)) {
+                            Icon(Icons.Rounded.Flip, contentDescription = stringResource(R.string.flip_horizontal), modifier = Modifier.size(toolbarIconSize))
                         }
-                        IconButton(onClick = { triggerHaptic(); viewModel.flipSelectedStrokes(horizontal = false) }, modifier = Modifier.size(34.dp)) {
-                            Icon(Icons.Rounded.Flip, contentDescription = stringResource(R.string.flip_vertical), modifier = Modifier.size(18.dp).graphicsLayer(scaleY = -1f))
+                        IconButton(onClick = { triggerHaptic(); viewModel.flipSelectedStrokes(horizontal = false) }, modifier = Modifier.size(toolbarButtonSize)) {
+                            Icon(Icons.Rounded.Flip, contentDescription = stringResource(R.string.flip_vertical), modifier = Modifier.size(toolbarIconSize).graphicsLayer(scaleY = -1f))
                         }
-                        IconButton(onClick = { triggerHaptic(); viewModel.duplicateSelectedStrokes() }, modifier = Modifier.size(34.dp)) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.duplicate_selected), modifier = Modifier.size(18.dp))
+                        IconButton(onClick = { triggerHaptic(); viewModel.duplicateSelectedStrokes() }, modifier = Modifier.size(toolbarButtonSize)) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.duplicate_selected), modifier = Modifier.size(toolbarIconSize))
                         }
-                        IconButton(onClick = { triggerHaptic(strong = true); viewModel.deleteSelectedStrokes() }, modifier = Modifier.size(34.dp)) {
-                            Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.delete_selected), modifier = Modifier.size(18.dp))
+                        IconButton(onClick = { triggerHaptic(strong = true); viewModel.deleteSelectedStrokes() }, modifier = Modifier.size(toolbarButtonSize)) {
+                            Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.delete_selected), modifier = Modifier.size(toolbarIconSize))
                         }
-                        IconButton(onClick = { triggerHaptic(); viewModel.clearSelection() }, modifier = Modifier.size(34.dp)) {
-                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.clear_selection), modifier = Modifier.size(18.dp))
+                        IconButton(onClick = { triggerHaptic(); viewModel.clearSelection() }, modifier = Modifier.size(toolbarButtonSize)) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.clear_selection), modifier = Modifier.size(toolbarIconSize))
                         }
                     }
                 }
@@ -851,12 +865,12 @@ fun DrawingScreen(
                             viewModel.zoomByFactor(0.8f)
                         },
                         enabled = state.zoom > DrawingViewModel.MIN_ZOOM + 0.01f,
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(toolbarButtonSize)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Remove,
                             contentDescription = stringResource(R.string.zoom_out),
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(toolbarIconSize)
                         )
                     }
 
@@ -883,12 +897,12 @@ fun DrawingScreen(
                             viewModel.zoomByFactor(1.25f)
                         },
                         enabled = state.zoom < DrawingViewModel.MAX_ZOOM - 0.01f,
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(toolbarButtonSize)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = stringResource(R.string.zoom_in),
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(toolbarIconSize)
                         )
                     }
 
@@ -898,13 +912,13 @@ fun DrawingScreen(
                                 triggerHaptic()
                                 viewModel.resetViewport()
                             },
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(toolbarButtonSize)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.CenterFocusWeak,
                                 contentDescription = stringResource(R.string.reset_view),
                                 tint = evoColors.accent,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(toolbarIconSize)
                             )
                         }
                     }
@@ -953,7 +967,7 @@ fun DrawingScreen(
                             Icon(
                                 imageVector = brushIcon(state.selectedBrush),
                                 contentDescription = stringResource(R.string.brush_options),
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(toolbarIconSize)
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
@@ -988,7 +1002,7 @@ fun DrawingScreen(
                                     .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
                             )
                             Spacer(Modifier.width(6.dp))
-                            Icon(Icons.Rounded.Palette, contentDescription = stringResource(R.string.colors), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Palette, contentDescription = stringResource(R.string.colors), modifier = Modifier.size(toolbarIconSize))
                         }
                     }
 
@@ -1015,7 +1029,7 @@ fun DrawingScreen(
                             }
                     ) {
                         Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
-                            Icon(Icons.Rounded.AutoFixOff, contentDescription = stringResource(R.string.toggle_eraser), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.AutoFixOff, contentDescription = stringResource(R.string.toggle_eraser), modifier = Modifier.size(toolbarIconSize))
                         }
                     }
 
@@ -1041,7 +1055,7 @@ fun DrawingScreen(
                             }
                     ) {
                         Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
-                            Icon(Icons.Rounded.SelectAll, contentDescription = stringResource(R.string.select_mode), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.SelectAll, contentDescription = stringResource(R.string.select_mode), modifier = Modifier.size(toolbarIconSize))
                         }
                     }
 
@@ -1066,7 +1080,7 @@ fun DrawingScreen(
                             }
                     ) {
                         Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
-                            Icon(Icons.Rounded.FormatColorFill, contentDescription = stringResource(R.string.fill_mode), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.FormatColorFill, contentDescription = stringResource(R.string.fill_mode), modifier = Modifier.size(toolbarIconSize))
                         }
                     }
 
@@ -1091,7 +1105,7 @@ fun DrawingScreen(
                             }
                     ) {
                         Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
-                            Icon(Icons.Rounded.TextFields, contentDescription = stringResource(R.string.text_mode), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.TextFields, contentDescription = stringResource(R.string.text_mode), modifier = Modifier.size(toolbarIconSize))
                         }
                     }
 
@@ -1116,7 +1130,7 @@ fun DrawingScreen(
                             }
                     ) {
                         Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
-                            Icon(Icons.Rounded.ColorLens, contentDescription = stringResource(R.string.eyedropper_mode), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.ColorLens, contentDescription = stringResource(R.string.eyedropper_mode), modifier = Modifier.size(toolbarIconSize))
                         }
                     }
 

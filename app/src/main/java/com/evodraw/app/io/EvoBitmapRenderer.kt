@@ -62,7 +62,8 @@ object EvoBitmapRenderer {
         backgroundBitmap: Bitmap?,
         backgroundImageAlpha: Float,
         includeBackground: Boolean = true,
-        maxEdgePx: Int = 2048
+        maxEdgePx: Int = 2048,
+        guideSpacingPx: Float = 48f
     ): Bitmap {
         val safeW = width.coerceAtLeast(320)
         val safeH = height.coerceAtLeast(320)
@@ -84,7 +85,7 @@ object EvoBitmapRenderer {
         canvas.drawColor(bgInt)
 
         if (includeBackground) {
-            drawPatternToCanvas(canvas, bgInt, canvasPattern, safeW.toFloat(), safeH.toFloat())
+            drawPatternToCanvas(canvas, bgInt, canvasPattern, safeW.toFloat(), safeH.toFloat(), guideSpacingPx)
             if (backgroundBitmap != null && !backgroundBitmap.isRecycled) {
                 val imgScale = min(
                     safeW.toFloat() / backgroundBitmap.width.toFloat(),
@@ -134,7 +135,8 @@ object EvoBitmapRenderer {
         bgColor: Int,
         pattern: CanvasPattern,
         width: Float,
-        height: Float
+        height: Float,
+        spacingPx: Float = 48f
     ) {
         if (pattern == CanvasPattern.SOLID) return
         val r = Color.red(bgColor) / 255f
@@ -150,7 +152,7 @@ object EvoBitmapRenderer {
             color = guideColor
             strokeWidth = 1.2f
         }
-        val spacing = 48f
+        val spacing = spacingPx.coerceIn(12f, 120f)
         when (pattern) {
             CanvasPattern.SOLID -> Unit
             CanvasPattern.DOT_GRID -> {
