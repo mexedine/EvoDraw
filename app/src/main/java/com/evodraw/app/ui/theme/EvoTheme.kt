@@ -48,12 +48,12 @@ fun presetDefaultAccent(preset: EvoThemePreset): Color = when (preset) {
     EvoThemePreset.HIGH_CONTRAST -> Color(0xFFFFD600)
     EvoThemePreset.FOREST -> Color(0xFF059669)
     EvoThemePreset.SUNSET -> Color(0xFFFB7185)
-    EvoThemePreset.BLUEPRINT -> Color(0xFF60A5FA),
-    EvoThemePreset.OCEAN -> Color(0xFF0E7490),
-    EvoThemePreset.LAVENDER -> Color(0xFF7C3AED),
-    EvoThemePreset.MONO -> Color(0xFF111827),
-    EvoThemePreset.EMBER -> Color(0xFFFB923C),
-    EvoThemePreset.AURORA -> Color(0xFF34D399),
+    EvoThemePreset.BLUEPRINT -> Color(0xFF60A5FA)
+    EvoThemePreset.OCEAN -> Color(0xFF0E7490)
+    EvoThemePreset.LAVENDER -> Color(0xFF7C3AED)
+    EvoThemePreset.MONO -> Color(0xFF111827)
+    EvoThemePreset.EMBER -> Color(0xFFFB923C)
+    EvoThemePreset.AURORA -> Color(0xFF34D399)
     EvoThemePreset.GRAPHITE -> Color(0xFFA5B4FC)
 }
 
