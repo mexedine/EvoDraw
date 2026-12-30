@@ -10,9 +10,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import com.evodraw.app.model.BlendMode
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class SvgExporterTest {
+
+    private val ctx = RuntimeEnvironment.getApplication()
 
     private fun penStroke(id: Long = 1L) = DrawStroke(
         id = id,
@@ -26,6 +34,7 @@ class SvgExporterTest {
     @Test
     fun svgHasHeaderBackgroundAndStrokePath() {
         val svg = SvgExporter.exportSvg(
+            context = ctx,
             width = 800,
             height = 600,
             layers = listOf(Layer(id = 1L, strokes = listOf(penStroke()))),
@@ -43,6 +52,7 @@ class SvgExporterTest {
     @Test
     fun invisibleLayersAreSkippedAndLayerOpacityIsApplied() {
         val svg = SvgExporter.exportSvg(
+            context = ctx,
             100, 100,
             layers = listOf(
                 Layer(id = 1L, visible = false, strokes = listOf(penStroke(1L))),
@@ -69,6 +79,7 @@ class SvgExporterTest {
             shapeTool = ShapeTool.RECTANGLE
         )
         val svg = SvgExporter.exportSvg(
+            context = ctx,
             200, 200,
             listOf(Layer(id = 1L, strokes = listOf(rect))),
             0xFFFFFFFFL,
@@ -88,6 +99,7 @@ class SvgExporterTest {
             brushType = BrushType.ERASER
         )
         val svg = SvgExporter.exportSvg(
+            context = ctx,
             100, 100,
             listOf(Layer(id = 1L, strokes = listOf(eraser))),
             0xFF00FF00L,
@@ -100,6 +112,7 @@ class SvgExporterTest {
     @Test
     fun gridPatternEmitsPatternDef() {
         val svg = SvgExporter.exportSvg(
+            context = ctx,
             100, 100,
             emptyList(),
             0xFFFFFFFFL,
@@ -121,6 +134,7 @@ class SvgExporterTest {
             gradientColorArgb = 0xFFFF0000L
         )
         val svg = SvgExporter.exportSvg(
+            context = ctx,
             width = 200,
             height = 200,
             layers = listOf(Layer(id = 1L, strokes = listOf(grad))),
@@ -146,6 +160,7 @@ class SvgExporterTest {
             gradientColorArgb = 0xFF0000FFL
         )
         val svg = SvgExporter.exportSvg(
+            context = ctx,
             width = 200,
             height = 200,
             layers = listOf(Layer(id = 1L, strokes = listOf(gradRect))),
@@ -182,6 +197,7 @@ class SvgExporterTest {
             )
         )
         val svg = SvgExporter.exportSvg(
+            context = ctx,
             width = 800, height = 600, layers = listOf(bottom, top),
             canvasBackgroundArgb = 0xFFFFFFFFL, canvasPattern = CanvasPattern.SOLID
         )

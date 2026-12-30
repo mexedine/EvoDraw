@@ -14,6 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.RuntimeEnvironment
 
 /**
  * The layers sheet renders thumbnails through EvoBitmapRenderer.renderLayerToBitmap at a small
@@ -25,6 +26,7 @@ class LayerThumbnailTest {
 
     private val docW = 1080
     private val docH = 1920
+    private val ctx = RuntimeEnvironment.getApplication()
 
     private fun stroke(id: Long, points: Int) = DrawStroke(
         id = id,
@@ -39,19 +41,19 @@ class LayerThumbnailTest {
     @Test
     fun emptyLayerHasNoThumbnail() {
         val layer = Layer(id = 1L, strokes = emptyList())
-        assertNull(EvoBitmapRenderer.renderLayerToBitmap(layer, docW, docH, docW, docH, maxEdge = 96))
+        assertNull(EvoBitmapRenderer.renderLayerToBitmap(ctx, layer, docW, docH, docW, docH, maxEdge = 96))
     }
 
     @Test
     fun hiddenLayerHasNoThumbnail() {
         val layer = Layer(id = 1L, visible = false, strokes = listOf(stroke(1L, 10)))
-        assertNull(EvoBitmapRenderer.renderLayerToBitmap(layer, docW, docH, docW, docH, maxEdge = 96))
+        assertNull(EvoBitmapRenderer.renderLayerToBitmap(ctx, layer, docW, docH, docW, docH, maxEdge = 96))
     }
 
     @Test
     fun populatedLayerRendersWithinThumbnailBudget() {
         val layer = Layer(id = 1L, strokes = listOf(stroke(1L, 200)))
-        val bmp = EvoBitmapRenderer.renderLayerToBitmap(layer, docW, docH, docW, docH, maxEdge = 96)
+        val bmp = EvoBitmapRenderer.renderLayerToBitmap(ctx, layer, docW, docH, docW, docH, maxEdge = 96)
         assertNotNull(bmp)
         // maxEdge caps the larger dimension of the thumbnail
         assertTrue(maxOf(bmp!!.width, bmp.height) <= 96)
@@ -74,8 +76,8 @@ class LayerThumbnailTest {
     fun thumbnailRespectsLayerOpacity() {
         val opaque = Layer(id = 1L, opacity = 1f, strokes = listOf(stroke(1L, 200)))
         val faint = Layer(id = 2L, opacity = 0.05f, strokes = listOf(stroke(2L, 200)))
-        val bmpOpaque = EvoBitmapRenderer.renderLayerToBitmap(opaque, docW, docH, docW, docH, maxEdge = 96)!!
-        val bmpFaint = EvoBitmapRenderer.renderLayerToBitmap(faint, docW, docH, docW, docH, maxEdge = 96)!!
+        val bmpOpaque = EvoBitmapRenderer.renderLayerToBitmap(ctx, opaque, docW, docH, docW, docH, maxEdge = 96)!!
+        val bmpFaint = EvoBitmapRenderer.renderLayerToBitmap(ctx, faint, docW, docH, docW, docH, maxEdge = 96)!!
         fun maxAlpha(b: Bitmap): Int {
             var m = 0
             for (y in 0 until b.height step 5) for (x in 0 until b.width step 5) {

@@ -13,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import kotlin.math.abs
@@ -29,6 +30,8 @@ import kotlin.math.sin
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
 class LegacyBrushGoldenTest {
+
+    private val ctx = RuntimeEnvironment.getApplication()
 
     private val size = 192
     private val tolerance = 6
@@ -80,7 +83,8 @@ class LegacyBrushGoldenTest {
             spraySeed = 1234
         )
         val layer = Layer(id = 1L, strokes = listOf(stroke))
-        return EvoBitmapRenderer.renderLayerToBitmap(layer, size, size, size, size, maxEdge = size)
+        return EvoBitmapRenderer.renderLayerToBitmap(
+        ctx,layer, size, size, size, size, maxEdge = size)
             ?: error("renderer returned null for $brush")
     }
 

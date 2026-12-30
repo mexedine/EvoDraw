@@ -17,12 +17,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
 class BrushEngineBackendTest {
+
+    private val ctx = RuntimeEnvironment.getApplication()
 
     private val spec = BrushSpec(
         id = "test.round",
@@ -44,6 +47,7 @@ class BrushEngineBackendTest {
     )
 
     private fun render(stroke: DrawStroke): Bitmap = EvoBitmapRenderer.renderLayerToBitmap(
+        ctx,
         Layer(id = 1L, strokes = listOf(stroke)), 64, 64, 64, 64, 64
     )!!
 
@@ -98,6 +102,7 @@ class BrushEngineBackendTest {
         BrushRegistry.register(spec)
 
         val svg = SvgExporter.exportSvg(
+            context = ctx,
             width = 64,
             height = 64,
             layers = listOf(Layer(id = 1L, strokes = listOf(stroke(spec.id)))),
@@ -108,6 +113,7 @@ class BrushEngineBackendTest {
         assertTrue("stamp brushes must export as dab geometry", svg.contains("<ellipse") || svg.contains("<polygon"))
 
         val legacySvg = SvgExporter.exportSvg(
+            context = ctx,
             width = 64,
             height = 64,
             layers = listOf(Layer(id = 1L, strokes = listOf(stroke(null)))),

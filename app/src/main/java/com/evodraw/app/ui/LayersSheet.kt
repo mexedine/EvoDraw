@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntSize
 import com.evodraw.app.R
@@ -269,10 +270,12 @@ private fun LayerThumbnail(
     documentSize: IntSize,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val bitmap by produceState<Bitmap?>(initialValue = null, key1 = layer, key2 = documentSize) {
         value = withContext(Dispatchers.Default) {
             if (layer.visible && (layer.strokes.isNotEmpty() || layer.texts.isNotEmpty())) {
                 EvoBitmapRenderer.renderLayerToBitmap(
+                    context,
                     layer,
                     viewW = documentSize.width,
                     viewH = documentSize.height,
