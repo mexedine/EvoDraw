@@ -500,4 +500,29 @@ class DrawingViewModelTest {
             Dispatchers.resetMain()
         }
     }
+
+    @Test
+    fun undoIsPerStrokeAndLayerOpsNeverWipeStrokeHistory() = runTest {
+        val vm = newViewModel()
+        vm.updateCanvasSize(IntSize(1080, 1920))
+        vm.startStroke(Offset(10f, 10f))
+        vm.appendStrokePoint(Offset(50f, 50f), 40f)
+        vm.finishStroke()
+        assertEquals(1, vm.uiState.value.allStrokes.size)
+
+        // a layer-structure change is its own undo step and must not touch strokes
+        vm.addLayer()
+        assertEquals(2, vm.uiState.value.layers.size)
+        vm.undo()
+        assertEquals(1, vm.uiState.value.layers.size)
+        assertEquals(1, vm.uiState.value.allStrokes.size)
+
+        // stroke undo is per-stroke
+        vm.undo()
+        assertEquals(0, vm.uiState.value.allStrokes.size)
+        vm.redo()
+        assertEquals(1, vm.uiState.value.allStrokes.size)
+        // the restored stroke is the same one
+        assertEquals(2, vm.uiState.value.allStrokes.single().points.size)
+    }
 }
