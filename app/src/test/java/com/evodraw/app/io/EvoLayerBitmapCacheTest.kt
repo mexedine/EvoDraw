@@ -18,6 +18,8 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class EvoLayerBitmapCacheTest {
 
+    private val ctx = RuntimeEnvironment.getApplication()
+
     private val view = IntSize(1080, 1920)
     private val doc = IntSize(1080, 1920)
 
@@ -43,7 +45,7 @@ class EvoLayerBitmapCacheTest {
     @Test
     fun reusesUnchangedLayersAndRerasterizesOnlyTheEditedOne() {
         val raster = Rasterizer()
-        val cache = EvoLayerBitmapCache(pixelBudget = Long.MAX_VALUE) { layer, _, _, edge -> raster.render(layer, edge) }
+        val cache = EvoLayerBitmapCache(ctx, pixelBudget = Long.MAX_VALUE) { _, layer, _, _, edge -> raster.render(layer, edge) }
         val bottom = Layer(id = 1L, name = "Bottom")
         val top = Layer(id = 2L, name = "Top")
 
@@ -63,7 +65,7 @@ class EvoLayerBitmapCacheTest {
     @Test
     fun viewSizeChangeInvalidatesEveryLayer() {
         val raster = Rasterizer()
-        val cache = EvoLayerBitmapCache(pixelBudget = Long.MAX_VALUE) { layer, _, _, edge -> raster.render(layer, edge) }
+        val cache = EvoLayerBitmapCache(ctx, pixelBudget = Long.MAX_VALUE) { _, layer, _, _, edge -> raster.render(layer, edge) }
         val layer = Layer(id = 1L)
 
         cache.render(listOf(layer), view, doc)
@@ -75,7 +77,7 @@ class EvoLayerBitmapCacheTest {
     @Test
     fun tightBudgetDownscalesLayersInsteadOfDroppingThem() {
         val raster = Rasterizer()
-        val cache = EvoLayerBitmapCache(pixelBudget = 100_000) { layer, _, _, edge -> raster.render(layer, edge) }
+        val cache = EvoLayerBitmapCache(ctx, pixelBudget = 100_000) { _, layer, _, _, edge -> raster.render(layer, edge) }
         val layers = listOf(Layer(id = 1L), Layer(id = 2L), Layer(id = 3L))
 
         val rendered = cache.render(layers, view, doc)
@@ -89,7 +91,7 @@ class EvoLayerBitmapCacheTest {
     @Test
     fun layerIsSkippedRatherThanDrawnBelowTheMinimumEdge() {
         val raster = Rasterizer()
-        val cache = EvoLayerBitmapCache(pixelBudget = 64) { layer, _, _, edge -> raster.render(layer, edge) }
+        val cache = EvoLayerBitmapCache(ctx, pixelBudget = 64) { _, layer, _, _, edge -> raster.render(layer, edge) }
 
         val rendered = cache.render(listOf(Layer(id = 1L), Layer(id = 2L)), view, doc)
 
@@ -101,7 +103,7 @@ class EvoLayerBitmapCacheTest {
     fun oversizedRasterizerOutputIsRecycledWhileRetrying() {
         val allocated = ArrayList<Bitmap>()
         var calls = 0
-        val cache = EvoLayerBitmapCache(pixelBudget = 100_000) { _, _, _, _ ->
+        val cache = EvoLayerBitmapCache(ctx, pixelBudget = 100_000) { _, _, _, _, _ ->
             calls++
             Bitmap.createBitmap(500, 500, Bitmap.Config.ARGB_8888).also { allocated += it }
         }
@@ -116,7 +118,7 @@ class EvoLayerBitmapCacheTest {
     @Test
     fun hiddenLayerDropsItsCachedBitmap() {
         val raster = Rasterizer()
-        val cache = EvoLayerBitmapCache(pixelBudget = Long.MAX_VALUE) { layer, _, _, edge -> raster.render(layer, edge) }
+        val cache = EvoLayerBitmapCache(ctx, pixelBudget = Long.MAX_VALUE) { _, layer, _, _, edge -> raster.render(layer, edge) }
         val visible = Layer(id = 1L, name = "Ink")
         val hidden = visible.copy(visible = false)
 
@@ -131,7 +133,7 @@ class EvoLayerBitmapCacheTest {
     @Test
     fun cancellationReturnsAConsistentPrefix() {
         val raster = Rasterizer()
-        val cache = EvoLayerBitmapCache(pixelBudget = Long.MAX_VALUE) { layer, _, _, edge -> raster.render(layer, edge) }
+        val cache = EvoLayerBitmapCache(ctx, pixelBudget = Long.MAX_VALUE) { _, layer, _, _, edge -> raster.render(layer, edge) }
         var checks = 0
         val layers = listOf(Layer(id = 1L), Layer(id = 2L), Layer(id = 3L))
 
@@ -147,7 +149,7 @@ class EvoLayerBitmapCacheTest {
     @Test
     fun fullInvalidationHoldsTwoGenerationsMomentarily() {
         val raster = Rasterizer()
-        val cache = EvoLayerBitmapCache(pixelBudget = Long.MAX_VALUE) { layer, _, _, edge -> raster.render(layer, edge) }
+        val cache = EvoLayerBitmapCache(ctx, pixelBudget = Long.MAX_VALUE) { _, layer, _, _, edge -> raster.render(layer, edge) }
         val layers = listOf(Layer(id = 1L), Layer(id = 2L), Layer(id = 3L))
 
         cache.render(layers, view, doc)
@@ -164,7 +166,7 @@ class EvoLayerBitmapCacheTest {
     @Test
     fun removedLayerBitmapIsNotKeptByTheCache() {
         val raster = Rasterizer()
-        val cache = EvoLayerBitmapCache(pixelBudget = Long.MAX_VALUE) { layer, _, _, edge -> raster.render(layer, edge) }
+        val cache = EvoLayerBitmapCache(ctx, pixelBudget = Long.MAX_VALUE) { _, layer, _, _, edge -> raster.render(layer, edge) }
         val kept = Layer(id = 1L)
         val removed = Layer(id = 2L)
 
