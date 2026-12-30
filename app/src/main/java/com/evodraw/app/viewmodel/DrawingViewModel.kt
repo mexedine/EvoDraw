@@ -278,7 +278,9 @@ class DrawingViewModel @JvmOverloads constructor(
 
     /**
      * Writes the drawing right away instead of waiting for the debounce, e.g. when the app
-     * leaves the foreground and the process may be killed while backgrounded.
+     * leaves the foreground. Best-effort only: the write happens in [viewModelScope], so a
+     * process kill can still land before it completes (and onCleared() does not run on process
+     * death). It just narrows the window from one debounce interval to one write.
      */
     fun flushAutoSave(): Job {
         autoSaveJob?.cancel()
@@ -1243,7 +1245,8 @@ class DrawingViewModel @JvmOverloads constructor(
     }
 
     override fun onCleared() {
-        // Final synchronous flush — process death may not run any debounced save
+        // Covers ViewModel teardown (back navigation, activity finishing). Not a safety net for
+        // process death: Android does not call onCleared() when it kills the process.
         autoSaveJob?.cancel()
         runCatching { autoSaveRepo.save(toProjectData()) }
         soundEngine.release()

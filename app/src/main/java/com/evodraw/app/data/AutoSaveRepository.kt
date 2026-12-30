@@ -10,9 +10,10 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /**
- * Crash-safe session persistence: the current drawing is debounce-saved to an
- * app-internal .evodraw file and restored when the ViewModel is created, so a
- * process death never loses the artwork. Written atomically (tmp + fsync + rename).
+ * Session persistence: the current drawing is debounce-saved to an app-internal
+ * .evodraw file and restored when the ViewModel is created. Written atomically
+ * (tmp + fsync + rename), so a kill mid-write loses the newest edits but never
+ * corrupts or removes the previously saved drawing.
  */
 class AutoSaveRepository(context: Context) {
 
