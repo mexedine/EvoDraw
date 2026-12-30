@@ -32,18 +32,18 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Release signing credentials come from environment variables so CI can
-    // sign builds without committing any secrets (see docs/signing.md). When
-    // they are absent, e.g. on a local machine without a keystore, the release
-    // build type falls back to the debug signing key so
-    // `./gradlew assembleRelease` always produces an installable APK.
+    // Release signing credentials are supplied by GitHub Actions secrets.
+    // A missing keystore path keeps local assembleRelease builds installable
+    // with the debug key, but the publishing workflow explicitly requires all
+    // release secrets and always builds the release variant.
     signingConfigs {
         create("release") {
             System.getenv("EVODRAW_KEYSTORE_FILE")?.let { keystorePath ->
                 storeFile = file(keystorePath)
                 storePassword = System.getenv("EVODRAW_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("EVODRAW_KEY_ALIAS")
-                keyPassword = System.getenv("EVODRAW_KEYSTORE_PASSWORD")
+                keyPassword = System.getenv("EVODRAW_KEY_PASSWORD")
+                    ?: System.getenv("EVODRAW_KEYSTORE_PASSWORD")
             }
         }
     }
