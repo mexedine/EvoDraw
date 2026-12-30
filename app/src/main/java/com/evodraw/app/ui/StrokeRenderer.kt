@@ -170,7 +170,13 @@ private fun DrawScope.drawTextureTip(
 ) {
     tip.maskBitmap?.let { mask ->
         // Create a bitmap shader from the mask
-        val shader = ShaderBrush(mask.asImageBitmap())
+        val shader = ShaderBrush(
+            android.graphics.BitmapShader(
+                mask,
+                android.graphics.Shader.TileMode.CLAMP,
+                android.graphics.Shader.TileMode.CLAMP
+            )
+        )
         val rect = androidx.compose.ui.geometry.Rect(
             left = tip.cx - tip.rx,
             top = tip.cy - tip.ry,
