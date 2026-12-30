@@ -1130,6 +1130,7 @@ class DrawingViewModel @JvmOverloads constructor(
         val docW = state.documentSize.width
         val docH = state.documentSize.height
         val bmp = EvoBitmapRenderer.renderArtworkBitmap(
+            context = getApplication(),
             width = docW, height = docH,
             layers = state.layers,
             canvasBackgroundArgb = state.uiCustomization.canvasBackgroundArgb,
@@ -1312,6 +1313,7 @@ class DrawingViewModel @JvmOverloads constructor(
             val w = maxOf(8, (docW * scale).roundToInt())
             val h = maxOf(8, (docH * scale).roundToInt())
             val bmp = EvoBitmapRenderer.renderArtworkBitmap(
+                context = getApplication(),
                 width = w,
                 height = h,
                 layers = state.layers,

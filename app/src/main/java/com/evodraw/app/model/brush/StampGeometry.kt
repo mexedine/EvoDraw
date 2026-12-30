@@ -79,6 +79,7 @@ object StampGeometry {
             TipShape.RECT, TipShape.ROUNDED_RECT ->
                 if (tip.roundness >= 0.98f) null else roundedRect(tip.roundness)
             TipShape.CIRCLE, TipShape.ELLIPSE -> null
+            TipShape.TEXTURE -> null // handled by the early return above
         } ?: return TipDraw(cx, cy, rx, ry, angle, FloatArray(0), FloatArray(0))
 
         val radians = angle * PI.toFloat() / 180f

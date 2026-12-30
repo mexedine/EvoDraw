@@ -96,6 +96,7 @@ class LayerCompositeParityTest {
     }
 
     private fun render(layer: Layer): Bitmap = EvoBitmapRenderer.renderArtworkBitmap(
+        context = ctx,
         width = 64,
         height = 64,
         layers = listOf(layer),

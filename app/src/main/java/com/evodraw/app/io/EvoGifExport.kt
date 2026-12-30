@@ -15,6 +15,7 @@ import kotlin.math.roundToInt
 object EvoGifExport {
 
     fun buildFrames(
+        context: Context? = null,
         layers: List<Layer>,
         canvasBackgroundArgb: Long,
         canvasPattern: CanvasPattern,
@@ -46,6 +47,7 @@ object EvoGifExport {
                 layer.copy(strokes = layer.strokes.take(take), texts = texts)
             }
             val bmp = EvoBitmapRenderer.renderArtworkBitmap(
+                context = context,
                 width = w,
                 height = h,
                 layers = frameLayers,

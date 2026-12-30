@@ -260,6 +260,7 @@ fun DrawingScreen(
             backgroundBitmap = state.backgroundBitmap,
             backgroundImageAlpha = state.backgroundImageAlpha,
             includeBackground = includeBackground,
+            context = context,
             maxEdgePx = cap
         )
     }
@@ -469,6 +470,7 @@ fun DrawingScreen(
             scope.launch(Dispatchers.Default) {
                 val result = runCatching {
                     val frames = EvoGifExport.buildFrames(
+                        context = context,
                         layers = state.layers,
                         canvasBackgroundArgb = state.uiCustomization.canvasBackgroundArgb,
                         canvasPattern = state.uiCustomization.canvasPattern,

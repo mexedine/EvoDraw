@@ -486,7 +486,7 @@ fun DrawingCanvas(
                         documentSize.width / 2f,
                         documentSize.height / 2f
                     )) {
-                        drawEvoStroke(variant)
+                        drawEvoStroke(context, variant)
                     }
                 }
             }

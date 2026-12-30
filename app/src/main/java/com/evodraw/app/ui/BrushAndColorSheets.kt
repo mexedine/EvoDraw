@@ -64,6 +64,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -143,6 +144,7 @@ fun BrushStudioSheet(
                             .fillMaxSize()
                             .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                     ) {
+                        val context = LocalContext.current
                         val samplePoints = listOf(
                             StrokePoint(size.width * 0.12f, size.height * 0.66f),
                             StrokePoint(size.width * 0.34f, size.height * 0.24f),
@@ -150,6 +152,7 @@ fun BrushStudioSheet(
                             StrokePoint(size.width * 0.88f, size.height * 0.34f)
                         )
                         drawEvoStroke(
+                            context,
                             DrawStroke(
                                 id = 0L,
                                 points = samplePoints,

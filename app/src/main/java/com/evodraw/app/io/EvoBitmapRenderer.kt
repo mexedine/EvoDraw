@@ -64,7 +64,8 @@ object EvoBitmapRenderer {
         backgroundImageAlpha: Float,
         includeBackground: Boolean = true,
         maxEdgePx: Int = 2048,
-        guideSpacingPx: Float = 48f
+        guideSpacingPx: Float = 48f,
+        context: Context? = null
     ): Bitmap {
         val safeW = width.coerceAtLeast(320)
         val safeH = height.coerceAtLeast(320)
@@ -120,7 +121,7 @@ object EvoBitmapRenderer {
             }
             val layerId = canvas.saveLayer(0f, 0f, safeW.toFloat(), safeH.toFloat(), layerPaint)
             for (stroke in layer.strokes) {
-                drawStrokeToAndroidCanvas(canvas, stroke)
+                drawStrokeToAndroidCanvas(canvas, stroke, context)
             }
             for (text in layer.texts) {
                 drawTextToCanvas(canvas, text)
@@ -305,7 +306,6 @@ object EvoBitmapRenderer {
                             postTranslate(tip.cx - tip.rx, tip.cy - tip.ry)
                         }
                         shader.setLocalMatrix(matrix)
-                        shader = shader
                     }
                     val save = canvas.save()
                     canvas.rotate(tip.angleDeg, tip.cx, tip.cy)
@@ -335,7 +335,7 @@ object EvoBitmapRenderer {
         StampBlend.LIGHTEN -> PorterDuff.Mode.LIGHTEN
     }
 
-    private fun drawStrokeToAndroidCanvas(canvas: Canvas, stroke: DrawStroke, context: Context, layerAlpha: Float = 1f) {
+    private fun drawStrokeToAndroidCanvas(canvas: Canvas, stroke: DrawStroke, context: Context?, layerAlpha: Float = 1f) {
         val pts = stroke.points
         if (pts.isEmpty()) return
 
@@ -366,9 +366,13 @@ object EvoBitmapRenderer {
 
         // v5 strokes carry a brush snapshot: the stamp engine draws them, legacy strokes fall
         // through to the frozen brushType path below so old artwork cannot change.
-        BrushRegistry.find(stroke.brushId)?.let { spec ->
-            drawEngineStamps(context, canvas, stroke, spec, layerAlpha)
-            return
+        // Without a context the texture-mask stamp engine cannot run; fall through to the
+        // frozen legacy brushType path so headless/test callers still get deterministic output.
+        if (context != null) {
+            BrushRegistry.find(stroke.brushId)?.let { spec ->
+                drawEngineStamps(context, canvas, stroke, spec, layerAlpha)
+                return
+            }
         }
 
         when (stroke.brushType) {
