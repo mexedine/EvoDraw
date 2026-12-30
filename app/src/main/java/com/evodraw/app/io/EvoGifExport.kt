@@ -1,5 +1,6 @@
 package com.evodraw.app.io
 
+import android.content.Context
 import android.graphics.Bitmap
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.Layer

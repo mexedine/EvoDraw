@@ -97,12 +97,12 @@ fun BrushMakerSheet(
                     .height(110.dp)
                     .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
             ) {
+                val context = LocalContext.current
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                 ) {
-                    val context = LocalContext.current
                     drawEvoStroke(
                         context,
                         DrawStroke(

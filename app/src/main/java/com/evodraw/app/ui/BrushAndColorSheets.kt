@@ -139,12 +139,12 @@ fun BrushStudioSheet(
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         drawCanvasPattern(canvasBgColor, canvasPattern, size.width, size.height)
                     }
+                    val context = LocalContext.current
                     Canvas(
                         modifier = Modifier
                             .fillMaxSize()
                             .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                     ) {
-                        val context = LocalContext.current
                         val samplePoints = listOf(
                             StrokePoint(size.width * 0.12f, size.height * 0.66f),
                             StrokePoint(size.width * 0.34f, size.height * 0.24f),
