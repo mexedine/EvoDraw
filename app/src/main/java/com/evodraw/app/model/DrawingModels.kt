@@ -40,7 +40,13 @@ enum class EvoThemePreset(@StringRes val label: Int, val isDark: Boolean) {
     HIGH_CONTRAST(R.string.theme_high_contrast, true),
     FOREST(R.string.theme_forest, false),
     SUNSET(R.string.theme_sunset, true),
-    BLUEPRINT(R.string.theme_blueprint, true)
+    BLUEPRINT(R.string.theme_blueprint, true),
+    OCEAN(R.string.theme_ocean, false),
+    LAVENDER(R.string.theme_lavender, false),
+    MONO(R.string.theme_mono, false),
+    EMBER(R.string.theme_ember, true),
+    AURORA(R.string.theme_aurora, true),
+    GRAPHITE(R.string.theme_graphite, true)
 }
 
 enum class EvoFontOption(@StringRes val label: Int) {
@@ -119,6 +125,12 @@ data class UiCustomization(
     val canvasBackgroundArgb: Long = 0xFFFFFFFFL,
     val canvasPattern: CanvasPattern = CanvasPattern.SOLID,
     val compactFloatingBars: Boolean = false,
+    // Usability: bigger toolbar buttons/icons (34->42dp, 18->22dp)
+    val largeTouchTargets: Boolean = false,
+    // UI text scale applied to the whole app typography (0.9 / 1.0 / 1.1)
+    val textScale: Float = 1f,
+    // Spacing of the canvas guide pattern in document px (24 dense / 48 default / 72 coarse)
+    val guideSpacingPx: Float = 48f,
     // Snap strokes to the guide grid and shape angles to 15° increments
     val snapEnabled: Boolean = false,
     // Symmetry drawing mode (mirrored/rotated copies around the document center)

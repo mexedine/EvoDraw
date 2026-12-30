@@ -342,6 +342,116 @@ fun CustomizeUiSheet(
                             )
                         }
                     }
+
+                    // Layout & Readability Card
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Text(stringResource(R.string.layout_and_readability), style = MaterialTheme.typography.titleSmall)
+
+                            SettingSwitchRow(
+                                title = stringResource(R.string.large_touch_targets),
+                                subtitle = stringResource(R.string.larger_toolbar_buttons_and_icons),
+                                checked = uiCustomization.largeTouchTargets,
+                                onCheckedChange = { enabled ->
+                                    onHapticTap()
+                                    onUpdateUiCustomization { it.copy(largeTouchTargets = enabled) }
+                                }
+                            )
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+
+                            // Text size segmented control (0.9 / 1.0 / 1.1)
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(stringResource(R.string.text_size), style = MaterialTheme.typography.titleSmall)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    listOf(
+                                        0.9f to R.string.text_scale_small,
+                                        1.0f to R.string.text_scale_default,
+                                        1.1f to R.string.text_scale_large
+                                    ).forEach { (scale, labelRes) ->
+                                        val selected = kotlin.math.abs(uiCustomization.textScale - scale) < 0.01f
+                                        Surface(
+                                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .border(
+                                                    width = if (selected) 2.dp else 1.dp,
+                                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                                                    shape = RoundedCornerShape(12.dp)
+                                                )
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable {
+                                                    onHapticTap()
+                                                    onUpdateUiCustomization { it.copy(textScale = scale) }
+                                                }
+                                        ) {
+                                            Text(
+                                                text = stringResource(labelRes),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+
+                            // Guide density segmented control (72 coarse / 48 default / 24 dense)
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(stringResource(R.string.guide_density), style = MaterialTheme.typography.titleSmall)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    listOf(
+                                        72f to R.string.guide_density_coarse,
+                                        48f to R.string.guide_density_default,
+                                        24f to R.string.guide_density_dense
+                                    ).forEach { (spacing, labelRes) ->
+                                        val selected = kotlin.math.abs(uiCustomization.guideSpacingPx - spacing) < 0.5f
+                                        Surface(
+                                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .border(
+                                                    width = if (selected) 2.dp else 1.dp,
+                                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                                                    shape = RoundedCornerShape(12.dp)
+                                                )
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable {
+                                                    onHapticTap()
+                                                    onUpdateUiCustomization { it.copy(guideSpacingPx = spacing) }
+                                                }
+                                        ) {
+                                            Text(
+                                                text = stringResource(labelRes),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
 
                 1 -> {

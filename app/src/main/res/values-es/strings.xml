@@ -246,4 +246,21 @@
     <string name="shape_arrow">Flecha</string>
     <string name="brush_gradient">Degradado</string>
     <string name="gradient_end_color">Color final del degradado</string>
+    <string name="theme_ocean">Océano</string>
+    <string name="theme_lavender">Lavanda</string>
+    <string name="theme_mono">Mono</string>
+    <string name="theme_ember">Brasa</string>
+    <string name="theme_aurora">Aurora</string>
+    <string name="theme_graphite">Grafito</string>
+    <string name="layout_and_readability">Diseño y legibilidad</string>
+    <string name="large_touch_targets">Botones táctiles grandes</string>
+    <string name="larger_toolbar_buttons_and_icons">Botones e iconos de la barra más grandes</string>
+    <string name="text_size">Tamaño de texto</string>
+    <string name="text_scale_small">Pequeño</string>
+    <string name="text_scale_default">Normal</string>
+    <string name="text_scale_large">Grande</string>
+    <string name="guide_density">Densidad de guías</string>
+    <string name="guide_density_coarse">Anchas</string>
+    <string name="guide_density_default">Normal</string>
+    <string name="guide_density_dense">Densas</string>
 </resources>

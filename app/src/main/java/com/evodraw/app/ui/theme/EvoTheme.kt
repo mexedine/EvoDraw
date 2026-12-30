@@ -48,10 +48,16 @@ fun presetDefaultAccent(preset: EvoThemePreset): Color = when (preset) {
     EvoThemePreset.HIGH_CONTRAST -> Color(0xFFFFD600)
     EvoThemePreset.FOREST -> Color(0xFF059669)
     EvoThemePreset.SUNSET -> Color(0xFFFB7185)
-    EvoThemePreset.BLUEPRINT -> Color(0xFF60A5FA)
+    EvoThemePreset.BLUEPRINT -> Color(0xFF60A5FA),
+    EvoThemePreset.OCEAN -> Color(0xFF0E7490),
+    EvoThemePreset.LAVENDER -> Color(0xFF7C3AED),
+    EvoThemePreset.MONO -> Color(0xFF111827),
+    EvoThemePreset.EMBER -> Color(0xFFFB923C),
+    EvoThemePreset.AURORA -> Color(0xFF34D399),
+    EvoThemePreset.GRAPHITE -> Color(0xFFA5B4FC)
 }
 
-private fun buildColorScheme(preset: EvoThemePreset, accent: Color): Pair<ColorScheme, EvoThemeColors> {
+internal fun buildColorScheme(preset: EvoThemePreset, accent: Color): Pair<ColorScheme, EvoThemeColors> {
     val onAccent = if (accent.luminanceApprox() > 0.55f) Color(0xFF111827) else Color.White
     val accentTint = accent.copy(alpha = if (preset.isDark) 0.24f else 0.16f)
 
@@ -280,6 +286,156 @@ private fun buildColorScheme(preset: EvoThemePreset, accent: Color): Pair<ColorS
                 isDark = true
             )
         }
+
+        EvoThemePreset.OCEAN -> {
+            lightColorScheme(
+                primary = accent,
+                onPrimary = Color.White,
+                primaryContainer = accentTint,
+                onPrimaryContainer = Color(0xFF083344),
+                secondary = Color(0xFF0EA5E9),
+                background = Color(0xFFF0F9FF),
+                onBackground = Color(0xFF0C1B2A),
+                surface = Color(0xFFFFFFFF),
+                onSurface = Color(0xFF0C1B2A),
+                surfaceVariant = Color(0xFFE0F2FE),
+                onSurfaceVariant = Color(0xFF33586E),
+                outline = Color(0xFFBAE6FD)
+            ) to EvoThemeColors(
+                preset = preset,
+                accent = accent,
+                toolbarContainer = Color(0xF5FFFFFF),
+                toolbarContent = Color(0xFF0C1B2A),
+                chipSelectedContainer = accent.copy(alpha = 0.16f),
+                chipSelectedContent = accent,
+                isDark = false
+            )
+        }
+
+        EvoThemePreset.LAVENDER -> {
+            lightColorScheme(
+                primary = accent,
+                onPrimary = Color.White,
+                primaryContainer = accentTint,
+                onPrimaryContainer = Color(0xFF2E1065),
+                secondary = Color(0xFFA78BFA),
+                background = Color(0xFFF5F3FF),
+                onBackground = Color(0xFF1E1B4B),
+                surface = Color(0xFFFFFFFF),
+                onSurface = Color(0xFF1E1B4B),
+                surfaceVariant = Color(0xFFEDE9FE),
+                onSurfaceVariant = Color(0xFF5B21B6),
+                outline = Color(0xFFDDD6FE)
+            ) to EvoThemeColors(
+                preset = preset,
+                accent = accent,
+                toolbarContainer = Color(0xF7FFFFFF),
+                toolbarContent = Color(0xFF1E1B4B),
+                chipSelectedContainer = accent.copy(alpha = 0.16f),
+                chipSelectedContent = accent,
+                isDark = false
+            )
+        }
+
+        EvoThemePreset.MONO -> {
+            lightColorScheme(
+                primary = accent,
+                onPrimary = Color.White,
+                primaryContainer = accentTint,
+                onPrimaryContainer = Color(0xFF111827),
+                secondary = Color(0xFF6B7280),
+                background = Color(0xFFFAFAFA),
+                onBackground = Color(0xFF111827),
+                surface = Color(0xFFFFFFFF),
+                onSurface = Color(0xFF111827),
+                surfaceVariant = Color(0xFFF3F4F6),
+                onSurfaceVariant = Color(0xFF4B5563),
+                outline = Color(0xFFE5E7EB)
+            ) to EvoThemeColors(
+                preset = preset,
+                accent = accent,
+                toolbarContainer = Color(0xF5FFFFFF),
+                toolbarContent = Color(0xFF111827),
+                chipSelectedContainer = accent.copy(alpha = 0.12f),
+                chipSelectedContent = accent,
+                isDark = false
+            )
+        }
+
+        EvoThemePreset.EMBER -> {
+            darkColorScheme(
+                primary = accent,
+                onPrimary = Color(0xFF431407),
+                primaryContainer = accentTint,
+                onPrimaryContainer = Color(0xFFFFEDD5),
+                secondary = Color(0xFFFDBA74),
+                background = Color(0xFF191210),
+                onBackground = Color(0xFFFAF0EA),
+                surface = Color(0xFF241A15),
+                onSurface = Color(0xFFFAF0EA),
+                surfaceVariant = Color(0xFF3A2C24),
+                onSurfaceVariant = Color(0xFFD6C2B8),
+                outline = Color(0xFF5A4639)
+            ) to EvoThemeColors(
+                preset = preset,
+                accent = accent,
+                toolbarContainer = Color(0xF2241A15),
+                toolbarContent = Color(0xFFFAF0EA),
+                chipSelectedContainer = accent.copy(alpha = 0.25f),
+                chipSelectedContent = accent,
+                isDark = true
+            )
+        }
+
+        EvoThemePreset.AURORA -> {
+            darkColorScheme(
+                primary = accent,
+                onPrimary = Color(0xFF052E1B),
+                primaryContainer = accentTint,
+                onPrimaryContainer = Color(0xFFD1FAE5),
+                secondary = Color(0xFF6EE7B7),
+                background = Color(0xFF0A1410),
+                onBackground = Color(0xFFECFDF5),
+                surface = Color(0xFF12211B),
+                onSurface = Color(0xFFECFDF5),
+                surfaceVariant = Color(0xFF1E3A2F),
+                onSurfaceVariant = Color(0xFFA7C9B7),
+                outline = Color(0xFF2F5747)
+            ) to EvoThemeColors(
+                preset = preset,
+                accent = accent,
+                toolbarContainer = Color(0xF212211B),
+                toolbarContent = Color(0xFFECFDF5),
+                chipSelectedContainer = accent.copy(alpha = 0.25f),
+                chipSelectedContent = accent,
+                isDark = true
+            )
+        }
+
+        EvoThemePreset.GRAPHITE -> {
+            darkColorScheme(
+                primary = accent,
+                onPrimary = Color(0xFF111827),
+                primaryContainer = accentTint,
+                onPrimaryContainer = Color(0xFFE0E7FF),
+                secondary = Color(0xFF9CA3AF),
+                background = Color(0xFF111214),
+                onBackground = Color(0xFFE5E7EB),
+                surface = Color(0xFF1B1C1F),
+                onSurface = Color(0xFFE5E7EB),
+                surfaceVariant = Color(0xFF2A2C30),
+                onSurfaceVariant = Color(0xFFB0B6C0),
+                outline = Color(0xFF3F4247)
+            ) to EvoThemeColors(
+                preset = preset,
+                accent = accent,
+                toolbarContainer = Color(0xF21B1C1F),
+                toolbarContent = Color(0xFFE5E7EB),
+                chipSelectedContainer = accent.copy(alpha = 0.22f),
+                chipSelectedContent = accent,
+                isDark = true
+            )
+        }
     }
 }
 
@@ -287,7 +443,8 @@ private fun Color.luminanceApprox(): Float {
     return 0.299f * red + 0.587f * green + 0.114f * blue
 }
 
-fun buildEvoTypography(fontOption: EvoFontOption): Typography {
+fun buildEvoTypography(fontOption: EvoFontOption, textScale: Float = 1f): Typography {
+    val scale = textScale.coerceIn(0.85f, 1.25f)
     val family = when (fontOption) {
         EvoFontOption.SANS -> FontFamily.SansSerif
         EvoFontOption.SERIF -> FontFamily.Serif
@@ -305,57 +462,57 @@ fun buildEvoTypography(fontOption: EvoFontOption): Typography {
         titleLarge = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.Bold,
-            fontSize = 20.sp,
-            lineHeight = 26.sp,
+            fontSize = (20f * scale).sp,
+            lineHeight = (26f * scale).sp,
             letterSpacing = letterSpacing
         ),
         titleMedium = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp,
-            lineHeight = 22.sp,
+            fontSize = (16f * scale).sp,
+            lineHeight = (22f * scale).sp,
             letterSpacing = letterSpacing
         ),
         titleSmall = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
-            lineHeight = 18.sp,
+            fontSize = (14f * scale).sp,
+            lineHeight = (18f * scale).sp,
             letterSpacing = letterSpacing
         ),
         bodyLarge = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.Normal,
-            fontSize = 15.sp,
-            lineHeight = 22.sp,
+            fontSize = (15f * scale).sp,
+            lineHeight = (22f * scale).sp,
             letterSpacing = letterSpacing
         ),
         bodyMedium = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.Normal,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
+            fontSize = (13f * scale).sp,
+            lineHeight = (18f * scale).sp,
             letterSpacing = letterSpacing
         ),
         labelLarge = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
-            lineHeight = 16.sp,
+            fontSize = (13f * scale).sp,
+            lineHeight = (16f * scale).sp,
             letterSpacing = letterSpacing
         ),
         labelMedium = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
+            fontSize = (11f * scale).sp,
+            lineHeight = (14f * scale).sp,
             letterSpacing = letterSpacing
         ),
         labelSmall = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.Medium,
-            fontSize = 10.sp,
-            lineHeight = 12.sp,
+            fontSize = (10f * scale).sp,
+            lineHeight = (12f * scale).sp,
             letterSpacing = letterSpacing
         )
     )
@@ -373,7 +530,7 @@ fun EvoDrawTheme(
     }
 
     val (colorScheme, evoColors) = buildColorScheme(customization.themePreset, accent)
-    val typography = buildEvoTypography(customization.fontOption)
+    val typography = buildEvoTypography(customization.fontOption, customization.textScale)
 
     CompositionLocalProvider(LocalEvoThemeColors provides evoColors) {
         MaterialTheme(
