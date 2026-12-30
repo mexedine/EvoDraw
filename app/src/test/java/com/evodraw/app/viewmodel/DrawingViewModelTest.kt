@@ -13,6 +13,7 @@ import com.evodraw.app.model.Layer
 import com.evodraw.app.model.StrokePoint
 import com.evodraw.app.data.AutoSaveRepository
 import com.evodraw.app.model.SymmetryMode
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -48,10 +50,11 @@ class DrawingViewModelTest {
         AutoSaveRepository(app).clear()
     }
 
-    private fun newViewModel() = DrawingViewModel(app).apply {
-        // Tests assert exact coordinates — disable input smoothing for them
-        updateUiCustomization { it.copy(strokeSmoothing = 0f) }
-    }
+    private fun newViewModel(ioDispatcher: CoroutineDispatcher? = null) =
+        (if (ioDispatcher == null) DrawingViewModel(app) else DrawingViewModel(app, ioDispatcher)).apply {
+            // Tests assert exact coordinates — disable input smoothing for them
+            updateUiCustomization { it.copy(strokeSmoothing = 0f) }
+        }
 
     @Test
     fun strokeLifecycleUndoRedo() {
@@ -73,6 +76,22 @@ class DrawingViewModelTest {
         vm.redo()
         assertEquals(1, vm.uiState.value.strokes.size)
         assertFalse(vm.uiState.value.canRedo)
+    }
+
+    @Test
+    fun appendedPointsEmitStateSoStrokePreviewsLive() {
+        val vm = newViewModel()
+        vm.startStroke(Offset(10f, 10f))
+        val before = vm.uiState.value
+
+        vm.appendStrokePoint(Offset(40f, 60f), 50f)
+        val after = vm.uiState.value
+
+        // StateFlow conflates equals-equal values; if the old stroke shares its point list with
+        // the new one, nothing is emitted mid-stroke and the canvas stays blank until lift-off.
+        assertNotEquals(before, after)
+        assertEquals(2, after.activeStroke!!.points.size)
+        assertEquals(1, before.activeStroke!!.points.size)
     }
 
     @Test
@@ -328,14 +347,15 @@ class DrawingViewModelTest {
     fun autoSaveRoundTripsAcrossViewModelInstances() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
-            val vm1 = newViewModel()
+            val io = StandardTestDispatcher(testScheduler)
+            val vm1 = newViewModel(io)
             vm1.updateCanvasSize(IntSize(1080, 1920))
             vm1.startStroke(Offset(10f, 10f))
             vm1.appendStrokePoint(Offset(100f, 200f), 200f)
             vm1.finishStroke()
             advanceUntilIdle() // flush the debounced autosave
 
-            val vm2 = newViewModel()
+            val vm2 = newViewModel(io)
             assertTrue(vm2.consumeRestoredSession())
             assertEquals(1, vm2.uiState.value.strokes.size)
             assertEquals(1080, vm2.uiState.value.documentSize.width)
@@ -456,5 +476,28 @@ class DrawingViewModelTest {
         // Bad payload is rejected
         assertFalse(vm.pasteStrokesFromJson("hello"))
         assertEquals(2, vm.uiState.value.allStrokes.size)
+    }
+
+    @Test
+    fun flushAutoSaveWritesWithoutWaitingForTheDebounce() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val io = StandardTestDispatcher(testScheduler)
+            val vm = newViewModel(io)
+            vm.startStroke(Offset(10f, 10f))
+            vm.appendStrokePoint(Offset(30f, 40f), 30f)
+            vm.finishStroke()
+
+            // The debounce (300 ms) has not elapsed; backgrounding the app flushes immediately
+            vm.flushAutoSave().join()
+            advanceUntilIdle()
+
+            val saved = AutoSaveRepository(app).load()
+            assertNotNull(saved)
+            assertEquals(1, saved!!.strokes.size)
+            assertEquals(2, saved.strokes.single().points.size)
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 }
