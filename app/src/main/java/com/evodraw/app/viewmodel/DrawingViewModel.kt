@@ -19,6 +19,8 @@ import com.evodraw.app.io.EvoProjectSerializer
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.CanvasHistory
 import com.evodraw.app.model.CanvasPattern
+import com.evodraw.app.model.DEFAULT_MAX_DOCUMENT_POINTS
+import com.evodraw.app.model.enforceDocumentPointBudget
 import com.evodraw.app.model.CanvasText
 import com.evodraw.app.model.CanvasSnapshot
 import com.evodraw.app.model.DrawStroke
