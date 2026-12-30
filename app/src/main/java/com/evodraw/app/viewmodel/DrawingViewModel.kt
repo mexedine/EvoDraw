@@ -261,8 +261,9 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
         val effectiveBrush = brushOverride ?: state.selectedBrush
         val stroke = DrawStroke(
             id = strokeIdGen.getAndIncrement(),
-            // Mutable buffer while drawing; finishStroke() stores an immutable copy
-            points = mutableListOf(StrokePoint(point.x, point.y, pressure.coerceIn(0f, 1f))),
+            // Immutable buffer: every appended point replaces the list, which is what makes
+            // StateFlow emit and the in-progress stroke render in real time
+            points = listOf(StrokePoint(point.x, point.y, pressure.coerceIn(0f, 1f))),
             colorArgb = state.selectedColorArgb,
             strokeWidth = state.brushSize,
             alpha = state.brushAlpha,
@@ -297,11 +298,10 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
             if (pts.size >= MAX_POINTS_PER_STROKE) {
                 // Soft cap keeps pathological strokes from growing without bound
                 pts
-            } else if (pts is MutableList) {
-                // In-place append: copying the whole list on every pointer event is O(n^2)
-                pts.add(StrokePoint(nx, ny, p))
-                pts
             } else {
+                // A new list per point is required: mutating the previous list in place leaves
+                // the new state equals-equal to the old one, so StateFlow swallows the update
+                // and the canvas never previews the stroke until the finger lifts.
                 pts + StrokePoint(nx, ny, p)
             }
         } else {

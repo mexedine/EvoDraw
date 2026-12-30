@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -67,6 +68,22 @@ class DrawingViewModelTest {
         vm.redo()
         assertEquals(1, vm.uiState.value.strokes.size)
         assertFalse(vm.uiState.value.canRedo)
+    }
+
+    @Test
+    fun appendedPointsEmitStateSoStrokePreviewsLive() {
+        val vm = newViewModel()
+        vm.startStroke(Offset(10f, 10f))
+        val before = vm.uiState.value
+
+        vm.appendStrokePoint(Offset(40f, 60f), 50f)
+        val after = vm.uiState.value
+
+        // StateFlow conflates equals-equal values; if the old stroke shares its point list with
+        // the new one, nothing is emitted mid-stroke and the canvas stays blank until lift-off.
+        assertNotEquals(before, after)
+        assertEquals(2, after.activeStroke!!.points.size)
+        assertEquals(1, before.activeStroke!!.points.size)
     }
 
     @Test

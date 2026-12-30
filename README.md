@@ -4,7 +4,7 @@
 
 A customizable drawing app for Android, built entirely with Jetpack Compose. Sketch with expressive brushes, shape tools, and patterned canvases — then export, share, print, or save your work as an editable project.
 
-**Current version:** 1.3.0 · **Package:** `com.evodraw.app`
+**Current version:** 1.4.1 · **Package:** `com.evodraw.app`
 
 ## Screenshots
 
