@@ -1,12 +1,11 @@
 package com.evodraw.app.model.brush
 
+import android.content.Context
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.DrawStroke
 
-/**
- * Turns one [Stamp] into the dabs a backend actually fills: the feather rings plus the combined
- * alpha. Kept backend-free so Compose, Android Canvas and SVG all paint identical geometry.
- */
+/** Turns one [Stamp] into the dabs a backend actually fills: the feather rings plus the combined
+ * alpha. Kept backend-free so Compose, Android Canvas and SVG all paint identical geometry. */
 object StampPainter {
 
     data class Dab(
@@ -19,7 +18,12 @@ object StampPainter {
         spec.eraser || stroke.brushType == BrushType.ERASER
 
     /** Rings come back softest-first so later dabs build up toward the hard core. */
-    fun dabs(stroke: DrawStroke, spec: BrushSpec, stamp: Stamp): List<Dab> {
+    fun dabs(
+        context: Context,
+        stroke: DrawStroke,
+        spec: BrushSpec,
+        stamp: Stamp
+    ): List<Dab> {
         val rings = StampGeometry.rings(spec.tip)
         val baseRadius = stroke.strokeWidth * 0.5f * spec.tip.size * stamp.scale
         if (baseRadius <= 0f) return emptyList()
@@ -30,7 +34,7 @@ object StampPainter {
                 null
             } else {
                 Dab(
-                    StampGeometry.tipDraw(spec.tip, stamp.x, stamp.y, baseRadius * ringScale, stamp.angleDeg),
+                    StampGeometry.tipDraw(context, spec.tip, stamp.x, stamp.y, baseRadius * ringScale, stamp.angleDeg),
                     stamp.colorArgb,
                     alpha
                 )
