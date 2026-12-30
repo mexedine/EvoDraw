@@ -204,6 +204,11 @@ class DrawingViewModel @JvmOverloads constructor(
         }
     }
 
+    /** Re-opens the one-screen how-to-use sheet (from the customize sheet's Help entry). */
+    fun showOnboarding() {
+        _uiState.update { it.copy(onboardingVisible = true) }
+    }
+
     fun dismissOnboarding() {
         prefsRepo.markSeenOnboarding()
         _uiState.update { it.copy(onboardingVisible = false) }

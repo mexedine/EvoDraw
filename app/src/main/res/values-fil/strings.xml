@@ -267,4 +267,13 @@
     <string name="guide_density_coarse">Malayo</string>
     <string name="guide_density_default">Default</string>
     <string name="guide_density_dense">Masiksik</string>
+    <string name="how_to_use">Paano gamitin ang EvoDraw</string>
+    <string name="hint_draw">Gumuhit gamit ang daliri o stylus — hindi pinapansin ang palad habang nakasayad ang pen</string>
+    <string name="hint_zoom_pan">Pinch para mag-zoom, hila ng dalawang daliri para mag-pan</string>
+    <string name="hint_undo">Ang undo/redo ay nasa itaas na bar (Ctrl+Z / Ctrl+Y sa keyboard)</string>
+    <string name="hint_layers">Layers sheet: magdagdag, ayusin, itago, at mga blend mode</string>
+    <string name="hint_select">Select mode: tap ang stroke at hila para ilipat — mga handle ang mag-scale/rotate; ang pill nag-co-copy, flip, nudge, delete</string>
+    <string name="hint_studio">Bottom bar ang brush/shape/color studios; sa customize sheet ang symmetry, snap, themes, at layout</string>
+    <string name="hint_fill_text">Fill/text/eyedropper modes: tap ang saradong rehiyon, tap para maglagay ng teksto, tap para kumuha ng kulay</string>
+    <string name="hint_export">Top bar: i-export ang PNG/JPEG/SVG/PDF/GIF, i-share, o mag-save ng .evodraw project</string>
 </resources>
