@@ -208,8 +208,12 @@ object EvoBitmapRenderer {
     /**
      * Renders a single layer (strokes + text stamps) onto a transparent bitmap sized for
      * a [viewW]x[viewH] view of a [docW]x[docH] document (fit + centered, no zoom/pan).
-     * Layer opacity is baked into the paints; eraser strokes CLEAR inside the bitmap so
-     * they stay layer-local. Returns null for invisible/empty layers.
+     *
+     * Layer opacity is NOT baked in: the canvas applies it when it composites the bitmap, so
+     * overlapping strokes fade as a group exactly like [renderArtworkBitmap] does with
+     * `saveLayer(alpha)`. Baking it here would darken every overlap and make the canvas
+     * disagree with the exports. Eraser strokes CLEAR inside the bitmap so they stay
+     * layer-local. Returns null for invisible/empty layers.
      */
     fun renderLayerToBitmap(
         layer: Layer,
@@ -231,12 +235,11 @@ object EvoBitmapRenderer {
         val offY = (h - docH * base) / 2f
         canvas.translate(offX, offY)
         canvas.scale(base, base)
-        val layerAlpha = layer.opacity.coerceIn(0.05f, 1f)
         for (stroke in layer.strokes) {
-            drawStrokeToAndroidCanvas(canvas, stroke, layerAlpha)
+            drawStrokeToAndroidCanvas(canvas, stroke)
         }
         for (text in layer.texts) {
-            drawTextToCanvas(canvas, text, layerAlpha)
+            drawTextToCanvas(canvas, text)
         }
         return bmp
     }
