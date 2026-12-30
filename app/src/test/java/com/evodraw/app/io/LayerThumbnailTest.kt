@@ -75,21 +75,27 @@ class LayerThumbnailTest {
     }
 
     @Test
-    fun thumbnailRespectsLayerOpacity() {
-        val opaque = Layer(id = 1L, opacity = 1f, strokes = listOf(stroke(1L, 200)))
-        val faint = Layer(id = 2L, opacity = 0.05f, strokes = listOf(stroke(2L, 200)))
-        val bmpOpaque = EvoBitmapRenderer.renderLayerToBitmap(ctx, opaque, docW, docH, docW, docH, maxEdge = 96)!!
-        val bmpFaint = EvoBitmapRenderer.renderLayerToBitmap(ctx, faint, docW, docH, docW, docH, maxEdge = 96)!!
-        fun maxAlpha(b: Bitmap): Int {
-            var m = 0
-            for (y in 0 until b.height step 5) for (x in 0 until b.width step 5) {
-                m = maxOf(m, android.graphics.Color.alpha(b.getPixel(x, y)))
+    fun eraserStrokeClearsWithinTheLayerBitmap() {
+        // NOTE: layer opacity is intentionally NOT baked into the bitmap (the canvas applies
+        // it at composite time); the eraser, however, must CLEAR inside the layer bitmap.
+        val pen = stroke(1L, 200)
+        val eraser = stroke(2L, 200).copy(brushType = BrushType.ERASER)
+        val bmp = EvoBitmapRenderer.renderLayerToBitmap(
+            ctx, Layer(id = 1L, strokes = listOf(pen)), docW, docH, docW, docH, maxEdge = 96
+        )!!
+        val bmpErased = EvoBitmapRenderer.renderLayerToBitmap(
+            ctx, Layer(id = 1L, strokes = listOf(pen, eraser)), docW, docH, docW, docH, maxEdge = 96
+        )!!
+        fun inkCount(b: Bitmap): Int {
+            var n = 0
+            for (y in 0 until b.height) for (x in 0 until b.width) {
+                if (android.graphics.Color.alpha(b.getPixel(x, y)) > 8) n++
             }
-            return m
+            return n
         }
-        assertTrue(maxAlpha(bmpOpaque) > maxAlpha(bmpFaint))
-        assertEquals(255, maxAlpha(bmpOpaque))
-        bmpOpaque.recycle()
-        bmpFaint.recycle()
+        assertTrue(inkCount(bmp) > 0)
+        assertTrue("eraser must clear pixels inside the layer bitmap", inkCount(bmpErased) < inkCount(bmp))
+        bmp.recycle()
+        bmpErased.recycle()
     }
 }
