@@ -314,10 +314,10 @@ private fun DrawScope.drawShapeStroke(stroke: DrawStroke, baseColor: Color) {
         ShapeTool.POLYGON, ShapeTool.STAR, ShapeTool.ARROW -> {
             val path = shapeComposePath(stroke, start, end)
             if (stroke.brushType == BrushType.GLOW) {
-                drawPath(baseColor.copy(alpha = stroke.alpha * 0.25f), path, style = Stroke(stroke.strokeWidth * 2.3f, join = StrokeJoin.Round))
-                drawPath(lerp(baseColor, Color.White, 0.5f), path, style = Stroke(stroke.strokeWidth * 0.7f, join = StrokeJoin.Round))
+                drawPath(path, baseColor.copy(alpha = stroke.alpha * 0.25f), style = Stroke(stroke.strokeWidth * 2.3f, join = StrokeJoin.Round))
+                drawPath(path, lerp(baseColor, Color.White, 0.5f), style = Stroke(stroke.strokeWidth * 0.7f, join = StrokeJoin.Round))
             } else {
-                drawPath(drawColor, path, style = style, blendMode = blend)
+                drawPath(path, drawColor, style = style, blendMode = blend)
             }
         }
         ShapeTool.LINE -> {
