@@ -146,8 +146,12 @@ fun DrawingCanvas(
             val h = maxOf(8, (documentSize.height * scale).roundToInt())
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = android.graphics.Canvas(bmp)
+            // The pattern bitmap is doc-size * scale; the bitmap is drawn back into doc
+            // space (1/scale), so the spacing must be pre-scaled to land at guideSpacingPx
+            // in DOCUMENT pixels on large documents (e.g. 1600px cap on a 1920px doc)
             EvoBitmapRenderer.drawPatternToCanvas(
-                c, canvasBackgroundColor.value.toLong().toInt(), canvasPattern, w.toFloat(), h.toFloat(), guideSpacingPx
+                c, canvasBackgroundColor.value.toLong().toInt(), canvasPattern, w.toFloat(), h.toFloat(),
+                guideSpacingPx * scale
             )
             bmp.asImageBitmap()
         }

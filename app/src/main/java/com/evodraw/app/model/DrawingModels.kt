@@ -125,7 +125,7 @@ data class UiCustomization(
     val canvasBackgroundArgb: Long = 0xFFFFFFFFL,
     val canvasPattern: CanvasPattern = CanvasPattern.SOLID,
     val compactFloatingBars: Boolean = false,
-    // Usability: bigger toolbar buttons/icons (34->42dp, 18->22dp)
+    // Usability: bigger toolbar buttons/icons (34->48dp, 18->24dp = M3 minimum target)
     val largeTouchTargets: Boolean = false,
     // UI text scale applied to the whole app typography (0.9 / 1.0 / 1.1)
     val textScale: Float = 1f,

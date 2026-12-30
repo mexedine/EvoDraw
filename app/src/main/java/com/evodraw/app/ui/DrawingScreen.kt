@@ -544,8 +544,9 @@ fun DrawingScreen(
         savePngToGalleryNow()
     }
 
-    val toolbarButtonSize = if (state.uiCustomization.largeTouchTargets) 44.dp else 34.dp
-    val toolbarIconSize = if (state.uiCustomization.largeTouchTargets) 22.dp else 18.dp
+    // Large mode uses the M3-recommended 48dp minimum touch target (icons 24dp)
+    val toolbarButtonSize = if (state.uiCustomization.largeTouchTargets) 48.dp else 34.dp
+    val toolbarIconSize = if (state.uiCustomization.largeTouchTargets) 24.dp else 18.dp
 
     val barShape = if (state.uiCustomization.compactFloatingBars) {
         RoundedCornerShape(24.dp)
@@ -699,7 +700,13 @@ fun DrawingScreen(
                         color = evoColors.accent
                     )
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    // FlowRow: in large-target mode the 48dp buttons wrap to a second
+                    // line on narrow screens instead of overflowing the bar
+                    FlowRow(
+                        modifier = Modifier.weight(1f, fill = false),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         IconButton(
                             onClick = {
                                 triggerHaptic(strong = true)

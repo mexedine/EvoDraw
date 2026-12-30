@@ -55,7 +55,9 @@ object EvoGifExport {
                 backgroundImageAlpha = 1f,
                 includeBackground = true,
                 maxEdgePx = max(w, h),
-                guideSpacingPx = guideSpacingPx
+                // frames are pre-scaled to w x h, so pre-scale the guide spacing to keep
+                // it at guideSpacingPx in document pixels (matches the live canvas)
+                guideSpacingPx = guideSpacingPx * scale
             )
             val pixels = IntArray(w * h)
             bmp.getPixels(pixels, 0, w, 0, 0, w, h)
