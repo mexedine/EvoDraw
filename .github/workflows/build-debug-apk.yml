@@ -77,6 +77,24 @@ jobs:
           set -o pipefail
           ./gradlew lintDebug 2>&1 | tee /tmp/lint-out.txt
 
+      # TEMPORARY debug: report lint failures too
+      - name: Debug report on lint failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PR=$(gh pr list --head "$GITHUB_HEAD_REF" --json number --jq '.[0].number')
+          {
+            echo '### Lint failure details'
+            echo '```'
+            grep -nE "Error:|error:|FAILED" /tmp/lint-out.txt | head -n 30
+            for f in app/build/reports/lint-results-debug.txt app/build/reports/lint-results-debug.xml; do
+              [ -e "$f" ] && grep -E "Error|severity=\"Error\"" "$f" | head -25
+            done
+            echo '```'
+          } > /tmp/lint-report.md
+          [ -n "$PR" ] && gh pr comment "$PR" --body-file /tmp/lint-report.md || true
+
       - name: Build Debug APK
         run: ./gradlew assembleDebug
 
