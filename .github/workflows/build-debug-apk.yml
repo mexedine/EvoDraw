@@ -52,6 +52,13 @@ jobs:
             echo '### Key error lines'
             echo '```'
             grep -n "e: \|error: \|FAILED" /tmp/test-out.txt | head -n 40
+            echo '### Lint errors'
+            echo '```'
+            grep -nE "Error:|error:" /tmp/lint-out.txt | head -n 30
+            ls app/build/reports/ 2>/dev/null
+            for f in app/build/reports/lint-results-debug.txt app/build/reports/lint-results-debug.xml; do
+              [ -e "$f" ] && grep -E "^[0-9]+:|^Error|severity=\"Error\"" "$f" | head -25
+            done
             echo '```'
             echo '### Failing tests + stacks'
             for f in app/build/test-results/testDebugUnitTest/*.xml; do
@@ -66,7 +73,9 @@ jobs:
           [ -n "$PR" ] && gh pr comment "$PR" --body-file /tmp/report.md || true
 
       - name: Run Android lint
-        run: ./gradlew lintDebug
+        run: |
+          set -o pipefail
+          ./gradlew lintDebug 2>&1 | tee /tmp/lint-out.txt
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug
