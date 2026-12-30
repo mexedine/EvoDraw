@@ -10,6 +10,7 @@ enum class BrushType(@StringRes val label: Int) {
     SPRAY(R.string.brush_spray),
     DASHED(R.string.brush_dashed),
     GLOW(R.string.brush_glow),
+    GRADIENT(R.string.brush_gradient),
     ERASER(R.string.brush_eraser)
 }
 
@@ -104,7 +105,10 @@ data class DrawStroke(
     val spraySeed: Int = 0,
     // Flood-fill result: the closed point loop is filled with colorArgb instead of stroked.
     // Optional in the file format ("filled": true), defaults to false.
-    val filled: Boolean = false
+    val filled: Boolean = false,
+    // Gradient end color for BrushType.GRADIENT strokes; null = derive toward white.
+    // Optional in the file format ("gradientColorArgb"), old readers simply ignore it.
+    val gradientColorArgb: Long? = null
 )
 
 data class UiCustomization(

@@ -81,6 +81,8 @@ data class DrawingUiState(
     val lastNonEraserBrush: BrushType = BrushType.PEN,
     val selectedShapeTool: ShapeTool = ShapeTool.FREEHAND,
     val selectedColorArgb: Long = 0xFF111827L,
+    // End color of the gradient brush (start color is selectedColorArgb)
+    val gradientColorArgb: Long = 0xFFFFFFFFL,
     val brushSize: Float = 12f,
     val brushAlpha: Float = 1f,
     val recentColors: List<Long> = PreferencesRepository.DEFAULT_SWATCHES,
@@ -276,7 +278,8 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
             alpha = state.brushAlpha,
             brushType = effectiveBrush,
             shapeTool = state.selectedShapeTool,
-            spraySeed = Random.nextInt()
+            spraySeed = Random.nextInt(),
+            gradientColorArgb = if (effectiveBrush == BrushType.GRADIENT) state.gradientColorArgb else null
         )
         val rippleColor = if (effectiveBrush == BrushType.ERASER) {
             0xFF94A3B8L
@@ -441,6 +444,10 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
 
     fun updateBrushAlpha(alpha: Float) {
         _uiState.update { it.copy(brushAlpha = alpha.coerceIn(0.05f, 1f)) }
+    }
+
+    fun selectGradientColor(colorArgb: Long) {
+        _uiState.update { it.copy(gradientColorArgb = colorArgb) }
     }
 
     fun selectBrushColor(colorArgb: Long) {

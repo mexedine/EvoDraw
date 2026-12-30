@@ -70,6 +70,7 @@ object EvoProjectSerializer {
             sObj.put("shapeTool", stroke.shapeTool.name)
             sObj.put("spraySeed", stroke.spraySeed)
             if (stroke.filled) sObj.put("filled", true)
+            if (stroke.gradientColorArgb != null) sObj.put("gradientColorArgb", stroke.gradientColorArgb)
 
             val ptsArray = JSONArray()
             for (pt in stroke.points) {
@@ -241,7 +242,10 @@ object EvoProjectSerializer {
                         brushType = enumOrDefault(sObj.optString("brushType", BrushType.PEN.name), BrushType.PEN),
                         shapeTool = enumOrDefault(sObj.optString("shapeTool", ShapeTool.FREEHAND.name), ShapeTool.FREEHAND),
                         spraySeed = sObj.optInt("spraySeed", 0),
-                        filled = sObj.optBoolean("filled", false)
+                        filled = sObj.optBoolean("filled", false),
+                        gradientColorArgb = if (sObj.has("gradientColorArgb") && !sObj.isNull("gradientColorArgb")) {
+                            sObj.optLong("gradientColorArgb")
+                        } else null
                     )
                 )
             }

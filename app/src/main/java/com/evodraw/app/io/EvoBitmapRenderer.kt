@@ -4,12 +4,14 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.BlendMode
@@ -402,6 +404,31 @@ object EvoBitmapRenderer {
                 }
             }
 
+            BrushType.GRADIENT -> {
+                var minX = Float.MAX_VALUE
+                var minY = Float.MAX_VALUE
+                var maxX = -Float.MAX_VALUE
+                var maxY = -Float.MAX_VALUE
+                for (pt in pts) {
+                    minX = min(minX, pt.x)
+                    minY = min(minY, pt.y)
+                    maxX = max(maxX, pt.x)
+                    maxY = max(maxY, pt.y)
+                }
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = if (pts.size == 1) Paint.Style.FILL else Paint.Style.STROKE
+                    strokeWidth = stroke.strokeWidth
+                    strokeCap = Paint.Cap.ROUND
+                    strokeJoin = Paint.Join.ROUND
+                    shader = gradientShader(stroke, colorWithAlpha, minX, minY, maxX, maxY)
+                }
+                if (pts.size == 1) {
+                    canvas.drawCircle(pts[0].x, pts[0].y, stroke.strokeWidth / 2f, paint)
+                } else {
+                    canvas.drawPath(buildAndroidPath(pts), paint)
+                }
+            }
+
             BrushType.GLOW -> {
                 val coreColor = blendToWhite(baseInt, 0.55f, alphaInt)
                 val outerColor = Color.argb((alphaInt * 0.22f).roundToInt(), Color.red(baseInt), Color.green(baseInt), Color.blue(baseInt))
@@ -510,6 +537,7 @@ object EvoBitmapRenderer {
                     0f
                 )
             }
+            paint.shader = gradientShader(stroke, colorWithAlpha, left, top, right, bottom)
         }
 
         when (stroke.shapeTool) {
@@ -591,6 +619,30 @@ object EvoBitmapRenderer {
         val last = points.last()
         path.lineTo(last.x, last.y)
         return path
+    }
+
+    /** Two-color diagonal gradient shader across the given bounds (null for non-gradient strokes). */
+    private fun gradientShader(
+        stroke: DrawStroke,
+        colorWithAlpha: Int,
+        left: Float,
+        top: Float,
+        right: Float,
+        bottom: Float
+    ): Shader? {
+        if (stroke.brushType != BrushType.GRADIENT) return null
+        val a = Color.alpha(colorWithAlpha)
+        val endInt = stroke.gradientColorArgb?.let { c ->
+            Color.argb(a, Color.red(c.toInt()), Color.green(c.toInt()), Color.blue(c.toInt()))
+        } ?: blendToWhite(
+            Color.rgb(Color.red(colorWithAlpha), Color.green(colorWithAlpha), Color.blue(colorWithAlpha)),
+            0.65f,
+            a
+        )
+        return LinearGradient(
+            left, top, max(right, left + 1f), max(bottom, top + 1f),
+            intArrayOf(colorWithAlpha, endInt), null, Shader.TileMode.CLAMP
+        )
     }
 
     private fun blendToWhite(colorInt: Int, amount: Float, alphaInt: Int): Int {

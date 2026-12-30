@@ -3,6 +3,8 @@ package com.evodraw.app.ui
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -245,6 +247,29 @@ fun DrawScope.drawEvoStroke(stroke: DrawStroke) {
             }
         }
 
+        BrushType.GRADIENT -> {
+            val (minX, minY, maxX, maxY) = ptsBounds(pts)
+            val brush = gradientBrushFor(stroke, baseColor, minX, minY, maxX, maxY)
+                ?: SolidColor(baseColor)
+            if (pts.size == 1) {
+                drawCircle(
+                    brush = brush,
+                    radius = stroke.strokeWidth / 2f,
+                    center = Offset(pts[0].x, pts[0].y)
+                )
+            } else {
+                drawPath(
+                    path = buildSmoothPath(pts),
+                    brush = brush,
+                    style = Stroke(
+                        width = stroke.strokeWidth,
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round
+                    )
+                )
+            }
+        }
+
         BrushType.GLOW -> {
             val coreColor = lerp(baseColor, Color.White, 0.55f).copy(alpha = stroke.alpha)
             val outerGlow = baseColor.copy(alpha = (stroke.alpha * 0.22f).coerceIn(0.03f, 0.35f))
@@ -288,12 +313,49 @@ fun DrawScope.drawEvoStroke(stroke: DrawStroke) {
     }
 }
 
+private fun ptsBounds(pts: List<StrokePoint>): List<Float> {
+    var minX = Float.MAX_VALUE
+    var minY = Float.MAX_VALUE
+    var maxX = -Float.MAX_VALUE
+    var maxY = -Float.MAX_VALUE
+    for (p in pts) {
+        minX = min(minX, p.x)
+        minY = min(minY, p.y)
+        maxX = max(maxX, p.x)
+        maxY = max(maxY, p.y)
+    }
+    return listOf(minX, minY, maxX, maxY)
+}
+
+/** Two-color diagonal gradient across the stroke bounds, or null for non-gradient strokes. */
+private fun gradientBrushFor(
+    stroke: DrawStroke,
+    baseColor: Color,
+    left: Float,
+    top: Float,
+    right: Float,
+    bottom: Float
+): Brush? {
+    if (stroke.brushType != BrushType.GRADIENT) return null
+    val end = stroke.gradientColorArgb?.let { Color(it.toInt()) } ?: lerp(baseColor, Color.White, 0.65f)
+    return Brush.linearGradient(
+        listOf(baseColor, end.copy(alpha = baseColor.alpha)),
+        start = Offset(left, top),
+        end = Offset(max(right, left + 1f), max(bottom, top + 1f))
+    )
+}
+
 private fun DrawScope.drawShapeStroke(stroke: DrawStroke, baseColor: Color) {
     val start = Offset(stroke.points.first().x, stroke.points.first().y)
     val end = Offset(stroke.points.last().x, stroke.points.last().y)
+    val sLeft = min(start.x, end.x)
+    val sTop = min(start.y, end.y)
+    val sRight = max(start.x, end.x)
+    val sBottom = max(start.y, end.y)
+    val shapeBrush: Brush = gradientBrushFor(stroke, baseColor, sLeft, sTop, sRight, sBottom)
+        ?: SolidColor(if (stroke.brushType == BrushType.ERASER) Color.Transparent else baseColor)
 
     val isEraser = stroke.brushType == BrushType.ERASER
-    val drawColor = if (isEraser) Color.Transparent else baseColor
     val blend = if (isEraser) BlendMode.Clear else BlendMode.SrcOver
     val pathEffect = if (stroke.brushType == BrushType.DASHED) {
         PathEffect.dashPathEffect(
@@ -317,7 +379,7 @@ private fun DrawScope.drawShapeStroke(stroke: DrawStroke, baseColor: Color) {
                 drawPath(path, baseColor.copy(alpha = stroke.alpha * 0.25f), style = Stroke(stroke.strokeWidth * 2.3f, join = StrokeJoin.Round))
                 drawPath(path, lerp(baseColor, Color.White, 0.5f), style = Stroke(stroke.strokeWidth * 0.7f, join = StrokeJoin.Round))
             } else {
-                drawPath(path, drawColor, style = style, blendMode = blend)
+                drawPath(path, shapeBrush, style = style, blendMode = blend)
             }
         }
         ShapeTool.LINE -> {
@@ -326,7 +388,7 @@ private fun DrawScope.drawShapeStroke(stroke: DrawStroke, baseColor: Color) {
                 drawLine(lerp(baseColor, Color.White, 0.5f), start, end, stroke.strokeWidth * 0.7f, StrokeCap.Round)
             } else {
                 drawLine(
-                    color = drawColor,
+                    brush = shapeBrush,
                     start = start,
                     end = end,
                     strokeWidth = stroke.strokeWidth,
@@ -345,7 +407,7 @@ private fun DrawScope.drawShapeStroke(stroke: DrawStroke, baseColor: Color) {
                 drawRect(lerp(baseColor, Color.White, 0.5f), topLeft, rectSize, style = Stroke(stroke.strokeWidth * 0.7f, join = StrokeJoin.Round))
             } else {
                 drawRect(
-                    color = drawColor,
+                    brush = shapeBrush,
                     topLeft = topLeft,
                     size = rectSize,
                     style = style,
@@ -362,7 +424,7 @@ private fun DrawScope.drawShapeStroke(stroke: DrawStroke, baseColor: Color) {
                 drawOval(lerp(baseColor, Color.White, 0.5f), topLeft, ovalSize, style = Stroke(stroke.strokeWidth * 0.7f))
             } else {
                 drawOval(
-                    color = drawColor,
+                    brush = shapeBrush,
                     topLeft = topLeft,
                     size = ovalSize,
                     style = style,

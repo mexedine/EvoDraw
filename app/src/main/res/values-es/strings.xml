@@ -244,4 +244,6 @@
     <string name="shape_polygon">Polígono</string>
     <string name="shape_star">Estrella</string>
     <string name="shape_arrow">Flecha</string>
+    <string name="brush_gradient">Degradado</string>
+    <string name="gradient_end_color">Color final del degradado</string>
 </resources>

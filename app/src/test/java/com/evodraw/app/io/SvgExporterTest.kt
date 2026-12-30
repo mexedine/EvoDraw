@@ -107,4 +107,52 @@ class SvgExporterTest {
         assertTrue(svg.contains("<pattern"))
         assertTrue(svg.contains("url(#p)"))
     }
+
+    @Test
+    fun gradientStrokeExportsLinearGradientDefAndUrlReference() {
+        val grad = DrawStroke(
+            id = 7L,
+            points = listOf(StrokePoint(10f, 10f), StrokePoint(110f, 60f)),
+            colorArgb = 0xFF0000FFL,
+            strokeWidth = 6f,
+            alpha = 1f,
+            brushType = BrushType.GRADIENT,
+            gradientColorArgb = 0xFFFF0000L
+        )
+        val svg = SvgExporter.exportSvg(
+            width = 200,
+            height = 200,
+            layers = listOf(Layer(id = 1L, strokes = listOf(grad))),
+            canvasBackgroundArgb = 0xFFFFFFFFL,
+            canvasPattern = CanvasPattern.SOLID
+        )
+        assertTrue(svg.contains("<linearGradient id=\"lg7\" gradientUnits=\"userSpaceOnUse\""))
+        assertTrue(svg.contains("stroke=\"url(#lg7)\""))
+        assertTrue(svg.contains("stop-color=\"#0000FF\""))
+        assertTrue(svg.contains("stop-color=\"#FF0000\""))
+    }
+
+    @Test
+    fun gradientShapeToolAlsoUsesTheGradientRef() {
+        val gradRect = DrawStroke(
+            id = 9L,
+            points = listOf(StrokePoint(10f, 10f), StrokePoint(90f, 80f)),
+            colorArgb = 0xFF00FF00L,
+            strokeWidth = 4f,
+            alpha = 0.8f,
+            brushType = BrushType.GRADIENT,
+            shapeTool = ShapeTool.RECTANGLE,
+            gradientColorArgb = 0xFF0000FFL
+        )
+        val svg = SvgExporter.exportSvg(
+            width = 200,
+            height = 200,
+            layers = listOf(Layer(id = 1L, strokes = listOf(gradRect))),
+            canvasBackgroundArgb = 0xFFFFFFFFL,
+            canvasPattern = CanvasPattern.SOLID
+        )
+        assertTrue(svg.contains("<linearGradient id=\"lg9\""))
+        assertTrue(svg.contains("<rect"))
+        assertTrue(svg.contains("stroke=\"url(#lg9)\""))
+    }
 }

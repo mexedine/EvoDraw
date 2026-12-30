@@ -244,4 +244,6 @@
     <string name="shape_polygon">Polygon</string>
     <string name="shape_star">Star</string>
     <string name="shape_arrow">Arrow</string>
+    <string name="brush_gradient">Gradient</string>
+    <string name="gradient_end_color">Gradient end color</string>
 </resources>

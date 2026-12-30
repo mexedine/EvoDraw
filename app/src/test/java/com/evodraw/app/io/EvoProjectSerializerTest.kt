@@ -630,4 +630,37 @@ class EvoProjectSerializerTest {
         val raw = """{"format":"evodraw","version":3,"layers":[{"id":1,"strokes":[{"points":[[0.0,0.0]],"shapeTool":"WARP"}]}]}"""
         assertEquals(ShapeTool.FREEHAND, EvoProjectSerializer.deserialize(raw).getOrThrow().layers.single().strokes.single().shapeTool)
     }
+
+    @Test
+    fun gradientBrushRoundTripsWithEndColorAndDefaultsToNull() {
+        val withGrad = DrawStroke(
+            id = 1L,
+            points = listOf(StrokePoint(0f, 0f), StrokePoint(5f, 5f)),
+            colorArgb = 0xFF102030L,
+            strokeWidth = 8f,
+            alpha = 1f,
+            brushType = BrushType.GRADIENT,
+            gradientColorArgb = 0xFFFFFFFFL
+        )
+        val plain = DrawStroke(
+            id = 2L,
+            points = listOf(StrokePoint(0f, 0f), StrokePoint(5f, 5f)),
+            colorArgb = 0xFF102030L,
+            strokeWidth = 8f,
+            alpha = 1f,
+            brushType = BrushType.PEN
+        )
+        val project = EvoProjectData(
+            version = EvoProjectSerializer.CURRENT_VERSION,
+            canvasBackgroundArgb = 0xFFFFFFFFL,
+            canvasPattern = CanvasPattern.SOLID,
+            layers = listOf(Layer(id = 1L, strokes = listOf(withGrad, plain)))
+        )
+        val decoded = EvoProjectSerializer.deserialize(EvoProjectSerializer.serialize(project)).getOrThrow()
+        val strokes = decoded.layers.single().strokes
+        assertEquals(BrushType.GRADIENT, strokes[0].brushType)
+        assertEquals(0xFFFFFFFFL, strokes[0].gradientColorArgb)
+        assertEquals(BrushType.PEN, strokes[1].brushType)
+        assertEquals(null, strokes[1].gradientColorArgb)
+    }
 }
