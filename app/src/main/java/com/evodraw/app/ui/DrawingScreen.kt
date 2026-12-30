@@ -2,6 +2,9 @@ package com.evodraw.app.ui
 
 import android.Manifest
 import android.content.Context
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.graphics.Bitmap
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -44,6 +47,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Flip
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.TextFields
@@ -84,6 +89,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -273,6 +279,33 @@ fun DrawingScreen(
         }
     }
 
+    fun systemClipboard(): ClipboardManager =
+        context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+
+    fun copySelectionToClipboard() {
+        val json = viewModel.serializeSelectionToJson()
+        if (json == null) {
+            showMessage(context.getString(R.string.nothing_selected))
+            return
+        }
+        systemClipboard().setPrimaryClip(ClipData.newPlainText("EvoDraw strokes", json))
+        triggerHaptic()
+        showMessage(context.getString(R.string.copied_count, viewModel.uiState.value.selectedStrokeIds.size))
+    }
+
+    fun pasteFromClipboard() {
+        val clip = systemClipboard().primaryClip
+        val text = if (clip != null && clip.itemCount > 0) {
+            clip.getItemAt(0).coerceToText(context)?.toString()
+        } else null
+        if (text.isNullOrBlank() || !viewModel.pasteStrokesFromJson(text)) {
+            showMessage(context.getString(R.string.clipboard_not_evodraw))
+            return
+        }
+        triggerHaptic()
+        showMessage(context.getString(R.string.pasted_count, viewModel.uiState.value.selectedStrokeIds.size))
+    }
+
     // External keyboard shortcuts (Ctrl/Cmd+Z/Y, Ctrl+S, [/], B/E/S/F/T, -/=, Del)
     fun handleKeyEvent(event: KeyEvent): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
@@ -283,6 +316,9 @@ fun DrawingScreen(
             ctrl && key == Key.Z -> { viewModel.undo(); true }
             ctrl && key == Key.Y -> { viewModel.redo(); true }
             ctrl && key == Key.S -> { savePngToGalleryNow(); true }
+            ctrl && key == Key.A -> { viewModel.selectAllStrokes(); true }
+            ctrl && key == Key.C -> { copySelectionToClipboard(); true }
+            ctrl && key == Key.V -> { pasteFromClipboard(); true }
             key == Key.LeftBracket -> { viewModel.updateBrushSize(state.brushSize - 2f); true }
             key == Key.RightBracket -> { viewModel.updateBrushSize(state.brushSize + 2f); true }
             key == Key.B -> { viewModel.selectBrush(BrushType.PEN); true }
@@ -304,6 +340,18 @@ fun DrawingScreen(
             (key == Key.Delete || key == Key.Backspace) && state.hasSelection -> {
                 viewModel.deleteSelectedStrokes()
                 true
+            }
+            key == Key.ArrowLeft && state.hasSelection -> {
+                viewModel.nudgeSelectedStrokes(if (event.isShiftPressed) -10f else -1f, 0f); true
+            }
+            key == Key.ArrowRight && state.hasSelection -> {
+                viewModel.nudgeSelectedStrokes(if (event.isShiftPressed) 10f else 1f, 0f); true
+            }
+            key == Key.ArrowUp && state.hasSelection -> {
+                viewModel.nudgeSelectedStrokes(0f, if (event.isShiftPressed) -10f else -1f); true
+            }
+            key == Key.ArrowDown && state.hasSelection -> {
+                viewModel.nudgeSelectedStrokes(0f, if (event.isShiftPressed) 10f else 1f); true
             }
             else -> false
         }
@@ -726,6 +774,18 @@ fun DrawingScreen(
                             color = evoColors.accent,
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
+                        IconButton(onClick = { copySelectionToClipboard() }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.copy_selection), modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = { pasteFromClipboard() }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.ContentPaste, contentDescription = stringResource(R.string.paste), modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = { triggerHaptic(); viewModel.flipSelectedStrokes(horizontal = true) }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.Flip, contentDescription = stringResource(R.string.flip_horizontal), modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = { triggerHaptic(); viewModel.flipSelectedStrokes(horizontal = false) }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.Flip, contentDescription = stringResource(R.string.flip_vertical), modifier = Modifier.size(18.dp).graphicsLayer(scaleY = -1f))
+                        }
                         IconButton(onClick = { triggerHaptic(); viewModel.duplicateSelectedStrokes() }, modifier = Modifier.size(34.dp)) {
                             Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.duplicate_selected), modifier = Modifier.size(18.dp))
                         }

@@ -233,4 +233,12 @@
     <string name="layer_blend_mode">Blend mode</string>
     <string name="draw_mode">Draw</string>
     <string name="canvas_talkback_description">%1$s mode, %2$d strokes, zoom %3$d%%</string>
+    <string name="copy_selection">Copy selection</string>
+    <string name="paste">Paste</string>
+    <string name="flip_horizontal">Flip horizontal</string>
+    <string name="flip_vertical">Flip vertical</string>
+    <string name="copied_count">%1$d strokes copied</string>
+    <string name="pasted_count">%1$d strokes pasted</string>
+    <string name="nothing_selected">Nothing selected</string>
+    <string name="clipboard_not_evodraw">No EvoDraw data in the clipboard</string>
 </resources>

@@ -419,4 +419,42 @@ class DrawingViewModelTest {
         // and the on-canvas live preview would never redraw during the drag)
         assertEquals(listOf(1, 2, 3), activePointCounts)
     }
+
+    @Test
+    fun copyPasteFlipNudgeAndSelectAllWorkOnSelection() {
+        val vm = newViewModel()
+        vm.startStroke(Offset(100f, 100f))
+        vm.appendStrokePoint(Offset(200f, 100f), 100f)
+        vm.finishStroke()
+
+        // Select all, copy to JSON, clear selection, paste -> new stroke offset by (24, 24)
+        vm.setDrawMode(DrawMode.SELECT)
+        vm.selectAllStrokes()
+        assertEquals(1, vm.uiState.value.selectedStrokeIds.size)
+        val json = vm.serializeSelectionToJson()!!
+        vm.clearSelection()
+        assertTrue(vm.pasteStrokesFromJson(json))
+        assertEquals(2, vm.uiState.value.allStrokes.size)
+        // the pasted stroke becomes the selection, offset by (24, 24)
+        val pastedId = vm.uiState.value.selectedStrokeIds.single()
+        val pastedStroke = vm.uiState.value.allStrokes.single { it.id == pastedId }
+        assertEquals(124f, pastedStroke.points[0].x, 0.01f)
+        assertEquals(124f, pastedStroke.points[0].y, 0.01f)
+        assertEquals(224f, pastedStroke.points[1].x, 0.01f)
+
+        // Flip horizontally around the selection bounds center (x center = 174)
+        vm.flipSelectedStrokes(horizontal = true)
+        val flipped = vm.uiState.value.allStrokes.single { it.id == pastedId }
+        assertEquals(224f, flipped.points[0].x, 0.01f) // 2*174 - 124
+        assertEquals(124f, flipped.points[1].x, 0.01f) // 2*174 - 224
+
+        // Nudge by (10, 0)
+        vm.nudgeSelectedStrokes(10f, 0f)
+        val nudged = vm.uiState.value.allStrokes.single { it.id == pastedId }
+        assertEquals(234f, nudged.points[0].x, 0.01f)
+
+        // Bad payload is rejected
+        assertFalse(vm.pasteStrokesFromJson("hello"))
+        assertEquals(2, vm.uiState.value.allStrokes.size)
+    }
 }

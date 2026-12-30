@@ -553,4 +553,42 @@ class EvoProjectSerializerTest {
             assertTrue("version $v must be rejected", result.isFailure)
         }
     }
+
+    @Test
+    fun strokeListJsonRoundTripsForClipboard() {
+        val strokes = listOf(
+            DrawStroke(
+                id = 7L,
+                points = listOf(StrokePoint(1f, 2f, 0.5f), StrokePoint(3f, 4f)),
+                colorArgb = 0xFFEF4444L,
+                strokeWidth = 12f,
+                alpha = 0.9f,
+                brushType = BrushType.MARKER,
+                shapeTool = ShapeTool.RECTANGLE,
+                spraySeed = 9
+            )
+        )
+        val json = EvoProjectSerializer.serializeStrokesToJson(strokes)
+        val parsed = EvoProjectSerializer.parseStrokesFromJson(json).getOrThrow()
+        assertEquals(1, parsed.size)
+        assertEquals(0xFFEF4444L, parsed[0].colorArgb)
+        assertEquals(12f, parsed[0].strokeWidth, 0.001f)
+        assertEquals(BrushType.MARKER, parsed[0].brushType)
+        assertEquals(ShapeTool.RECTANGLE, parsed[0].shapeTool)
+        assertEquals(0.5f, parsed[0].points[0].pressure, 0.001f)
+    }
+
+    @Test
+    fun parseStrokesFromJsonAcceptsFullProjectLayers() {
+        val raw = """{"format":"evodraw","version":4,"layers":[{"id":1,"strokes":[{"points":[[1.0,1.0]]}]},{"id":2,"strokes":[{"points":[[2.0,2.0]]},{"points":[[3.0,3.0]]}]}]}"""
+        val parsed = EvoProjectSerializer.parseStrokesFromJson(raw).getOrThrow()
+        assertEquals(3, parsed.size)
+    }
+
+    @Test
+    fun parseStrokesFromJsonRejectsForeignPayloads() {
+        assertTrue(EvoProjectSerializer.parseStrokesFromJson("""{"format":"other","strokes":[]}""").isFailure)
+        assertTrue(EvoProjectSerializer.parseStrokesFromJson("not json at all").isFailure)
+        assertEquals(0, EvoProjectSerializer.parseStrokesFromJson("""{"format":"evodraw"}""").getOrThrow().size)
+    }
 }

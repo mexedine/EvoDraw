@@ -87,6 +87,34 @@ object EvoProjectSerializer {
         return strokesArray
     }
 
+    /** Serializes [strokes] as a minimal .evodraw document (top-level "strokes") — used for the clipboard. */
+    fun serializeStrokesToJson(strokes: List<DrawStroke>): String {
+        val root = JSONObject()
+        root.put("format", "evodraw")
+        root.put("version", 1)
+        root.put("strokes", serializeStrokes(strokes))
+        return root.toString()
+    }
+
+    /**
+     * Parses a clipboard payload back into strokes: accepts either a minimal
+     * top-level "strokes" document or a full project with "layers" (all layers flattened).
+     */
+    fun parseStrokesFromJson(jsonText: String): Result<List<DrawStroke>> = runCatching {
+        val root = JSONObject(jsonText)
+        require(root.optString("format", "evodraw") == "evodraw") { "Not an EvoDraw payload" }
+        when {
+            root.has("strokes") -> parseStrokes(root.getJSONArray("strokes"))
+            root.has("layers") -> {
+                val arr = root.getJSONArray("layers")
+                (0 until arr.length()).flatMap { i ->
+                    parseStrokes(arr.getJSONObject(i).optJSONArray("strokes") ?: JSONArray())
+                }
+            }
+            else -> emptyList()
+        }
+    }
+
     fun deserialize(jsonText: String): Result<EvoProjectData> {
         return runCatching {
             val root = JSONObject(jsonText)

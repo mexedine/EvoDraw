@@ -233,4 +233,12 @@
     <string name="layer_blend_mode">Blend mode</string>
     <string name="draw_mode">Gumuhit</string>
     <string name="canvas_talkback_description">Mode %1$s, %2$d (na) stroke, zoom %3$d%%</string>
+    <string name="copy_selection">Kopyahin ang napili</string>
+    <string name="paste">I-paste</string>
+    <string name="flip_horizontal">I-flip nang pahalang</string>
+    <string name="flip_vertical">I-flip nang patayo</string>
+    <string name="copied_count">%1$d (na) stroke na kinopya</string>
+    <string name="pasted_count">%1$d (na) stroke na na-paste</string>
+    <string name="nothing_selected">Walang napili</string>
+    <string name="clipboard_not_evodraw">Walang EvoDraw data sa clipboard</string>
 </resources>

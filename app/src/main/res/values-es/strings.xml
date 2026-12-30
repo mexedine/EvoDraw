@@ -233,4 +233,12 @@
     <string name="layer_blend_mode">Modo de mezcla</string>
     <string name="draw_mode">Dibujar</string>
     <string name="canvas_talkback_description">Modo %1$s, %2$d trazos, zoom %3$d%%</string>
+    <string name="copy_selection">Copiar selección</string>
+    <string name="paste">Pegar</string>
+    <string name="flip_horizontal">Voltear horizontal</string>
+    <string name="flip_vertical">Voltear vertical</string>
+    <string name="copied_count">%1$d trazos copiados</string>
+    <string name="pasted_count">%1$d trazos pegados</string>
+    <string name="nothing_selected">Nada seleccionado</string>
+    <string name="clipboard_not_evodraw">Sin datos de EvoDraw en el portapapeles</string>
 </resources>

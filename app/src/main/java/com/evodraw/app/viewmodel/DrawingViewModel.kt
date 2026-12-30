@@ -1034,6 +1034,99 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
         if (px == 0) null else 0xFF000000L or (px.toLong() and 0xFFFFFFL)
     }
 
+    /** JSON of the current selection (null when nothing is selected) — used for the clipboard. */
+    fun serializeSelectionToJson(): String? {
+        val state = _uiState.value
+        if (state.selectedStrokeIds.isEmpty()) return null
+        return EvoProjectSerializer.serializeStrokesToJson(
+            state.allStrokes.filter { it.id in state.selectedStrokeIds }
+        )
+    }
+
+    /**
+     * Pastes strokes from a clipboard JSON payload onto the active layer, offset by
+     * [offset] so pastes don't land exactly on top of the original. Returns false when
+     * the payload isn't valid EvoDraw data. The pasted strokes become the selection.
+     */
+    fun pasteStrokesFromJson(json: String, offset: Offset = Offset(24f, 24f)): Boolean {
+        val parsed = EvoProjectSerializer.parseStrokesFromJson(json).getOrNull() ?: return false
+        if (parsed.isEmpty()) return false
+        history.push(snapshotOf(_uiState.value))
+        soundEngine.playTouchPress()
+        val newIds = mutableSetOf<Long>()
+        _uiState.update { state ->
+            val active = state.layers.firstOrNull { it.id == state.activeLayerId }
+                ?: state.layers.lastOrNull()
+                ?: return@update state
+            val pasted = parsed.map { st ->
+                val id = strokeIdGen.getAndIncrement()
+                newIds.add(id)
+                translateStroke(st, offset.x, offset.y).copy(id = id)
+            }
+            state.copy(
+                layers = state.layers.map { layer ->
+                    if (layer.id == active.id) layer.copy(strokes = layer.strokes + pasted) else layer
+                },
+                selectedStrokeIds = newIds,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        scheduleAutoSave()
+        return true
+    }
+
+    /** Mirrors the selection horizontally or vertically around its bounds center (one undo step). */
+    fun flipSelectedStrokes(horizontal: Boolean) {
+        val state = _uiState.value
+        val bounds = state.selectionBounds
+        if (state.selectedStrokeIds.isEmpty() || bounds == null) return
+        history.push(snapshotOf(state))
+        val cx = (bounds.minX + bounds.maxX) / 2f
+        val cy = (bounds.minY + bounds.maxY) / 2f
+        val selected = state.selectedStrokeIds
+        _uiState.update { st ->
+            st.copy(
+                layers = st.layers.map { layer ->
+                    layer.copy(strokes = layer.strokes.map { s ->
+                        if (s.id in selected) {
+                            val pts = if (horizontal) {
+                                s.points.map { it.copy(x = 2f * cx - it.x) }
+                            } else {
+                                s.points.map { it.copy(y = 2f * cy - it.y) }
+                            }
+                            s.copy(points = pts)
+                        } else s
+                    })
+                },
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        soundEngine.playTouchPress()
+        scheduleAutoSave()
+    }
+
+    /** Nudges the selection by (dx, dy) — arrow keys; bursts coalesce into one undo step. */
+    private var lastNudgeMs = 0L
+    fun nudgeSelectedStrokes(dx: Float, dy: Float) {
+        if (!_uiState.value.hasSelection) return
+        val now = System.currentTimeMillis()
+        if (now - lastNudgeMs > 800L) history.push(snapshotOf(_uiState.value))
+        lastNudgeMs = now
+        moveSelectedBy(dx, dy)
+        _uiState.update { it.copy(canUndo = history.canUndo, canRedo = history.canRedo) }
+        scheduleAutoSave()
+    }
+
+    /** Selects every stroke on every layer (Ctrl+A). */
+    fun selectAllStrokes() {
+        val ids = _uiState.value.allStrokes.map { it.id }.toSet()
+        if (ids.isEmpty()) return
+        soundEngine.playTouchPress()
+        _uiState.update { it.copy(selectedStrokeIds = ids) }
+    }
+
     fun deleteSelectedStrokes() {
         val state = _uiState.value
         if (!state.hasSelection) return
