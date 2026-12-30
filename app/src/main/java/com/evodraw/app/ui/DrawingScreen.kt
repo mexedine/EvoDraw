@@ -1,7 +1,6 @@
 package com.evodraw.app.ui
 
 import android.Manifest
-import android.content.Context
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -341,16 +340,16 @@ fun DrawingScreen(
                 viewModel.deleteSelectedStrokes()
                 true
             }
-            key == Key.ArrowLeft && state.hasSelection -> {
+            key == Key.DirectionLeft && state.hasSelection -> {
                 viewModel.nudgeSelectedStrokes(if (event.isShiftPressed) -10f else -1f, 0f); true
             }
-            key == Key.ArrowRight && state.hasSelection -> {
+            key == Key.DirectionRight && state.hasSelection -> {
                 viewModel.nudgeSelectedStrokes(if (event.isShiftPressed) 10f else 1f, 0f); true
             }
-            key == Key.ArrowUp && state.hasSelection -> {
+            key == Key.DirectionUp && state.hasSelection -> {
                 viewModel.nudgeSelectedStrokes(0f, if (event.isShiftPressed) -10f else -1f); true
             }
-            key == Key.ArrowDown && state.hasSelection -> {
+            key == Key.DirectionDown && state.hasSelection -> {
                 viewModel.nudgeSelectedStrokes(0f, if (event.isShiftPressed) 10f else 1f); true
             }
             else -> false
