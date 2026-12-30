@@ -276,4 +276,6 @@
     <string name="hint_studio">Bottom bar ang brush/shape/color studios; sa customize sheet ang symmetry, snap, themes, at layout</string>
     <string name="hint_fill_text">Fill/text/eyedropper modes: tap ang saradong rehiyon, tap para maglagay ng teksto, tap para kumuha ng kulay</string>
     <string name="hint_export">Top bar: i-export ang PNG/JPEG/SVG/PDF/GIF, i-share, o mag-save ng .evodraw project</string>
+    <string name="layer_thumbnail">Preview ng layer %1$s</string>
+    <string name="layer_thumbnail_empty">Walang laman ang layer %1$s</string>
 </resources>

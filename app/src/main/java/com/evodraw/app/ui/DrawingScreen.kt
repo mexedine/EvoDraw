@@ -1372,6 +1372,7 @@ fun DrawingScreen(
         LayersSheet(
             layers = state.layers,
             activeLayerId = state.activeLayerId,
+            documentSize = state.documentSize,
             onSelectLayer = { viewModel.selectLayer(it) },
             onToggleVisible = { id, visible -> viewModel.setLayerVisible(id, visible) },
             onSetOpacity = { id, opacity -> viewModel.setLayerOpacity(id, opacity) },
