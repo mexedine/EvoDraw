@@ -263,4 +263,13 @@
     <string name="guide_density_coarse">Anchas</string>
     <string name="guide_density_default">Normal</string>
     <string name="guide_density_dense">Densas</string>
+    <string name="how_to_use">Cómo usar EvoDraw</string>
+    <string name="hint_draw">Dibuja con el dedo o el lápiz: la palma se ignora mientras el lápiz está abajo</string>
+    <string name="hint_zoom_pan">Pellizca para hacer zoom, arrastra con dos dedos para mover la hoja</string>
+    <string name="hint_undo">Deshacer y rehacer están en la barra superior (Ctrl+Z / Ctrl+Y con teclado)</string>
+    <string name="hint_layers">Hoja de capas: añade, reordena, oculta y ajusta los modos de mezcla</string>
+    <string name="hint_select">Modo selección: toca un trazo y arrastra para moverlo; los tiradores escalan y giran; la píldora copia, voltea, desplaza y borra</string>
+    <string name="hint_studio">La barra inferior abre los estudios de pincel, formas y color; la hoja de personalización tiene simetría, ajuste, temas y diseño</string>
+    <string name="hint_fill_text">Modos de relleno, texto y cuentagotas: toca una región cerrada, toca para poner texto, toca para muestrear un color</string>
+    <string name="hint_export">Barra superior: exporta PNG/JPEG/SVG/PDF/GIF, comparte o guarda un proyecto .evodraw editable</string>
 </resources>
