@@ -274,7 +274,7 @@ private fun LayerThumbnail(
 ) {
     val context = LocalContext.current
     val bitmap by produceState<Bitmap?>(initialValue = null, key1 = layer, key2 = documentSize) {
-        value = withContext(Dispatchers.Default) {
+        val rendered = withContext(Dispatchers.Default) {
             if (layer.visible && (layer.strokes.isNotEmpty() || layer.texts.isNotEmpty())) {
                 EvoBitmapRenderer.renderLayerToBitmap(
                     context,
@@ -289,6 +289,7 @@ private fun LayerThumbnail(
                 null
             }
         }
+        value = rendered
     }
     Box(
         modifier = modifier
