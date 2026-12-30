@@ -40,12 +40,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onStop() {
-        super.onStop()
+    override fun onPause() {
         // Best-effort: shrinks the window where the process can die with edits unsaved, but the
-        // write is async and is not guaranteed to finish before process death
+        // write is async and is not guaranteed to finish before process death. Pausing fires for
+        // every way of leaving the foreground (home, recents, another activity, split screen),
+        // while onStop is skipped when the activity stays visible.
         if (::viewModel.isInitialized) {
             viewModel.flushAutoSave()
         }
+        super.onPause()
     }
 }
