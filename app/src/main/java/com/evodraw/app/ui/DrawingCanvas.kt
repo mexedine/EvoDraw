@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.IntSize
 import com.evodraw.app.io.EvoLayerBitmapCache
 import com.evodraw.app.model.Bounds
 import com.evodraw.app.model.CanvasPattern
+import com.evodraw.app.model.PointerKind
+import com.evodraw.app.model.stylusTakeoverId
 import com.evodraw.app.model.DrawMode
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.Layer
@@ -179,9 +181,10 @@ fun DrawingCanvas(
                     var activePointerId: PointerId? = firstDown.id
                     var isMultitouchGesture = false
                     // Stylus input: ignore palm/finger contacts while the pen is down, and
-                    // route eraser-tip contact to the eraser brush
-                    val isStylus = firstDown.type == PointerType.Stylus || firstDown.type == PointerType.Eraser
-                    val eraserTip = firstDown.type == PointerType.Eraser
+                    // route eraser-tip contact to the eraser brush. A pen pressed while a
+                    // finger is tracked takes over (palm rejection, see stylusTakeoverId).
+                    var isStylus = firstDown.type == PointerType.Stylus || firstDown.type == PointerType.Eraser
+                    var eraserTip = firstDown.type == PointerType.Eraser
 
                     // screen = doc * (baseScale * zoom) + (baseOffset + pan)
                     fun screenToCanvas(pos: Offset): Offset {
@@ -319,6 +322,35 @@ fun DrawingCanvas(
                             }
                             event.changes.forEach { it.consume() }
                         } else if (!isMultitouchGesture) {
+                            // Palm rejection: a pen pressed mid-finger-gesture takes over the
+                            // stroke; the finger contact is abandoned, never merged into the ink
+                            if (!isStylus) {
+                                val takeoverId = stylusTakeoverId(
+                                    trackedId = activePointerId?.value ?: -1L,
+                                    trackedKind = PointerKind.TOUCH,
+                                    pressed = event.changes.filter { it.pressed }.map { ch ->
+                                        ch.id.value to when (ch.type) {
+                                            PointerType.Stylus -> PointerKind.STYLUS
+                                            PointerType.Eraser -> PointerKind.ERASER
+                                            else -> PointerKind.TOUCH
+                                        }
+                                    }
+                                )
+                                if (takeoverId != null) {
+                                    val pen = event.changes.first { it.id.value == takeoverId }
+                                    if (currentDrawMode == DrawMode.DRAW) onStrokeCancel()
+                                    activePointerId = pen.id
+                                    isStylus = true
+                                    eraserTip = pen.type == PointerType.Eraser
+                                    val pos = screenToCanvas(pen.position)
+                                    lastCanvasPos = pos
+                                    if (currentDrawMode == DrawMode.DRAW) {
+                                        onStrokeStart(pos, pen.pressure, eraserTip)
+                                    }
+                                    pen.consume()
+                                    continue
+                                }
+                            }
                             val tracked = event.changes.firstOrNull { it.id == activePointerId }
                             if (tracked == null || !tracked.pressed) {
                                 if (tracked != null) tracked.consume()
