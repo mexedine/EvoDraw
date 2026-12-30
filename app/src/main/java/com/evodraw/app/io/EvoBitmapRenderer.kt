@@ -537,7 +537,7 @@ object EvoBitmapRenderer {
                     0f
                 )
             }
-            paint.shader = gradientShader(stroke, colorWithAlpha, left, top, right, bottom)
+            shader = gradientShader(stroke, colorWithAlpha, left, top, right, bottom)
         }
 
         when (stroke.shapeTool) {

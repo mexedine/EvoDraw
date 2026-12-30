@@ -171,6 +171,7 @@ class EvoSoundEngine(context: Context) {
         BrushType.SPRAY -> 1.32f
         BrushType.DASHED -> 1.22f
         BrushType.GLOW -> 1.40f
+        BrushType.GRADIENT -> 1.25f
         BrushType.ERASER -> 0.85f
     }
 
