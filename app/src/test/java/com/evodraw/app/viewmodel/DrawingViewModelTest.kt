@@ -13,6 +13,7 @@ import com.evodraw.app.model.Layer
 import com.evodraw.app.model.StrokePoint
 import com.evodraw.app.data.AutoSaveRepository
 import com.evodraw.app.model.SymmetryMode
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -46,7 +47,8 @@ class DrawingViewModelTest {
         AutoSaveRepository(app).clear()
     }
 
-    private fun newViewModel() = DrawingViewModel(app)
+    private fun newViewModel(ioDispatcher: CoroutineDispatcher? = null) =
+        if (ioDispatcher == null) DrawingViewModel(app) else DrawingViewModel(app, ioDispatcher)
 
     @Test
     fun strokeLifecycleUndoRedo() {
@@ -339,18 +341,42 @@ class DrawingViewModelTest {
     fun autoSaveRoundTripsAcrossViewModelInstances() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
-            val vm1 = newViewModel()
+            val io = StandardTestDispatcher(testScheduler)
+            val vm1 = newViewModel(io)
             vm1.updateCanvasSize(IntSize(1080, 1920))
             vm1.startStroke(Offset(10f, 10f))
             vm1.appendStrokePoint(Offset(100f, 200f), 200f)
             vm1.finishStroke()
             advanceUntilIdle() // flush the debounced autosave
 
-            val vm2 = newViewModel()
+            val vm2 = newViewModel(io)
             assertTrue(vm2.consumeRestoredSession())
             assertEquals(1, vm2.uiState.value.strokes.size)
             assertEquals(1080, vm2.uiState.value.documentSize.width)
             assertEquals(1920, vm2.uiState.value.documentSize.height)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun flushAutoSaveWritesWithoutWaitingForTheDebounce() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val io = StandardTestDispatcher(testScheduler)
+            val vm = newViewModel(io)
+            vm.startStroke(Offset(10f, 10f))
+            vm.appendStrokePoint(Offset(30f, 40f), 30f)
+            vm.finishStroke()
+
+            // The debounce (300 ms) has not elapsed; backgrounding the app flushes immediately
+            vm.flushAutoSave().join()
+            advanceUntilIdle()
+
+            val saved = AutoSaveRepository(app).load()
+            assertNotNull(saved)
+            assertEquals(1, saved!!.strokes.size)
+            assertEquals(2, saved.strokes.single().points.size)
         } finally {
             Dispatchers.resetMain()
         }

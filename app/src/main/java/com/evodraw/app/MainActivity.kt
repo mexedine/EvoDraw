@@ -39,4 +39,12 @@ class MainActivity : ComponentActivity() {
             viewModel.handleExternalIntent(intent)
         }
     }
+
+    override fun onStop() {
+        super.onStop()
+        // Flush the debounced autosave before the process can be killed in the background
+        if (::viewModel.isInitialized) {
+            viewModel.flushAutoSave()
+        }
+    }
 }

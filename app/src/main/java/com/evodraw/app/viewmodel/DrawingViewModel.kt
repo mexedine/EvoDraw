@@ -49,6 +49,7 @@ import com.evodraw.app.model.TouchRippleEvent
 import com.evodraw.app.model.UiCustomization
 import com.evodraw.app.model.ViewportMath
 import com.evodraw.app.model.simplifyRdp
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -60,6 +61,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
@@ -110,7 +113,11 @@ data class DrawingUiState(
     val hasSelection: Boolean get() = selectedStrokeIds.isNotEmpty()
 }
 
-class DrawingViewModel(application: Application) : AndroidViewModel(application) {
+class DrawingViewModel @JvmOverloads constructor(
+    application: Application,
+    // Injected so unit tests can keep autosave on the test dispatcher
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+) : AndroidViewModel(application) {
     private val prefsRepo = PreferencesRepository(application)
     private val autoSaveRepo = AutoSaveRepository(application)
     val soundEngine = EvoSoundEngine(application)
@@ -153,6 +160,13 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
     val uiState: StateFlow<DrawingUiState> = _uiState.asStateFlow()
 
     private var autoSaveJob: Job? = null
+    // Serializes autosave writes so a flush and a debounced save can never interleave
+    private val saveMutex = Mutex()
+    private val encodeLock = Any()
+    // JPEG+Base64 of the reference image is expensive and the bitmap is replaced (never mutated)
+    // when the user imports a new one, so cache the encoding by identity
+    private var cachedBackgroundBitmap: Bitmap? = null
+    private var cachedBackgroundBase64: String? = null
     private var restoredSession = false
 
     init {
@@ -180,7 +194,7 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
 
     private fun restoreAutoSave() {
         val project = autoSaveRepo.load() ?: return
-        val bgBitmap = project.backgroundImageBase64?.let { EvoFileManager.decodeBitmapImage(it) }
+        val restoredBackground = project.backgroundImageBase64
         _uiState.update { state ->
             val doc = if (project.canvasWidth > 0 && project.canvasHeight > 0) {
                 IntSize(project.canvasWidth, project.canvasHeight)
@@ -222,13 +236,27 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
                 documentSize = doc,
                 layers = layers,
                 activeLayerId = layers.last().id,
-                backgroundBitmap = bgBitmap,
+                backgroundBitmap = null,
                 uiCustomization = updatedUi,
                 canUndo = false,
                 canRedo = false
             )
         }
-        restoredSession = _uiState.value.hasAnyStrokes || _uiState.value.backgroundBitmap != null
+        // Decoding the embedded JPEG is the expensive part of restore; keep it off the first frame
+        if (restoredBackground != null) {
+            viewModelScope.launch {
+                val bitmap = withContext(ioDispatcher) {
+                    EvoFileManager.decodeBitmapImage(restoredBackground)
+                }
+                if (bitmap != null) {
+                    _uiState.update {
+                        // Don't clobber a reference image the user imported before the decode landed
+                        if (it.backgroundBitmap == null) it.copy(backgroundBitmap = bitmap) else it
+                    }
+                }
+            }
+        }
+        restoredSession = _uiState.value.hasAnyStrokes || restoredBackground != null
         // Restored layers keep their original ids — move the generator past them so
         // addLayer() can never mint a duplicate layer id
         bumpLayerIdGen(_uiState.value.layers)
@@ -244,8 +272,17 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
         autoSaveJob?.cancel()
         autoSaveJob = viewModelScope.launch {
             delay(AUTO_SAVE_DELAY_MS)
-            autoSaveRepo.save(toProjectData())
+            persistAutoSave()
         }
+    }
+
+    /**
+     * Writes the drawing right away instead of waiting for the debounce, e.g. when the app
+     * leaves the foreground and the process may be killed while backgrounded.
+     */
+    fun flushAutoSave(): Job {
+        autoSaveJob?.cancel()
+        return viewModelScope.launch { persistAutoSave() }.also { autoSaveJob = it }
     }
 
     fun updateCanvasSize(size: IntSize) {
@@ -669,7 +706,11 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
 
     fun toProjectData(): EvoProjectData {
         val state = _uiState.value
-        return EvoProjectData(
+        return projectDataOf(state, backgroundImageBase64(state.backgroundBitmap))
+    }
+
+    private fun projectDataOf(state: DrawingUiState, backgroundImageBase64: String?): EvoProjectData =
+        EvoProjectData(
             // Single source of truth for the format version
             version = EvoProjectSerializer.CURRENT_VERSION,
             canvasBackgroundArgb = state.uiCustomization.canvasBackgroundArgb,
@@ -678,8 +719,34 @@ class DrawingViewModel(application: Application) : AndroidViewModel(application)
             canvasWidth = state.documentSize.width,
             canvasHeight = state.documentSize.height,
             // Embed the reference image (downscaled) so projects keep it across save/reopen
-            backgroundImageBase64 = state.backgroundBitmap?.let { EvoFileManager.encodeBitmapImage(it) }
+            backgroundImageBase64 = backgroundImageBase64
         )
+
+    /**
+     * Snapshot + encode + write, with everything expensive on [ioDispatcher]. The state itself
+     * is snapshotted synchronously so the save reflects exactly what was on screen.
+     */
+    private suspend fun persistAutoSave() {
+        val state = _uiState.value
+        saveMutex.withLock {
+            withContext(ioDispatcher) {
+                autoSaveRepo.save(projectDataOf(state, backgroundImageBase64(state.backgroundBitmap)))
+            }
+        }
+    }
+
+    /** Cached JPEG+Base64 of the reference image; re-encodes only when the bitmap changes. */
+    private fun backgroundImageBase64(bitmap: Bitmap?): String? {
+        if (bitmap == null) return null
+        synchronized(encodeLock) {
+            if (cachedBackgroundBitmap === bitmap) return cachedBackgroundBase64
+        }
+        val encoded = EvoFileManager.encodeBitmapImage(bitmap)
+        synchronized(encodeLock) {
+            cachedBackgroundBitmap = bitmap
+            cachedBackgroundBase64 = encoded
+        }
+        return encoded
     }
 
     /**
