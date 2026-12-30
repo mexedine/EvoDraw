@@ -1,5 +1,6 @@
 package com.evodraw.app.ui
 
+import android.content.Context
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -14,6 +15,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
@@ -105,11 +107,9 @@ fun DrawScope.drawCanvasPattern(
     }
 }
 
-/**
- * Draws a stroke segment-by-segment so each segment's width follows the local pressure.
+/** Draws a stroke segment-by-segment so each segment's width follows the local pressure.
  * Used only when the stroke actually carries pressure data; otherwise the single-width
- * smooth path is both prettier and cheaper.
- */
+ * smooth path is both prettier and cheaper. */
 private fun DrawScope.drawPressureSegments(
     pts: List<StrokePoint>,
     color: Color,
@@ -123,19 +123,17 @@ private fun DrawScope.drawPressureSegments(
     }
 }
 
-
-/**
- * Stamp-engine preview. Same dabs as the bitmap and SVG backends, so what the finger sees during
- * the stroke is what gets committed and exported.
- */
+/** Stamp-engine preview. Same dabs as the bitmap and SVG backends, so what the finger sees during
+ * the stroke is what gets committed and exported. */
 private fun DrawScope.drawEngineStamps(stroke: DrawStroke, spec: BrushSpec) {
+    val context: Context = LocalContext.current
     val stamps = BrushStamper.plan(stroke, spec)
     if (stamps.isEmpty()) return
     val eraser = StampPainter.isEraser(stroke, spec)
     val strokeAlpha = stroke.alpha.coerceIn(0.05f, 1f)
     val blend = if (eraser) BlendMode.Clear else spec.composite.blend.toComposeBlendMode()
     for (stamp in stamps) {
-        for (dab in StampPainter.dabs(stroke, spec, stamp)) {
+        for (dab in StampPainter.dabs(context, stroke, spec, stamp)) {
             val color = Color(dab.colorArgb.toInt()).copy(alpha = (dab.alpha * strokeAlpha).coerceIn(0f, 1f))
             val tip = dab.draw
             if (tip.isEllipse) {
@@ -147,6 +145,9 @@ private fun DrawScope.drawEngineStamps(stroke: DrawStroke, spec: BrushSpec) {
                         blendMode = blend
                     )
                 }
+            } else if (tip.hasMask) {
+                // Draw textured tip using the alpha mask
+                drawTextureTip(tip, color, blend)
             } else {
                 val path = Path().apply {
                     moveTo(tip.xs[0], tip.ys[0])
@@ -156,6 +157,34 @@ private fun DrawScope.drawEngineStamps(stroke: DrawStroke, spec: BrushSpec) {
                 drawPath(path, color, blendMode = blend)
             }
         }
+    }
+}
+
+/** Draws a textured tip by tiling/stretching the alpha mask. */
+private fun DrawScope.drawTextureTip(
+    tip: StampGeometry.TipDraw,
+    color: Color,
+    blendMode: BlendMode
+) {
+    tip.maskBitmap?.let { mask ->
+        // Create a bitmap shader from the mask
+        val shader = androidx.compose.ui.graphics.Brush.imageShader(
+            image = mask.asImageBitmap(),
+            tileX = androidx.compose.ui.graphics.TileMode.Clamp,
+            tileY = androidx.compose.ui.graphics.TileMode.Clamp
+        )
+        val rect = androidx.compose.ui.geometry.Rect(
+            left = tip.cx - tip.rx,
+            top = tip.cy - tip.ry,
+            right = tip.cx + tip.rx,
+            bottom = tip.cy + tip.ry
+        )
+        drawRect(
+            brush = shader,
+            topLeft = rect.topLeft,
+            size = rect.size,
+            blendMode = blendMode
+        )
     }
 }
 
