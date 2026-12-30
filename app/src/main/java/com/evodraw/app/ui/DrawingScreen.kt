@@ -412,6 +412,7 @@ fun DrawingScreen(
                     EvoFileManager.encodeBitmapImage(it, maxEdge = 1600, quality = 80)
                 }
                 val svg = SvgExporter.exportSvg(
+                    context = context,
                     width = state.documentSize.width,
                     height = state.documentSize.height,
                     layers = state.layers,
