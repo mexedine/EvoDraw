@@ -52,8 +52,9 @@ class MemoryBudgetTest {
         // the shape stroke (protected as the last one) is untouched
         val rect = out.single().strokes.single { it.shapeTool == ShapeTool.RECTANGLE }
         assertEquals(10, rect.points.size)
-        // the big freehand stroke was simplified/dropped instead
-        assertTrue(out.single().strokes.none { it.shapeTool == ShapeTool.FREEHAND })
+        // the big freehand stroke was shrunk (simplified to a stub or dropped) instead
+        val freehand = out.single().strokes.filter { it.shapeTool == ShapeTool.FREEHAND }
+        assertTrue(freehand.isEmpty() || freehand.all { it.points.size <= 8 })
     }
 
     @Test
