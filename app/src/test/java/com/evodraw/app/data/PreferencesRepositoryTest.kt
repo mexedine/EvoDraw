@@ -40,7 +40,11 @@ class PreferencesRepositoryTest {
             customAccentArgb = 0xFF00E5FFL,
             canvasBackgroundArgb = 0xFF090812L,
             canvasPattern = CanvasPattern.DOT_GRID,
-            compactFloatingBars = true
+            compactFloatingBars = true,
+            largeTouchTargets = true,
+            textScale = 1.1f,
+            guideSpacingPx = 24f,
+            themePreset = EvoThemePreset.EMBER
         )
         repo.saveUiCustomization(custom)
         assertEquals(custom, repo.loadUiCustomization())
