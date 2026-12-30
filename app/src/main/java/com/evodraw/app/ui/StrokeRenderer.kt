@@ -17,6 +17,11 @@ import androidx.compose.ui.graphics.lerp
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
+import com.evodraw.app.model.brush.BrushRegistry
+import com.evodraw.app.model.brush.BrushSpec
+import com.evodraw.app.model.brush.BrushStamper
+import com.evodraw.app.model.brush.StampBlend
+import com.evodraw.app.model.brush.StampPainter
 import com.evodraw.app.model.ShapeTool
 import com.evodraw.app.model.arrowHead
 import com.evodraw.app.model.arrowHeadLength
@@ -117,6 +122,51 @@ private fun DrawScope.drawPressureSegments(
     }
 }
 
+
+/**
+ * Stamp-engine preview. Same dabs as the bitmap and SVG backends, so what the finger sees during
+ * the stroke is what gets committed and exported.
+ */
+private fun DrawScope.drawEngineStamps(stroke: DrawStroke, spec: BrushSpec) {
+    val stamps = BrushStamper.plan(stroke, spec)
+    if (stamps.isEmpty()) return
+    val eraser = StampPainter.isEraser(stroke, spec)
+    val strokeAlpha = stroke.alpha.coerceIn(0.05f, 1f)
+    val blend = if (eraser) BlendMode.Clear else spec.composite.blend.toComposeBlendMode()
+    for (stamp in stamps) {
+        for (dab in StampPainter.dabs(stroke, spec, stamp)) {
+            val color = Color(dab.colorArgb.toInt()).copy(alpha = (dab.alpha * strokeAlpha).coerceIn(0f, 1f))
+            val tip = dab.draw
+            if (tip.isEllipse) {
+                rotate(degrees = tip.angleDeg, pivot = Offset(tip.cx, tip.cy)) {
+                    drawOval(
+                        color = color,
+                        topLeft = Offset(tip.cx - tip.rx, tip.cy - tip.ry),
+                        size = Size(tip.rx * 2f, tip.ry * 2f),
+                        blendMode = blend
+                    )
+                }
+            } else {
+                val path = Path().apply {
+                    moveTo(tip.xs[0], tip.ys[0])
+                    for (i in 1 until tip.xs.size) lineTo(tip.xs[i], tip.ys[i])
+                    close()
+                }
+                drawPath(path, color, blendMode = blend)
+            }
+        }
+    }
+}
+
+private fun StampBlend.toComposeBlendMode(): BlendMode = when (this) {
+    StampBlend.NORMAL -> BlendMode.SrcOver
+    StampBlend.MULTIPLY -> BlendMode.Multiply
+    StampBlend.SCREEN -> BlendMode.Screen
+    StampBlend.ADD -> BlendMode.Plus
+    StampBlend.DARKEN -> BlendMode.Darken
+    StampBlend.LIGHTEN -> BlendMode.Lighten
+}
+
 fun DrawScope.drawEvoStroke(stroke: DrawStroke) {
     val pts = stroke.points
     if (pts.isEmpty()) return
@@ -140,6 +190,11 @@ fun DrawScope.drawEvoStroke(stroke: DrawStroke) {
 
     if (stroke.shapeTool != ShapeTool.FREEHAND && pts.size >= 2) {
         drawShapeStroke(stroke, baseColor)
+        return
+    }
+
+    BrushRegistry.find(stroke.brushId)?.let { spec ->
+        drawEngineStamps(stroke, spec)
         return
     }
 

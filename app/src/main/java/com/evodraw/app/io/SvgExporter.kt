@@ -4,6 +4,11 @@ import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
+import com.evodraw.app.model.brush.BrushRegistry
+import com.evodraw.app.model.brush.BrushSpec
+import com.evodraw.app.model.brush.BrushStamper
+import com.evodraw.app.model.brush.StampBlend
+import com.evodraw.app.model.brush.StampPainter
 import com.evodraw.app.model.Layer
 import com.evodraw.app.model.ShapeTool
 import com.evodraw.app.model.arrowHead
@@ -120,12 +125,67 @@ object SvgExporter {
         sb.append("\n")
     }
 
+
+    /** Stamp-engine export: one ellipse/polygon per dab, matching the on-screen dabs exactly. */
+    private fun appendEngineStamps(
+        sb: StringBuilder,
+        stroke: DrawStroke,
+        spec: BrushSpec,
+        color: String,
+        bgHex: String
+    ) {
+        val stamps = BrushStamper.plan(stroke, spec)
+        if (stamps.isEmpty()) return
+        val eraser = StampPainter.isEraser(stroke, spec)
+        val strokeAlpha = stroke.alpha.coerceIn(0.05f, 1f)
+        val cssBlend = if (eraser) null else spec.composite.blend.toCssBlend()
+        sb.append("<g")
+        cssBlend?.let { sb.append(""" style="mix-blend-mode:$it"""") }
+        sb.append(">\n")
+        for (stamp in stamps) {
+            for (dab in StampPainter.dabs(stroke, spec, stamp)) {
+                val fill = if (eraser) bgHex else hex(dab.colorArgb)
+                val opacity = fmt((dab.alpha * strokeAlpha).coerceIn(0f, 1f))
+                val tip = dab.draw
+                if (tip.isEllipse) {
+                    sb.append(
+                        """<ellipse cx="${fmt(tip.cx)}" cy="${fmt(tip.cy)}" rx="${fmt(tip.rx)}" ry="${fmt(tip.ry)}"""" +
+                            """ transform="rotate(${fmt(tip.angleDeg)} ${fmt(tip.cx)} ${fmt(tip.cy)})"""" +
+                            """ fill="$fill" fill-opacity="$opacity"/>"""
+                    )
+                } else {
+                    val points = StringBuilder()
+                    for (i in tip.xs.indices) {
+                        if (i > 0) points.append(' ')
+                        points.append(fmt(tip.xs[i])).append(',').append(fmt(tip.ys[i]))
+                    }
+                    sb.append("""<polygon points="$points" fill="$fill" fill-opacity="$opacity"/>""")
+                }
+            }
+        }
+        sb.append("</g>\n")
+    }
+
+    private fun StampBlend.toCssBlend(): String? = when (this) {
+        StampBlend.NORMAL -> null
+        StampBlend.MULTIPLY -> "multiply"
+        StampBlend.SCREEN -> "screen"
+        StampBlend.ADD -> "plus-lighter"
+        StampBlend.DARKEN -> "darken"
+        StampBlend.LIGHTEN -> "lighten"
+    }
+
     private fun appendStroke(sb: StringBuilder, stroke: DrawStroke, bgHex: String) {
         val pts = stroke.points
         if (pts.isEmpty()) return
         val color = if (stroke.brushType == BrushType.ERASER) bgHex else hex(stroke.colorArgb)
         val alpha = stroke.alpha.coerceIn(0.05f, 1f)
         val w = stroke.strokeWidth
+
+        BrushRegistry.find(stroke.brushId)?.let { spec ->
+            appendEngineStamps(sb, stroke, spec, color, bgHex)
+            return
+        }
 
         // Gradient strokes reference a per-stroke <linearGradient> def instead of a flat color
         val gradRef = if (stroke.brushType == BrushType.GRADIENT) {

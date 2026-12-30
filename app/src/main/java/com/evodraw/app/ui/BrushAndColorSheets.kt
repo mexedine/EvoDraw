@@ -46,6 +46,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -74,6 +75,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.evodraw.app.model.BrushType
+import com.evodraw.app.model.brush.BrushSpec
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.ShapeTool
@@ -86,6 +88,11 @@ import com.evodraw.app.R
 @Composable
 fun BrushStudioSheet(
     selectedBrush: BrushType,
+    selectedBrushId: String?,
+    libraryBrushes: List<BrushSpec>,
+    onSelectLibraryBrush: (String?) -> Unit,
+    onEditBrush: (BrushSpec) -> Unit,
+    onCreateBrush: () -> Unit,
     selectedShapeTool: ShapeTool,
     brushSize: Float,
     brushAlpha: Float,
@@ -152,10 +159,40 @@ fun BrushStudioSheet(
                                 brushType = selectedBrush,
                                 shapeTool = selectedShapeTool,
                                 spraySeed = 12345,
-                                gradientColorArgb = if (selectedBrush == BrushType.GRADIENT) gradientColorArgb else null
+                                gradientColorArgb = if (selectedBrush == BrushType.GRADIENT) gradientColorArgb else null,
+                                brushId = selectedBrushId
                             )
                         )
                     }
+                }
+            }
+
+            // Library presets (v5 stamp engine). Legacy keeps the classic brushType rendering.
+            Text(stringResource(R.string.brush_library), style = MaterialTheme.typography.titleSmall)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = selectedBrushId == null,
+                    onClick = { onSelectLibraryBrush(null) },
+                    label = { Text(stringResource(R.string.brush_library_legacy)) }
+                )
+                for (spec in libraryBrushes) {
+                    FilterChip(
+                        selected = selectedBrushId == spec.id,
+                        onClick = { onSelectLibraryBrush(spec.id) },
+                        label = { Text(spec.name) }
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onCreateBrush) { Text(stringResource(R.string.brush_maker_new)) }
+                val current = libraryBrushes.firstOrNull { it.id == selectedBrushId }
+                if (current != null) {
+                    TextButton(onClick = { onEditBrush(current) }) { Text(stringResource(R.string.brush_maker_edit)) }
                 }
             }
 

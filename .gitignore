@@ -17,3 +17,7 @@ bin/
 gen/
 out/
 local.properties
+
+# Agent scratch and memory
+.agents_tmp/
+.openhands/

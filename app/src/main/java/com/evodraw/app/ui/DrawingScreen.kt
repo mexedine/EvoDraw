@@ -112,6 +112,9 @@ import com.evodraw.app.io.EvoPdfExporter
 import com.evodraw.app.io.EvoPrintHelper
 import com.evodraw.app.io.SvgExporter
 import com.evodraw.app.model.BrushType
+import com.evodraw.app.model.brush.BrushSpec
+import com.evodraw.app.model.brush.BrushCategory
+import com.evodraw.app.model.brush.TipShape
 import com.evodraw.app.model.PrintOrientationMode
 import com.evodraw.app.model.ShakeDetector
 import com.evodraw.app.model.DrawMode
@@ -134,6 +137,7 @@ fun DrawingScreen(
     viewModel: DrawingViewModel
 ) {
     val state by viewModel.uiState.collectAsState()
+    val libraryBrushes by viewModel.brushRepository.brushes.collectAsState()
     val evoColors = LocalEvoThemeColors.current
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -141,6 +145,7 @@ fun DrawingScreen(
     val scope = rememberCoroutineScope()
 
     var showBrushSheet by remember { mutableStateOf(false) }
+    var makerBrush by remember { mutableStateOf<BrushSpec?>(null) }
     var showColorSheet by remember { mutableStateOf(false) }
     var showCustomizeSheet by remember { mutableStateOf(false) }
     var showExportImportSheet by remember { mutableStateOf(false) }
@@ -1154,9 +1159,33 @@ fun DrawingScreen(
         }
     }
 
+    if (makerBrush != null) {
+        BrushMakerSheet(
+            initial = makerBrush!!,
+            strokeColorArgb = state.selectedColorArgb,
+            brushSize = state.brushSize,
+            brushAlpha = state.brushAlpha,
+            onSave = { spec ->
+                viewModel.saveCustomBrush(spec)
+                viewModel.selectLibraryBrush(spec.id)
+                makerBrush = null
+            },
+            onDelete = { id ->
+                viewModel.deleteCustomBrush(id)
+                makerBrush = null
+            },
+            onDismiss = { makerBrush = null }
+        )
+    }
+
     if (showBrushSheet) {
         BrushStudioSheet(
             selectedBrush = state.selectedBrush,
+            selectedBrushId = state.selectedBrushId,
+            libraryBrushes = libraryBrushes,
+            onSelectLibraryBrush = { viewModel.selectLibraryBrush(it) },
+            onEditBrush = { makerBrush = it },
+            onCreateBrush = { makerBrush = defaultNewBrush() },
             selectedShapeTool = state.selectedShapeTool,
             brushSize = state.brushSize,
             brushAlpha = state.brushAlpha,
@@ -1528,3 +1557,11 @@ fun DrawingScreen(
         )
     }
 }
+
+/** Blank brush used when the user taps "New brush…": a plain round pen they can tune. */
+internal fun defaultNewBrush(): BrushSpec = BrushSpec(
+    id = "user.new",
+    name = "New brush",
+    category = BrushCategory.INK,
+    tip = TipShape.CIRCLE.let { com.evodraw.app.model.brush.TipSpec(shape = it) }
+)

@@ -1,6 +1,8 @@
 package com.evodraw.app.io
 
 import com.evodraw.app.model.BlendMode
+import com.evodraw.app.model.brush.BrushRegistry
+import com.evodraw.app.model.brush.BrushSpec
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.CanvasText
@@ -13,7 +15,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object EvoProjectSerializer {
-    const val CURRENT_VERSION = 4
+    const val CURRENT_VERSION = 5
 
     fun serialize(project: EvoProjectData): String {
         val root = JSONObject()
@@ -55,6 +57,11 @@ object EvoProjectSerializer {
             layersArray.put(lObj)
         }
         root.put("layers", layersArray)
+        // v5: the brush snapshots the document uses, so the file stands alone
+        val brushes = project.brushes.ifEmpty { referencedBrushes(project.layers) }
+        if (brushes.isNotEmpty()) {
+            root.put("brushes", EvoBrushJson.encodeArray(brushes))
+        }
         return root.toString()
     }
 
@@ -67,6 +74,7 @@ object EvoProjectSerializer {
             sObj.put("strokeWidth", stroke.strokeWidth.toDouble())
             sObj.put("alpha", stroke.alpha.toDouble())
             sObj.put("brushType", stroke.brushType.name)
+            stroke.brushId?.let { sObj.put("brushId", it) }
             sObj.put("shapeTool", stroke.shapeTool.name)
             sObj.put("spraySeed", stroke.spraySeed)
             if (stroke.filled) sObj.put("filled", true)
@@ -92,10 +100,21 @@ object EvoProjectSerializer {
     fun serializeStrokesToJson(strokes: List<DrawStroke>): String {
         val root = JSONObject()
         root.put("format", "evodraw")
-        root.put("version", 1)
+        root.put("version", CURRENT_VERSION)
         root.put("strokes", serializeStrokes(strokes))
+        // Pasting into another document must keep the brushes these strokes were drawn with
+        val brushes = strokes.mapNotNull { BrushRegistry.find(it.brushId) }.distinctBy { it.id }
+        if (brushes.isNotEmpty()) root.put("brushes", EvoBrushJson.encodeArray(brushes))
         return root.toString()
     }
+
+    /** Snapshots referenced by [layers], deduped, used when a project does not carry a table. */
+    private fun referencedBrushes(layers: List<Layer>): List<BrushSpec> =
+        layers.asSequence()
+            .flatMap { it.strokes.asSequence() }
+            .mapNotNull { BrushRegistry.find(it.brushId) }
+            .distinctBy { it.id }
+            .toList()
 
     /**
      * Parses a clipboard payload back into strokes: accepts either a minimal
@@ -104,6 +123,7 @@ object EvoProjectSerializer {
     fun parseStrokesFromJson(jsonText: String): Result<List<DrawStroke>> = runCatching {
         val root = JSONObject(jsonText)
         require(root.optString("format", "evodraw") == "evodraw") { "Not an EvoDraw payload" }
+        root.optJSONArray("brushes")?.let { BrushRegistry.registerProject(EvoBrushJson.decodeArray(it)) }
         when {
             root.has("strokes") -> parseStrokes(root.getJSONArray("strokes"))
             root.has("layers") -> {
@@ -127,6 +147,11 @@ object EvoProjectSerializer {
             require(version in 1..CURRENT_VERSION) {
                 "Unsupported project version: $version (this app supports up to $CURRENT_VERSION)"
             }
+            // v5 brush snapshots: register first so strokes parsed below resolve immediately
+            val brushes = root.optJSONArray("brushes")
+                ?.let { runCatching { EvoBrushJson.decodeArray(it) }.getOrDefault(emptyList()) }
+                ?: emptyList()
+            if (brushes.isNotEmpty()) BrushRegistry.registerProject(brushes)
             val bgArgb = root.optLong("canvasBackgroundArgb", 0xFFFFFFFFL)
             val patternName = root.optString("canvasPattern", CanvasPattern.SOLID.name)
             val pattern = enumOrDefault(patternName, CanvasPattern.SOLID)
@@ -173,7 +198,8 @@ object EvoProjectSerializer {
                 // v1 files have no dimensions; 0 keeps meaning "unknown / legacy"
                 canvasWidth = root.optInt("canvasWidth", 0).coerceAtLeast(0),
                 canvasHeight = root.optInt("canvasHeight", 0).coerceAtLeast(0),
-                backgroundImageBase64 = if (root.isNull("backgroundImage")) null else root.optString("backgroundImage", null)
+                backgroundImageBase64 = if (root.isNull("backgroundImage")) null else root.optString("backgroundImage", null),
+                brushes = brushes
             )
         }
     }
@@ -245,7 +271,8 @@ object EvoProjectSerializer {
                         filled = sObj.optBoolean("filled", false),
                         gradientColorArgb = if (sObj.has("gradientColorArgb") && !sObj.isNull("gradientColorArgb")) {
                             sObj.optLong("gradientColorArgb")
-                        } else null
+                        } else null,
+                        brushId = sObj.optString("brushId").takeIf { it.isNotBlank() }
                     )
                 )
             }

@@ -12,11 +12,13 @@ import androidx.lifecycle.viewModelScope
 import com.evodraw.app.R
 import com.evodraw.app.audio.EvoSoundEngine
 import com.evodraw.app.data.AutoSaveRepository
+import com.evodraw.app.data.BrushRepository
 import com.evodraw.app.data.PreferencesRepository
 import com.evodraw.app.io.EvoBitmapRenderer
 import com.evodraw.app.io.EvoFileManager
 import com.evodraw.app.io.EvoProjectSerializer
 import com.evodraw.app.model.BrushType
+import com.evodraw.app.model.brush.BrushSpec
 import com.evodraw.app.model.CanvasHistory
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.CanvasText
@@ -81,6 +83,8 @@ data class DrawingUiState(
     val canRedo: Boolean = false,
     val activeStroke: DrawStroke? = null,
     val selectedBrush: BrushType = BrushType.PEN,
+    // v5 library brush; when set, new strokes carry it and the stamp engine draws them
+    val selectedBrushId: String? = null,
     val lastNonEraserBrush: BrushType = BrushType.PEN,
     val selectedShapeTool: ShapeTool = ShapeTool.FREEHAND,
     val selectedColorArgb: Long = 0xFF111827L,
@@ -127,6 +131,9 @@ class DrawingViewModel @JvmOverloads constructor(
 ) : AndroidViewModel(application) {
     private val prefsRepo = PreferencesRepository(application)
     private val autoSaveRepo = AutoSaveRepository(application)
+
+    /** Built-in catalog + user brushes; the picker and the maker both talk to this. */
+    val brushRepository = BrushRepository(application)
     val soundEngine = EvoSoundEngine(application)
 
     private val strokeIdGen = AtomicLong(1L)
@@ -181,6 +188,10 @@ class DrawingViewModel @JvmOverloads constructor(
     private var restoredSession = false
 
     init {
+        viewModelScope.launch {
+            // Built-in presets are data (assets/brushes/catalog.json), loaded off the main thread
+            brushRepository.ensureLoaded()
+        }
         restoreAutoSave()
         // Don't greet users who came back to an existing drawing
         _uiState.update {
@@ -306,6 +317,7 @@ class DrawingViewModel @JvmOverloads constructor(
             strokeWidth = state.brushSize,
             alpha = state.brushAlpha,
             brushType = effectiveBrush,
+            brushId = state.selectedBrushId,
             shapeTool = state.selectedShapeTool,
             spraySeed = Random.nextInt(),
             gradientColorArgb = if (effectiveBrush == BrushType.GRADIENT) state.gradientColorArgb else null
@@ -454,6 +466,26 @@ class DrawingViewModel @JvmOverloads constructor(
             )
         }
         scheduleAutoSave()
+    }
+
+    /** Selects a library brush (or null for the legacy brushType path). */
+    fun selectLibraryBrush(specId: String?) {
+        _uiState.update { it.copy(selectedBrushId = specId) }
+    }
+
+    fun saveCustomBrush(spec: BrushSpec) {
+        viewModelScope.launch {
+            val result = brushRepository.save(spec)
+            result.onSuccess { _uiEvents.emit("Brush saved") }
+                .onFailure { error -> _uiEvents.emit(error.message ?: "Could not save brush") }
+        }
+    }
+
+    fun deleteCustomBrush(id: String) {
+        viewModelScope.launch {
+            brushRepository.delete(id)
+            if (_uiState.value.selectedBrushId == id) selectLibraryBrush(null)
+        }
     }
 
     fun selectBrush(brush: BrushType) {

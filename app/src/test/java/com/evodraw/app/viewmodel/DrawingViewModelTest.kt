@@ -6,6 +6,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.CanvasPattern
+import com.evodraw.app.model.brush.BrushRegistry
+import com.evodraw.app.model.brush.BrushSpec
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.DrawMode
 import com.evodraw.app.model.EvoProjectData
@@ -500,6 +502,30 @@ class DrawingViewModelTest {
         } finally {
             Dispatchers.resetMain()
         }
+    }
+
+    @Test
+    fun newStrokesCarryTheSelectedLibraryBrush() {
+        val spec = BrushSpec(
+            id = "test.engine",
+            name = "Engine",
+            tip = com.evodraw.app.model.brush.TipSpec(shape = com.evodraw.app.model.brush.TipShape.CIRCLE)
+        )
+        BrushRegistry.register(spec)
+        val vm = newViewModel()
+
+        vm.selectLibraryBrush(spec.id)
+        vm.startStroke(Offset(10f, 10f))
+        vm.finishStroke()
+
+        assertEquals(spec.id, vm.uiState.value.allStrokes.single().brushId)
+
+        // Back to legacy: new strokes must stop carrying the id
+        vm.selectLibraryBrush(null)
+        vm.startStroke(Offset(20f, 20f))
+        vm.finishStroke()
+        assertNull(vm.uiState.value.allStrokes.last().brushId)
+        BrushRegistry.clear()
     }
 
     // ---------- Prerequisite correctness fixes (1.5.0 plan Step 0b) ----------
