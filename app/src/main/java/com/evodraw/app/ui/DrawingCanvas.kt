@@ -76,6 +76,7 @@ fun DrawingCanvas(
     activeStroke: DrawStroke?,
     canvasBackgroundColor: Color,
     canvasPattern: CanvasPattern,
+    guideSpacingPx: Float = 48f,
     backgroundBitmap: Bitmap?,
     backgroundImageAlpha: Float,
     zoom: Float,
@@ -136,8 +137,8 @@ fun DrawingCanvas(
 
     // Paper + guide pattern is rasterized once per (pattern, bg, doc size) change at document
     // resolution, so panning keeps the grid glued to the document.
-    val patternBitmap = remember(canvasPattern, canvasBackgroundColor, documentSize) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(canvasPattern, canvasBackgroundColor, documentSize) {
+    val patternBitmap = remember(canvasPattern, canvasBackgroundColor, documentSize, guideSpacingPx) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(canvasPattern, canvasBackgroundColor, documentSize, guideSpacingPx) {
         patternBitmap.value = withContext(Dispatchers.Default) {
             val maxEdge = 1600
             val scale = minOf(1f, maxEdge / maxOf(documentSize.width, documentSize.height).toFloat())
@@ -145,8 +146,12 @@ fun DrawingCanvas(
             val h = maxOf(8, (documentSize.height * scale).roundToInt())
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = android.graphics.Canvas(bmp)
+            // The pattern bitmap is doc-size * scale; the bitmap is drawn back into doc
+            // space (1/scale), so the spacing must be pre-scaled to land at guideSpacingPx
+            // in DOCUMENT pixels on large documents (e.g. 1600px cap on a 1920px doc)
             EvoBitmapRenderer.drawPatternToCanvas(
-                c, canvasBackgroundColor.value.toLong().toInt(), canvasPattern, w.toFloat(), h.toFloat()
+                c, canvasBackgroundColor.value.toLong().toInt(), canvasPattern, w.toFloat(), h.toFloat(),
+                guideSpacingPx * scale
             )
             bmp.asImageBitmap()
         }

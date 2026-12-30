@@ -1097,7 +1097,8 @@ class DrawingViewModel @JvmOverloads constructor(
             backgroundBitmap = state.backgroundBitmap,
             backgroundImageAlpha = state.backgroundImageAlpha,
             includeBackground = true,
-            maxEdgePx = maxOf(docW, docH)
+            maxEdgePx = maxOf(docW, docH),
+            guideSpacingPx = state.uiCustomization.guideSpacingPx
         )
         // renderArtworkBitmap may downscale to maxEdgePx; map the point into bitmap space
         val safeW = docW.coerceAtLeast(320)
@@ -1279,7 +1280,8 @@ class DrawingViewModel @JvmOverloads constructor(
                 backgroundBitmap = null,
                 backgroundImageAlpha = 1f,
                 includeBackground = true,
-                maxEdgePx = maxOf(w, h)
+                maxEdgePx = maxOf(w, h),
+                guideSpacingPx = state.uiCustomization.guideSpacingPx
             )
             val pixels = IntArray(w * h)
             bmp.getPixels(pixels, 0, w, 0, 0, w, h)

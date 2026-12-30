@@ -20,7 +20,8 @@ object EvoGifExport {
         canvasPattern: CanvasPattern,
         docW: Int,
         docH: Int,
-        maxEdge: Int = 480
+        maxEdge: Int = 480,
+        guideSpacingPx: Float = 48f
     ): List<EvoGifEncoder.GifFrame> {
         val scale = min(1f, maxEdge / maxOf(docW, docH).toFloat())
         val w = max(8, (docW * scale).roundToInt())
@@ -53,7 +54,10 @@ object EvoGifExport {
                 backgroundBitmap = null,
                 backgroundImageAlpha = 1f,
                 includeBackground = true,
-                maxEdgePx = max(w, h)
+                maxEdgePx = max(w, h),
+                // frames are pre-scaled to w x h, so pre-scale the guide spacing to keep
+                // it at guideSpacingPx in document pixels (matches the live canvas)
+                guideSpacingPx = guideSpacingPx * scale
             )
             val pixels = IntArray(w * h)
             bmp.getPixels(pixels, 0, w, 0, 0, w, h)

@@ -25,6 +25,9 @@ class PreferencesRepository(context: Context) {
             canvasBackgroundArgb = prefs.getLong(KEY_CANVAS_BG, 0xFFFFFFFFL),
             canvasPattern = enumValueOrDefault(patternName, CanvasPattern.SOLID),
             compactFloatingBars = prefs.getBoolean(KEY_COMPACT_BARS, false),
+            largeTouchTargets = prefs.getBoolean(KEY_LARGE_TOUCH, false),
+            textScale = prefs.getFloat(KEY_TEXT_SCALE, 1f).coerceIn(0.85f, 1.25f),
+            guideSpacingPx = prefs.getFloat(KEY_GUIDE_SPACING, 48f).coerceIn(16f, 96f),
             snapEnabled = prefs.getBoolean(KEY_SNAP, false),
             symmetryMode = enumValueOrDefault(prefs.getString(KEY_SYMMETRY, null), SymmetryMode.NONE),
             strokeSmoothing = prefs.getFloat(KEY_SMOOTHING, 0.5f).coerceIn(0f, 0.95f),
@@ -41,6 +44,9 @@ class PreferencesRepository(context: Context) {
             .putLong(KEY_CANVAS_BG, ui.canvasBackgroundArgb)
             .putString(KEY_CANVAS_PATTERN, ui.canvasPattern.name)
             .putBoolean(KEY_COMPACT_BARS, ui.compactFloatingBars)
+            .putBoolean(KEY_LARGE_TOUCH, ui.largeTouchTargets)
+            .putFloat(KEY_TEXT_SCALE, ui.textScale)
+            .putFloat(KEY_GUIDE_SPACING, ui.guideSpacingPx)
             .putBoolean(KEY_SNAP, ui.snapEnabled)
             .putString(KEY_SYMMETRY, ui.symmetryMode.name)
             .putFloat(KEY_SMOOTHING, ui.strokeSmoothing)
@@ -119,6 +125,9 @@ class PreferencesRepository(context: Context) {
         private const val KEY_CANVAS_BG = "canvas_bg"
         private const val KEY_CANVAS_PATTERN = "canvas_pattern"
         private const val KEY_COMPACT_BARS = "compact_bars"
+        private const val KEY_LARGE_TOUCH = "large_touch_targets"
+        private const val KEY_TEXT_SCALE = "text_scale"
+        private const val KEY_GUIDE_SPACING = "guide_spacing_px"
         private const val KEY_DRAW_SOUNDS = "draw_sounds"
         private const val KEY_TOUCH_SOUNDS = "touch_sounds"
         private const val KEY_HAPTICS = "haptics"

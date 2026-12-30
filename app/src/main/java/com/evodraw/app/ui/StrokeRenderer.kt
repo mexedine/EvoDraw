@@ -40,7 +40,8 @@ fun DrawScope.drawCanvasPattern(
     width: Float,
     height: Float,
     startX: Float = 0f,
-    startY: Float = 0f
+    startY: Float = 0f,
+    spacingPx: Float = 48f
 ) {
     drawRect(
         color = backgroundColor,
@@ -58,7 +59,7 @@ fun DrawScope.drawCanvasPattern(
         Color.Black.copy(alpha = 0.11f)
     }
 
-    val spacing = 48f
+    val spacing = spacingPx.coerceIn(12f, 120f)
     val endX = startX + width
     val endY = startY + height
     val firstX = kotlin.math.floor(startX / spacing) * spacing
