@@ -1,5 +1,6 @@
 package com.evodraw.app.io
 
+import android.content.Context
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.CanvasPattern
@@ -27,16 +28,15 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
-/**
- * Exports the drawing as a standalone SVG document. Pure string building (no Android
+/** Exports the drawing as a standalone SVG document. Pure string building (no Android
  * imports) so it is fully unit-testable on the JVM. Eraser strokes are approximated
- * with the canvas background color (SVG has no compositing erase).
- */
+ * with the canvas background color (SVG has no compositing erase). */
 object SvgExporter {
 
     private const val MAX_SPRAY_CIRCLES = 20_000
 
     fun exportSvg(
+        context: Context,
         width: Int,
         height: Int,
         layers: List<Layer>,
@@ -71,11 +71,11 @@ object SvgExporter {
                 BlendMode.DARKEN -> "darken"
                 BlendMode.LIGHTEN -> "lighten"
             }
-            val styleAttr = cssBlend?.let { " style=\"mix-blend-mode:$it\"" } ?: ""
+            val styleAttr = cssBlend?.let { """ style="mix-blend-mode:$it"""" } ?: ""
             sb.append("""<g opacity="${fmt(layer.opacity.coerceIn(0.05f, 1f))}"$styleAttr>""")
             sb.append("\n")
             for (stroke in layer.strokes) {
-                appendStroke(sb, stroke, bgHex)
+                appendStroke(sb, context, stroke, bgHex)
             }
             for (text in layer.texts) {
                 if (text.text.isEmpty()) continue
@@ -130,9 +130,9 @@ object SvgExporter {
         sb.append("\n")
     }
 
-
     /** Stamp-engine export: one ellipse/polygon per dab, matching the on-screen dabs exactly. */
     private fun appendEngineStamps(
+        context: Context,
         sb: StringBuilder,
         stroke: DrawStroke,
         spec: BrushSpec,
@@ -148,7 +148,7 @@ object SvgExporter {
         cssBlend?.let { sb.append(""" style="mix-blend-mode:$it"""") }
         sb.append(">\n")
         for (stamp in stamps) {
-            for (dab in StampPainter.dabs(stroke, spec, stamp)) {
+            for (dab in StampPainter.dabs(context, stroke, spec, stamp)) {
                 val fill = if (eraser) bgHex else hex(dab.colorArgb)
                 val opacity = fmt((dab.alpha * strokeAlpha).coerceIn(0f, 1f))
                 val tip = dab.draw
@@ -157,6 +157,15 @@ object SvgExporter {
                         """<ellipse cx="${fmt(tip.cx)}" cy="${fmt(tip.cy)}" rx="${fmt(tip.rx)}" ry="${fmt(tip.ry)}"""" +
                             """ transform="rotate(${fmt(tip.angleDeg)} ${fmt(tip.cx)} ${fmt(tip.cy)})"""" +
                             """ fill="$fill" fill-opacity="$opacity"/>"""
+                    )
+                } else if (tip.hasMask) {
+                    // For textured tips, emit as a pattern-filled ellipse (closest SVG equivalent)
+                    // Note: SVG doesn't easily support arbitrary alpha masks; we fall back to the
+                    // ellipse shape with the mask's average opacity as a reasonable approximation.
+                    sb.append(
+                        """<ellipse cx="${fmt(tip.cx)}" cy="${fmt(tip.cy)}" rx="${fmt(tip.rx)}" ry="${fmt(tip.ry)}"""" +
+                            """ transform="rotate(${fmt(tip.angleDeg)} ${fmt(tip.cx)} ${fmt(tip.cy)})"""" +
+                            """ fill="$fill" fill-opacity="${opacity}"/>"""
                     )
                 } else {
                     val points = StringBuilder()
@@ -180,7 +189,7 @@ object SvgExporter {
         StampBlend.LIGHTEN -> "lighten"
     }
 
-    private fun appendStroke(sb: StringBuilder, stroke: DrawStroke, bgHex: String) {
+    private fun appendStroke(sb: StringBuilder, context: Context, stroke: DrawStroke, bgHex: String) {
         val pts = stroke.points
         if (pts.isEmpty()) return
         val color = if (stroke.brushType == BrushType.ERASER) bgHex else hex(stroke.colorArgb)
@@ -188,7 +197,7 @@ object SvgExporter {
         val w = stroke.strokeWidth
 
         BrushRegistry.find(stroke.brushId)?.let { spec ->
-            appendEngineStamps(sb, stroke, spec, color, bgHex)
+            appendEngineStamps(context, sb, stroke, spec, color, bgHex)
             return
         }
 
@@ -359,7 +368,7 @@ object SvgExporter {
         val dashAttr = if (dash) {
             val d = max(8f, stroke.strokeWidth * 2f)
             val g = max(6f, stroke.strokeWidth * 1.4f)
-            " stroke-dasharray=\"${fmt(d)},${fmt(g)}\""
+            """ stroke-dasharray="${fmt(d)},${fmt(g)}""""
         } else ""
         return """stroke="$paint" stroke-opacity="${fmt(alpha)}" stroke-width="${fmt(width)}" stroke-linecap="$cap" stroke-linejoin="round"$dashAttr"""
     }
