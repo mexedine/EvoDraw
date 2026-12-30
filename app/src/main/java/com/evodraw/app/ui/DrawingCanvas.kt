@@ -132,7 +132,7 @@ fun DrawingCanvas(
     val layerBitmaps = remember { mutableStateOf<Map<Long, ImageBitmap>>(emptyMap()) }
     LaunchedEffect(layers, viewSize, documentSize) {
         layerBitmaps.value = withContext(Dispatchers.Default) {
-            layerCache.render(layers, viewSize, documentSize) { !isActive }
+            layerCache.render(context, layers, viewSize, documentSize) { !isActive }
                 .mapValues { (_, bmp) -> bmp.asImageBitmap() }
         }
     }
@@ -455,6 +455,7 @@ fun DrawingCanvas(
                         image = bmp,
                         dstOffset = IntOffset(dstX, dstY),
                         dstSize = IntSize(dstW, dstH),
+                        alpha = layer.opacity.coerceIn(0f, 1f),
                         blendMode = layer.blendMode.toComposeBlendMode()
                     )
                 }
