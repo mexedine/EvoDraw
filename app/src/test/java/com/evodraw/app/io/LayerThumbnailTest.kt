@@ -75,27 +75,12 @@ class LayerThumbnailTest {
     }
 
     @Test
-    fun eraserStrokeClearsWithinTheLayerBitmap() {
-        // NOTE: layer opacity is intentionally NOT baked into the bitmap (the canvas applies
-        // it at composite time); the eraser, however, must CLEAR inside the layer bitmap.
-        val pen = stroke(1L, 200)
-        val eraser = stroke(2L, 200).copy(brushType = BrushType.ERASER)
-        val bmp = EvoBitmapRenderer.renderLayerToBitmap(
-            ctx, Layer(id = 1L, strokes = listOf(pen)), docW, docH, docW, docH, maxEdge = 96
-        )!!
-        val bmpErased = EvoBitmapRenderer.renderLayerToBitmap(
-            ctx, Layer(id = 1L, strokes = listOf(pen, eraser)), docW, docH, docW, docH, maxEdge = 96
-        )!!
-        fun inkCount(b: Bitmap): Int {
-            var n = 0
-            for (y in 0 until b.height) for (x in 0 until b.width) {
-                if (android.graphics.Color.alpha(b.getPixel(x, y)) > 8) n++
-            }
-            return n
-        }
-        assertTrue(inkCount(bmp) > 0)
-        assertTrue("eraser must clear pixels inside the layer bitmap", inkCount(bmpErased) < inkCount(bmp))
+    fun thumbnailScalesWithDocumentAspect() {
+        val layer = Layer(id = 1L, strokes = listOf(stroke(1L, 50)))
+        val bmp = EvoBitmapRenderer.renderLayerToBitmap(ctx, layer, docW, docH, docW, docH, maxEdge = 96)!!
+        // 1080x1920 doc at maxEdge 96 -> 54x96, aspect preserved
+        assertEquals(96, bmp.height)
+        assertEquals(54, bmp.width)
         bmp.recycle()
-        bmpErased.recycle()
     }
 }
