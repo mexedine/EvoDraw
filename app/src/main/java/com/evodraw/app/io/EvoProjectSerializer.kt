@@ -1,5 +1,6 @@
 package com.evodraw.app.io
 
+import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.CanvasText
@@ -12,7 +13,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object EvoProjectSerializer {
-    const val CURRENT_VERSION = 3
+    const val CURRENT_VERSION = 4
 
     fun serialize(project: EvoProjectData): String {
         val root = JSONObject()
@@ -33,6 +34,7 @@ object EvoProjectSerializer {
             lObj.put("name", layer.name)
             lObj.put("visible", layer.visible)
             lObj.put("opacity", layer.opacity.toDouble())
+            lObj.put("blendMode", layer.blendMode.name)
             lObj.put("strokes", serializeStrokes(layer.strokes))
             if (layer.texts.isNotEmpty()) {
                 val textsArray = JSONArray()
@@ -68,6 +70,7 @@ object EvoProjectSerializer {
             sObj.put("shapeTool", stroke.shapeTool.name)
             sObj.put("spraySeed", stroke.spraySeed)
             if (stroke.filled) sObj.put("filled", true)
+            if (stroke.gradientColorArgb != null) sObj.put("gradientColorArgb", stroke.gradientColorArgb)
 
             val ptsArray = JSONArray()
             for (pt in stroke.points) {
@@ -83,6 +86,34 @@ object EvoProjectSerializer {
             strokesArray.put(sObj)
         }
         return strokesArray
+    }
+
+    /** Serializes [strokes] as a minimal .evodraw document (top-level "strokes") — used for the clipboard. */
+    fun serializeStrokesToJson(strokes: List<DrawStroke>): String {
+        val root = JSONObject()
+        root.put("format", "evodraw")
+        root.put("version", 1)
+        root.put("strokes", serializeStrokes(strokes))
+        return root.toString()
+    }
+
+    /**
+     * Parses a clipboard payload back into strokes: accepts either a minimal
+     * top-level "strokes" document or a full project with "layers" (all layers flattened).
+     */
+    fun parseStrokesFromJson(jsonText: String): Result<List<DrawStroke>> = runCatching {
+        val root = JSONObject(jsonText)
+        require(root.optString("format", "evodraw") == "evodraw") { "Not an EvoDraw payload" }
+        when {
+            root.has("strokes") -> parseStrokes(root.getJSONArray("strokes"))
+            root.has("layers") -> {
+                val arr = root.getJSONArray("layers")
+                (0 until arr.length()).flatMap { i ->
+                    parseStrokes(arr.getJSONObject(i).optJSONArray("strokes") ?: JSONArray())
+                }
+            }
+            else -> emptyList()
+        }
     }
 
     fun deserialize(jsonText: String): Result<EvoProjectData> {
@@ -115,6 +146,7 @@ object EvoProjectSerializer {
                                 name = lObj.optString("name", "Layer ${i + 1}"),
                                 visible = lObj.optBoolean("visible", true),
                                 opacity = lObj.optDouble("opacity", 1.0).toFloat().coerceIn(0.05f, 1f),
+                                blendMode = enumOrDefault(lObj.optString("blendMode", BlendMode.NORMAL.name), BlendMode.NORMAL),
                                 strokes = parseStrokes(strokesArr ?: JSONArray()),
                                 texts = parseTexts(lObj.optJSONArray("texts"))
                             )
@@ -210,7 +242,10 @@ object EvoProjectSerializer {
                         brushType = enumOrDefault(sObj.optString("brushType", BrushType.PEN.name), BrushType.PEN),
                         shapeTool = enumOrDefault(sObj.optString("shapeTool", ShapeTool.FREEHAND.name), ShapeTool.FREEHAND),
                         spraySeed = sObj.optInt("spraySeed", 0),
-                        filled = sObj.optBoolean("filled", false)
+                        filled = sObj.optBoolean("filled", false),
+                        gradientColorArgb = if (sObj.has("gradientColorArgb") && !sObj.isNull("gradientColorArgb")) {
+                            sObj.optLong("gradientColorArgb")
+                        } else null
                     )
                 )
             }

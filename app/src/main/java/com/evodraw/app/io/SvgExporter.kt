@@ -1,10 +1,15 @@
 package com.evodraw.app.io
 
 import com.evodraw.app.model.BrushType
+import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.Layer
 import com.evodraw.app.model.ShapeTool
+import com.evodraw.app.model.arrowHead
+import com.evodraw.app.model.arrowHeadLength
+import com.evodraw.app.model.regularPolygonVertices
+import com.evodraw.app.model.starVertices
 import com.evodraw.app.model.StrokePoint
 import com.evodraw.app.model.pressureWidthFactor
 import com.evodraw.app.model.strokeHasPressure
@@ -52,7 +57,16 @@ object SvgExporter {
 
         for (layer in layers) {
             if (!layer.visible) continue
-            sb.append("""<g opacity="${fmt(layer.opacity.coerceIn(0.05f, 1f))}">""")
+            val cssBlend = when (layer.blendMode) {
+                BlendMode.NORMAL -> null
+                BlendMode.MULTIPLY -> "multiply"
+                BlendMode.SCREEN -> "screen"
+                BlendMode.ADD -> "plus-lighter"
+                BlendMode.DARKEN -> "darken"
+                BlendMode.LIGHTEN -> "lighten"
+            }
+            val styleAttr = cssBlend?.let { " style=\"mix-blend-mode:$it\"" } ?: ""
+            sb.append("""<g opacity="${fmt(layer.opacity.coerceIn(0.05f, 1f))}"$styleAttr>""")
             sb.append("\n")
             for (stroke in layer.strokes) {
                 appendStroke(sb, stroke, bgHex)
@@ -113,6 +127,25 @@ object SvgExporter {
         val alpha = stroke.alpha.coerceIn(0.05f, 1f)
         val w = stroke.strokeWidth
 
+        // Gradient strokes reference a per-stroke <linearGradient> def instead of a flat color
+        val gradRef = if (stroke.brushType == BrushType.GRADIENT) {
+            var minX = Float.MAX_VALUE
+            var minY = Float.MAX_VALUE
+            var maxX = -Float.MAX_VALUE
+            var maxY = -Float.MAX_VALUE
+            for (pt in pts) {
+                minX = min(minX, pt.x)
+                minY = min(minY, pt.y)
+                maxX = max(maxX, pt.x)
+                maxY = max(maxY, pt.y)
+            }
+            val id = "lg${stroke.id}"
+            val endHex = stroke.gradientColorArgb?.let { hex(it) } ?: blendToWhite(stroke.colorArgb, 0.65f)
+            sb.append("""<defs><linearGradient id="$id" gradientUnits="userSpaceOnUse" x1="${fmt(minX)}" y1="${fmt(minY)}" x2="${fmt(max(maxX, minX + 1f))}" y2="${fmt(max(maxY, minY + 1f))}"><stop offset="0" stop-color="$color" stop-opacity="${fmt(alpha)}"/><stop offset="1" stop-color="$endHex" stop-opacity="${fmt(alpha)}"/></linearGradient></defs>""")
+            sb.append("\n")
+            "url(#$id)"
+        } else color
+
         if (stroke.filled) {
             if (pts.size >= 3) {
                 sb.append("""<path d="${pathData(pts)}Z" fill="$color" fill-opacity="${fmt(alpha)}" stroke="none"/>""")
@@ -128,12 +161,28 @@ object SvgExporter {
             val top = min(y1, y2)
             val right = max(x1, x2)
             val bottom = max(y1, y2)
-            val common = strokeAttrs(stroke, color, alpha)
+            val common = strokeAttrs(stroke, gradRef, alpha)
             when (stroke.shapeTool) {
                 ShapeTool.FREEHAND -> Unit
                 ShapeTool.LINE -> sb.append("""<line x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(x2)}" y2="${fmt(y2)}" $common/>""")
                 ShapeTool.RECTANGLE -> sb.append("""<rect x="${fmt(left)}" y="${fmt(top)}" width="${fmt(right - left)}" height="${fmt(bottom - top)}" fill="none" $common/>""")
                 ShapeTool.CIRCLE -> sb.append("""<ellipse cx="${fmt((left + right) / 2f)}" cy="${fmt((top + bottom) / 2f)}" rx="${fmt((right - left) / 2f)}" ry="${fmt((bottom - top) / 2f)}" fill="none" $common/>""")
+                ShapeTool.POLYGON, ShapeTool.STAR -> {
+                    val cx = (left + right) / 2f
+                    val cy = (top + bottom) / 2f
+                    val rx = (right - left) / 2f
+                    val ry = (bottom - top) / 2f
+                    val verts = when (stroke.shapeTool) {
+                        ShapeTool.POLYGON -> regularPolygonVertices(cx, cy, rx, ry, sides = 6)
+                        else -> starVertices(cx, cy, rx, ry, points = 5)
+                    }
+                    val ptsAttr = verts.joinToString(" ") { (x, y) -> "${fmt(x)},${fmt(y)}" }
+                    sb.append("""<polygon points="$ptsAttr" fill="none" $common/>""")
+                }
+                ShapeTool.ARROW -> {
+                    val (tip, barbL, barbR) = arrowHead(x1 to y1, x2 to y2, arrowHeadLength(stroke.strokeWidth))
+                    sb.append("""<path d="M ${fmt(x1)} ${fmt(y1)} L ${fmt(x2)} ${fmt(y2)} M ${fmt(barbL.first)} ${fmt(barbL.second)} L ${fmt(tip.first)} ${fmt(tip.second)} L ${fmt(barbR.first)} ${fmt(barbR.second)}" fill="none" $common/>""")
+                }
             }
             sb.append("\n")
             return
@@ -153,7 +202,8 @@ object SvgExporter {
                 // SVG paths cannot vary width along their length — emit one <line> per
                 // segment when the stroke carries pressure data
                 if (strokeHasPressure(stroke) && pts.size > 1 &&
-                    stroke.brushType != BrushType.DASHED && stroke.brushType != BrushType.ERASER
+                    stroke.brushType != BrushType.DASHED && stroke.brushType != BrushType.ERASER &&
+                    stroke.brushType != BrushType.GRADIENT
                 ) {
                     for (i in 1 until pts.size) {
                         val p0 = pts[i - 1]
@@ -163,7 +213,7 @@ object SvgExporter {
                         sb.append("\n")
                     }
                 } else {
-                    appendPath(sb, stroke, color, markerAlpha, markerWidth, cap = cap, dash = stroke.brushType == BrushType.DASHED)
+                    appendPath(sb, stroke, gradRef, markerAlpha, markerWidth, cap = cap, dash = stroke.brushType == BrushType.DASHED)
                 }
             }
         }
@@ -172,16 +222,16 @@ object SvgExporter {
     private fun appendPath(
         sb: StringBuilder,
         stroke: DrawStroke,
-        color: String,
+        paint: String,
         alpha: Float,
         width: Float,
         cap: String,
         dash: Boolean
     ) {
         val pts = stroke.points
-        val attrs = strokeAttrs(stroke, color, alpha, width, cap, dash)
+        val attrs = strokeAttrs(stroke, paint, alpha, width, cap, dash)
         if (pts.size == 1) {
-            sb.append("""<circle cx="${fmt(pts[0].x)}" cy="${fmt(pts[0].y)}" r="${fmt(width / 2f)}" fill="$color" fill-opacity="${fmt(alpha)}"/>""")
+            sb.append("""<circle cx="${fmt(pts[0].x)}" cy="${fmt(pts[0].y)}" r="${fmt(width / 2f)}" fill="$paint" fill-opacity="${fmt(alpha)}"/>""")
         } else {
             sb.append("""<path d="${pathData(pts)}" fill="none" $attrs/>""")
         }
@@ -235,7 +285,7 @@ object SvgExporter {
 
     private fun strokeAttrs(
         stroke: DrawStroke,
-        color: String,
+        paint: String,
         alpha: Float,
         width: Float = stroke.strokeWidth,
         cap: String = "round",
@@ -246,7 +296,7 @@ object SvgExporter {
             val g = max(6f, stroke.strokeWidth * 1.4f)
             " stroke-dasharray=\"${fmt(d)},${fmt(g)}\""
         } else ""
-        return """stroke="$color" stroke-opacity="${fmt(alpha)}" stroke-width="${fmt(width)}" stroke-linecap="$cap" stroke-linejoin="round"$dashAttr"""
+        return """stroke="$paint" stroke-opacity="${fmt(alpha)}" stroke-width="${fmt(width)}" stroke-linecap="$cap" stroke-linejoin="round"$dashAttr"""
     }
 
     private fun pathData(points: List<StrokePoint>): String {

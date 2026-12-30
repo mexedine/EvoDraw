@@ -25,6 +25,7 @@ import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.EvoFontOption
 import com.evodraw.app.model.EvoProjectData
 import com.evodraw.app.model.EvoThemePreset
+import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.Bounds
 import com.evodraw.app.model.DrawMode
 import com.evodraw.app.model.FloodFill
@@ -37,11 +38,14 @@ import com.evodraw.app.model.rectFromPoints
 import com.evodraw.app.model.selectStrokeIdsInRect
 import com.evodraw.app.model.snapShapeEnd
 import com.evodraw.app.model.snapToGrid
+import com.evodraw.app.model.StrokeSmoother
 import com.evodraw.app.model.SymmetryMode
+import com.evodraw.app.model.applyPressureCurve
 import com.evodraw.app.model.symmetricStrokeVariants
 import com.evodraw.app.model.strokeAtPoint
 import com.evodraw.app.model.textAtPoint
 import com.evodraw.app.model.translateStroke
+import com.evodraw.app.model.transformStroke
 import com.evodraw.app.model.unionBounds
 import com.evodraw.app.model.SoundAndTouchSettings
 import com.evodraw.app.model.StrokePoint
@@ -80,6 +84,8 @@ data class DrawingUiState(
     val lastNonEraserBrush: BrushType = BrushType.PEN,
     val selectedShapeTool: ShapeTool = ShapeTool.FREEHAND,
     val selectedColorArgb: Long = 0xFF111827L,
+    // End color of the gradient brush (start color is selectedColorArgb)
+    val gradientColorArgb: Long = 0xFFFFFFFFL,
     val brushSize: Float = 12f,
     val brushAlpha: Float = 1f,
     val recentColors: List<Long> = PreferencesRepository.DEFAULT_SWATCHES,
@@ -293,8 +299,12 @@ class DrawingViewModel @JvmOverloads constructor(
         }
     }
 
+    private val strokeSmoother = StrokeSmoother()
+
     fun startStroke(point: Offset, pressure: Float = 1f, brushOverride: BrushType? = null) {
         val state = _uiState.value
+        strokeSmoother.strength = state.uiCustomization.strokeSmoothing
+        strokeSmoother.reset()
         // Stylus eraser tip: draw with the eraser for this stroke only, without
         // changing the user's selected brush
         val effectiveBrush = brushOverride ?: state.selectedBrush
@@ -308,7 +318,8 @@ class DrawingViewModel @JvmOverloads constructor(
             alpha = state.brushAlpha,
             brushType = effectiveBrush,
             shapeTool = state.selectedShapeTool,
-            spraySeed = Random.nextInt()
+            spraySeed = Random.nextInt(),
+            gradientColorArgb = if (effectiveBrush == BrushType.GRADIENT) state.gradientColorArgb else null
         )
         val rippleColor = if (effectiveBrush == BrushType.ERASER) {
             0xFF94A3B8L
@@ -328,19 +339,24 @@ class DrawingViewModel @JvmOverloads constructor(
     fun appendStrokePoint(point: Offset, screenDistancePx: Float, pressure: Float = 1f) {
         val state = _uiState.value
         val current = state.activeStroke ?: return
-        val p = pressure.coerceIn(0f, 1f)
+        // Pressure response curve is applied at input time, so every renderer
+        // (canvas, bitmap, SVG) honors it without knowing about the setting
+        val p = applyPressureCurve(pressure, state.uiCustomization.pressureCurveExponent)
         val snap = state.uiCustomization.snapEnabled
         val grid = snapGridPx(state)
         val updatedPoints = if (current.shapeTool == ShapeTool.FREEHAND) {
-            val (nx, ny) = if (snap) snapToGrid(point.x, point.y, grid) else point.x to point.y
+            val (sx, sy) = strokeSmoother.next(point.x, point.y)
+            val (nx, ny) = if (snap) snapToGrid(sx, sy, grid) else sx to sy
             val pts = current.points
             if (pts.size >= MAX_POINTS_PER_STROKE) {
                 // Soft cap keeps pathological strokes from growing without bound
                 pts
             } else {
-                // A new list per point is required: mutating the previous list in place leaves
-                // the new state equals-equal to the old one, so StateFlow swallows the update
-                // and the canvas never previews the stroke until the finger lifts.
+                // Always a NEW list (PR #4's live-preview fix and ours agree here): mutating
+                // in place would make the new state equal to the old one, StateFlow would
+                // conflate it, Compose would skip recomposition, and the live stroke preview
+                // would never redraw (the stroke would pop in only on pointer-up). O(n) copy
+                // per event is fine against the 20k-point cap.
                 pts + StrokePoint(nx, ny, p)
             }
         } else {
@@ -470,6 +486,10 @@ class DrawingViewModel @JvmOverloads constructor(
         _uiState.update { it.copy(brushAlpha = alpha.coerceIn(0.05f, 1f)) }
     }
 
+    fun selectGradientColor(colorArgb: Long) {
+        _uiState.update { it.copy(gradientColorArgb = colorArgb) }
+    }
+
     fun selectBrushColor(colorArgb: Long) {
         soundEngine.playTouchPress()
         val currentRecent = _uiState.value.recentColors
@@ -540,6 +560,14 @@ class DrawingViewModel @JvmOverloads constructor(
         soundEngine.playTouchPress()
         _uiState.update { state ->
             val updated = state.uiCustomization.copy(compactFloatingBars = compact)
+            prefsRepo.saveUiCustomization(updated)
+            state.copy(uiCustomization = updated)
+        }
+    }
+
+    fun updateUiCustomization(transform: (UiCustomization) -> UiCustomization) {
+        _uiState.update { state ->
+            val updated = transform(state.uiCustomization)
             prefsRepo.saveUiCustomization(updated)
             state.copy(uiCustomization = updated)
         }
@@ -912,6 +940,14 @@ class DrawingViewModel @JvmOverloads constructor(
         scheduleAutoSave()
     }
 
+    fun setLayerBlendMode(layerId: Long, mode: BlendMode) {
+        soundEngine.playTouchPress()
+        _uiState.update { state ->
+            state.copy(layers = state.layers.map { if (it.id == layerId) it.copy(blendMode = mode) else it })
+        }
+        scheduleAutoSave()
+    }
+
     fun selectLayer(layerId: Long) {
         if (_uiState.value.layers.none { it.id == layerId }) return
         soundEngine.playTouchPress()
@@ -984,6 +1020,52 @@ class DrawingViewModel @JvmOverloads constructor(
         _uiState.update { it.copy(selectedStrokeIds = emptySet()) }
     }
 
+    // ---------- Selection transform (corner scale handles + rotate handle) ----------
+    // The gesture reports TOTAL scale/rotation since it began, so we always recompute
+    // from the strokes captured at gesture start — updates stay idempotent.
+    private var transformBase: Map<Long, DrawStroke>? = null
+    private var transformCenter: Offset? = null
+
+    /** Begins a scale/rotate gesture on the current selection (one undo step overall). */
+    fun beginSelectionTransform() {
+        val state = _uiState.value
+        val bounds = state.selectionBounds ?: return
+        if (state.selectedStrokeIds.isEmpty()) return
+        transformCenter = Offset((bounds.minX + bounds.maxX) / 2f, (bounds.minY + bounds.maxY) / 2f)
+        transformBase = state.layers
+            .flatMap { it.strokes }
+            .filter { it.id in state.selectedStrokeIds }
+            .associateBy { it.id }
+        history.push(snapshotOf(state))
+    }
+
+    /** Applies [scale] and [rotationDeg] (degrees, clockwise) around the selection center. */
+    fun applySelectionTransform(scale: Float, rotationDeg: Float) {
+        val base = transformBase ?: return
+        val center = transformCenter ?: return
+        val s = scale.coerceIn(0.05f, 20f)
+        val rot = Math.toRadians(rotationDeg.toDouble()).toFloat()
+        _uiState.update { state ->
+            state.copy(
+                layers = state.layers.map { layer ->
+                    layer.copy(strokes = layer.strokes.map { st ->
+                        base[st.id]?.let { transformStroke(it, center.x, center.y, s, rot) } ?: st
+                    })
+                }
+            )
+        }
+    }
+
+    /** Commits the transform gesture: updates undo/redo flags and autosaves. */
+    fun endSelectionTransform() {
+        if (transformBase == null) return
+        transformBase = null
+        transformCenter = null
+        soundEngine.playTouchPress()
+        _uiState.update { it.copy(canUndo = history.canUndo, canRedo = history.canRedo) }
+        scheduleAutoSave()
+    }
+
     private fun moveSelectedBy(dx: Float, dy: Float) {
         val selected = _uiState.value.selectedStrokeIds
         if (selected.isEmpty()) return
@@ -996,6 +1078,130 @@ class DrawingViewModel @JvmOverloads constructor(
                 }
             )
         }
+    }
+
+    /**
+     * Samples the rendered canvas color at [point] (document coordinates), including
+     * paper, pattern and reference image. Runs off the main thread; returns an
+     * opaque ARGB color, or null when the point is fully transparent.
+     */
+    suspend fun pickColorAt(point: Offset): Long? = withContext(Dispatchers.Default) {
+        val state = _uiState.value
+        val docW = state.documentSize.width
+        val docH = state.documentSize.height
+        val bmp = EvoBitmapRenderer.renderArtworkBitmap(
+            width = docW, height = docH,
+            layers = state.layers,
+            canvasBackgroundArgb = state.uiCustomization.canvasBackgroundArgb,
+            canvasPattern = state.uiCustomization.canvasPattern,
+            backgroundBitmap = state.backgroundBitmap,
+            backgroundImageAlpha = state.backgroundImageAlpha,
+            includeBackground = true,
+            maxEdgePx = maxOf(docW, docH)
+        )
+        // renderArtworkBitmap may downscale to maxEdgePx; map the point into bitmap space
+        val safeW = docW.coerceAtLeast(320)
+        val safeH = docH.coerceAtLeast(320)
+        val maxEdge = maxOf(docW, docH)
+        val scale = if (maxOf(safeW, safeH) > maxEdge) maxEdge.toFloat() / maxOf(safeW, safeH) else 1f
+        val x = (point.x * scale).toInt().coerceIn(0, bmp.width - 1)
+        val y = (point.y * scale).toInt().coerceIn(0, bmp.height - 1)
+        val px = bmp.getPixel(x, y)
+        bmp.recycle()
+        if (px == 0) null else 0xFF000000L or (px.toLong() and 0xFFFFFFL)
+    }
+
+    /** JSON of the current selection (null when nothing is selected) — used for the clipboard. */
+    fun serializeSelectionToJson(): String? {
+        val state = _uiState.value
+        if (state.selectedStrokeIds.isEmpty()) return null
+        return EvoProjectSerializer.serializeStrokesToJson(
+            state.allStrokes.filter { it.id in state.selectedStrokeIds }
+        )
+    }
+
+    /**
+     * Pastes strokes from a clipboard JSON payload onto the active layer, offset by
+     * [offset] so pastes don't land exactly on top of the original. Returns false when
+     * the payload isn't valid EvoDraw data. The pasted strokes become the selection.
+     */
+    fun pasteStrokesFromJson(json: String, offset: Offset = Offset(24f, 24f)): Boolean {
+        val parsed = EvoProjectSerializer.parseStrokesFromJson(json).getOrNull() ?: return false
+        if (parsed.isEmpty()) return false
+        history.push(snapshotOf(_uiState.value))
+        soundEngine.playTouchPress()
+        val newIds = mutableSetOf<Long>()
+        _uiState.update { state ->
+            val active = state.layers.firstOrNull { it.id == state.activeLayerId }
+                ?: state.layers.lastOrNull()
+                ?: return@update state
+            val pasted = parsed.map { st ->
+                val id = strokeIdGen.getAndIncrement()
+                newIds.add(id)
+                translateStroke(st, offset.x, offset.y).copy(id = id)
+            }
+            state.copy(
+                layers = state.layers.map { layer ->
+                    if (layer.id == active.id) layer.copy(strokes = layer.strokes + pasted) else layer
+                },
+                selectedStrokeIds = newIds,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        scheduleAutoSave()
+        return true
+    }
+
+    /** Mirrors the selection horizontally or vertically around its bounds center (one undo step). */
+    fun flipSelectedStrokes(horizontal: Boolean) {
+        val state = _uiState.value
+        val bounds = state.selectionBounds
+        if (state.selectedStrokeIds.isEmpty() || bounds == null) return
+        history.push(snapshotOf(state))
+        val cx = (bounds.minX + bounds.maxX) / 2f
+        val cy = (bounds.minY + bounds.maxY) / 2f
+        val selected = state.selectedStrokeIds
+        _uiState.update { st ->
+            st.copy(
+                layers = st.layers.map { layer ->
+                    layer.copy(strokes = layer.strokes.map { s ->
+                        if (s.id in selected) {
+                            val pts = if (horizontal) {
+                                s.points.map { it.copy(x = 2f * cx - it.x) }
+                            } else {
+                                s.points.map { it.copy(y = 2f * cy - it.y) }
+                            }
+                            s.copy(points = pts)
+                        } else s
+                    })
+                },
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        soundEngine.playTouchPress()
+        scheduleAutoSave()
+    }
+
+    /** Nudges the selection by (dx, dy) — arrow keys; bursts coalesce into one undo step. */
+    private var lastNudgeMs = 0L
+    fun nudgeSelectedStrokes(dx: Float, dy: Float) {
+        if (!_uiState.value.hasSelection) return
+        val now = System.currentTimeMillis()
+        if (now - lastNudgeMs > 800L) history.push(snapshotOf(_uiState.value))
+        lastNudgeMs = now
+        moveSelectedBy(dx, dy)
+        _uiState.update { it.copy(canUndo = history.canUndo, canRedo = history.canRedo) }
+        scheduleAutoSave()
+    }
+
+    /** Selects every stroke on every layer (Ctrl+A). */
+    fun selectAllStrokes() {
+        val ids = _uiState.value.allStrokes.map { it.id }.toSet()
+        if (ids.isEmpty()) return
+        soundEngine.playTouchPress()
+        _uiState.update { it.copy(selectedStrokeIds = ids) }
     }
 
     fun deleteSelectedStrokes() {

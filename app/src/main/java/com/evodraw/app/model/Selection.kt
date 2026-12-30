@@ -1,11 +1,13 @@
 package com.evodraw.app.model
 
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 import kotlin.math.max
 import kotlin.math.min
 
 /** Interaction mode of the canvas: freehand drawing vs. marquee/move selection. */
-enum class DrawMode { DRAW, SELECT, FILL, TEXT }
+enum class DrawMode { DRAW, SELECT, FILL, TEXT, EYEDROPPER }
 
 /** Normalizes two drag corners into a [Bounds] rect. */
 fun rectFromPoints(x1: Float, y1: Float, x2: Float, y2: Float): Bounds = Bounds(
@@ -52,6 +54,27 @@ fun strokeAtPoint(layers: List<Layer>, x: Float, y: Float, tolerancePx: Float = 
         }
     }
     return null
+}
+
+/**
+ * Returns [stroke] scaled by [scale] and rotated by [rotationRad] (radians, screen
+ * coordinates: positive = clockwise) around the pivot (cx, cy). The stroke width
+ * scales along so the stroke keeps its proportions.
+ */
+fun transformStroke(stroke: DrawStroke, cx: Float, cy: Float, scale: Float, rotationRad: Float): DrawStroke {
+    val cos = cos(rotationRad)
+    val sin = sin(rotationRad)
+    return stroke.copy(
+        points = stroke.points.map { p ->
+            val dx = p.x - cx
+            val dy = p.y - cy
+            p.copy(
+                x = cx + (dx * cos - dy * sin) * scale,
+                y = cy + (dx * sin + dy * cos) * scale
+            )
+        },
+        strokeWidth = (stroke.strokeWidth * scale).coerceAtLeast(0.5f)
+    )
 }
 
 /** Returns a copy of [stroke] shifted by (dx, dy); points keep their pressure. */

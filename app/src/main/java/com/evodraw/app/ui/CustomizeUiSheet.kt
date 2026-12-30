@@ -82,6 +82,7 @@ fun CustomizeUiSheet(
     onToggleCompactBars: (Boolean) -> Unit,
     onToggleSnap: (Boolean) -> Unit,
     onSelectSymmetry: (SymmetryMode) -> Unit,
+    onUpdateUiCustomization: ((UiCustomization) -> UiCustomization) -> Unit,
     onUpdateSoundSettings: ((SoundAndTouchSettings) -> SoundAndTouchSettings) -> Unit,
     onOpenColorMixer: () -> Unit,
     onTestSound: () -> Unit,
@@ -436,6 +437,41 @@ fun CustomizeUiSheet(
                             onToggleSnap(it)
                         }
                     )
+
+                    // Stroke smoothing + pressure curve card
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                stringResource(R.string.stroke_smoothing, (uiCustomization.strokeSmoothing * 100).roundToInt()),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Slider(
+                                value = uiCustomization.strokeSmoothing,
+                                onValueChange = { v ->
+                                    onUpdateUiCustomization { it.copy(strokeSmoothing = v.coerceIn(0f, 0.95f)) }
+                                },
+                                valueRange = 0f..0.95f
+                            )
+                            Text(
+                                stringResource(R.string.pressure_curve, uiCustomization.pressureCurveExponent),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Slider(
+                                value = uiCustomization.pressureCurveExponent,
+                                onValueChange = { v ->
+                                    onUpdateUiCustomization { it.copy(pressureCurveExponent = v.coerceIn(0.25f, 4f)) }
+                                },
+                                valueRange = 0.25f..4f
+                            )
+                        }
+                    }
 
                     // Canvas Paper Color
                     Surface(

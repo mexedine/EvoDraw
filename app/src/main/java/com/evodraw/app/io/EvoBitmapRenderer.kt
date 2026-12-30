@@ -4,20 +4,27 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
 import com.evodraw.app.model.BrushType
+import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.Layer
 import com.evodraw.app.model.ShapeTool
 import com.evodraw.app.model.StrokePoint
 import com.evodraw.app.model.pressureWidthFactor
+import com.evodraw.app.model.arrowHead
+import com.evodraw.app.model.arrowHeadLength
+import com.evodraw.app.model.regularPolygonVertices
+import com.evodraw.app.model.starVertices
 import com.evodraw.app.model.strokeHasPressure
 import kotlin.math.PI
 import kotlin.math.abs
@@ -30,6 +37,16 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 object EvoBitmapRenderer {
+
+    /** Maps a layer [BlendMode] to an android.graphics compositing mode (all available since API 11). */
+    fun BlendMode.toPorterDuff(): PorterDuff.Mode = when (this) {
+        BlendMode.NORMAL -> PorterDuff.Mode.SRC_OVER
+        BlendMode.MULTIPLY -> PorterDuff.Mode.MULTIPLY
+        BlendMode.SCREEN -> PorterDuff.Mode.SCREEN
+        BlendMode.ADD -> PorterDuff.Mode.ADD
+        BlendMode.DARKEN -> PorterDuff.Mode.DARKEN
+        BlendMode.LIGHTEN -> PorterDuff.Mode.LIGHTEN
+    }
 
     fun renderArtworkBitmap(
         width: Int,
@@ -90,6 +107,9 @@ object EvoBitmapRenderer {
             if (!layer.visible) continue
             val layerPaint = Paint().apply {
                 alpha = (layer.opacity.coerceIn(0.05f, 1f) * 255).roundToInt()
+                if (layer.blendMode != BlendMode.NORMAL) {
+                    xfermode = PorterDuffXfermode(layer.blendMode.toPorterDuff())
+                }
             }
             val layerId = canvas.saveLayer(0f, 0f, safeW.toFloat(), safeH.toFloat(), layerPaint)
             for (stroke in layer.strokes) {
@@ -384,6 +404,31 @@ object EvoBitmapRenderer {
                 }
             }
 
+            BrushType.GRADIENT -> {
+                var minX = Float.MAX_VALUE
+                var minY = Float.MAX_VALUE
+                var maxX = -Float.MAX_VALUE
+                var maxY = -Float.MAX_VALUE
+                for (pt in pts) {
+                    minX = min(minX, pt.x)
+                    minY = min(minY, pt.y)
+                    maxX = max(maxX, pt.x)
+                    maxY = max(maxY, pt.y)
+                }
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = if (pts.size == 1) Paint.Style.FILL else Paint.Style.STROKE
+                    strokeWidth = stroke.strokeWidth
+                    strokeCap = Paint.Cap.ROUND
+                    strokeJoin = Paint.Join.ROUND
+                    shader = gradientShader(stroke, colorWithAlpha, minX, minY, maxX, maxY)
+                }
+                if (pts.size == 1) {
+                    canvas.drawCircle(pts[0].x, pts[0].y, stroke.strokeWidth / 2f, paint)
+                } else {
+                    canvas.drawPath(buildAndroidPath(pts), paint)
+                }
+            }
+
             BrushType.GLOW -> {
                 val coreColor = blendToWhite(baseInt, 0.55f, alphaInt)
                 val outerColor = Color.argb((alphaInt * 0.22f).roundToInt(), Color.red(baseInt), Color.green(baseInt), Color.blue(baseInt))
@@ -465,6 +510,13 @@ object EvoBitmapRenderer {
                     canvas.drawOval(left, top, right, bottom, outerPaint)
                     canvas.drawOval(left, top, right, bottom, corePaint)
                 }
+                ShapeTool.POLYGON, ShapeTool.STAR, ShapeTool.ARROW -> {
+                    val p = shapeAndroidPath(stroke, start, end)
+                    if (p != null) {
+                        canvas.drawPath(p, outerPaint)
+                        canvas.drawPath(p, corePaint)
+                    }
+                }
             }
             return
         }
@@ -485,6 +537,7 @@ object EvoBitmapRenderer {
                     0f
                 )
             }
+            shader = gradientShader(stroke, colorWithAlpha, left, top, right, bottom)
         }
 
         when (stroke.shapeTool) {
@@ -492,7 +545,50 @@ object EvoBitmapRenderer {
             ShapeTool.LINE -> canvas.drawLine(start.x, start.y, end.x, end.y, paint)
             ShapeTool.RECTANGLE -> canvas.drawRect(left, top, right, bottom, paint)
             ShapeTool.CIRCLE -> canvas.drawOval(left, top, right, bottom, paint)
+            ShapeTool.POLYGON, ShapeTool.STAR, ShapeTool.ARROW -> {
+                val p = shapeAndroidPath(stroke, start, end)
+                if (p != null) canvas.drawPath(p, paint)
+            }
         }
+    }
+
+    /** android.graphics.Path for the polygon/star/arrow shape tools (drag start->end bounds). */
+    private fun shapeAndroidPath(stroke: DrawStroke, start: StrokePoint, end: StrokePoint): Path? {
+        val left = min(start.x, end.x)
+        val right = max(start.x, end.x)
+        val top = min(start.y, end.y)
+        val bottom = max(start.y, end.y)
+        val cx = (left + right) / 2f
+        val cy = (top + bottom) / 2f
+        val rx = (right - left) / 2f
+        val ry = (bottom - top) / 2f
+        val path = Path()
+        when (stroke.shapeTool) {
+            ShapeTool.POLYGON -> {
+                regularPolygonVertices(cx, cy, rx, ry, sides = 6).forEachIndexed { i, p ->
+                    if (i == 0) path.moveTo(p.first, p.second) else path.lineTo(p.first, p.second)
+                }
+                path.close()
+            }
+            ShapeTool.STAR -> {
+                starVertices(cx, cy, rx, ry, points = 5).forEachIndexed { i, p ->
+                    if (i == 0) path.moveTo(p.first, p.second) else path.lineTo(p.first, p.second)
+                }
+                path.close()
+            }
+            ShapeTool.ARROW -> {
+                val (tip, barbL, barbR) = arrowHead(
+                    start.x to start.y, end.x to end.y, arrowHeadLength(stroke.strokeWidth)
+                )
+                path.moveTo(start.x, start.y)
+                path.lineTo(tip.first, tip.second)
+                path.moveTo(barbL.first, barbL.second)
+                path.lineTo(tip.first, tip.second)
+                path.lineTo(barbR.first, barbR.second)
+            }
+            else -> return null
+        }
+        return path
     }
 
     /** Segment-wise draw so width follows local pressure (round caps keep it continuous). */
@@ -523,6 +619,30 @@ object EvoBitmapRenderer {
         val last = points.last()
         path.lineTo(last.x, last.y)
         return path
+    }
+
+    /** Two-color diagonal gradient shader across the given bounds (null for non-gradient strokes). */
+    private fun gradientShader(
+        stroke: DrawStroke,
+        colorWithAlpha: Int,
+        left: Float,
+        top: Float,
+        right: Float,
+        bottom: Float
+    ): Shader? {
+        if (stroke.brushType != BrushType.GRADIENT) return null
+        val a = Color.alpha(colorWithAlpha)
+        val endInt = stroke.gradientColorArgb?.let { c ->
+            Color.argb(a, Color.red(c.toInt()), Color.green(c.toInt()), Color.blue(c.toInt()))
+        } ?: blendToWhite(
+            Color.rgb(Color.red(colorWithAlpha), Color.green(colorWithAlpha), Color.blue(colorWithAlpha)),
+            0.65f,
+            a
+        )
+        return LinearGradient(
+            left, top, max(right, left + 1f), max(bottom, top + 1f),
+            intArrayOf(colorWithAlpha, endInt), null, Shader.TileMode.CLAMP
+        )
     }
 
     private fun blendToWhite(colorInt: Int, amount: Float, alphaInt: Int): Int {

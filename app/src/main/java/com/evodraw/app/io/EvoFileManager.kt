@@ -12,12 +12,15 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.evodraw.app.R
 import com.evodraw.app.model.EvoProjectData
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.Base64
 import java.util.Date
@@ -176,10 +179,38 @@ object EvoFileManager {
         }
     }
 
+    /**
+     * Reads at most [maxBytes] from [input]; throws when the stream is larger, so an
+     * oversized file is never pulled fully into memory (pure JVM — unit-testable).
+     */
+    fun readBytesBounded(input: InputStream, maxBytes: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            total += n
+            if (total > maxBytes) {
+                throw IllegalArgumentException("File exceeds the $maxBytes byte limit")
+            }
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
+    }
+
     fun readProjectFromUri(context: Context, uri: Uri): Result<EvoProjectData> {
         return runCatching {
+            // Reject oversized projects before reading them into memory: fast path via
+            // the declared size, then a hard bound while streaming (SIZE may be missing)
+            val declaredSize = context.contentResolver.query(
+                uri, arrayOf(OpenableColumns.SIZE), null, null, null
+            )?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else -1L } ?: -1L
+            if (declaredSize > MAX_PROJECT_FILE_BYTES) {
+                error("Project file too large (max ${MAX_PROJECT_FILE_BYTES / (1024 * 1024)} MB)")
+            }
             val text = context.contentResolver.openInputStream(uri)?.use { input ->
-                input.bufferedReader(Charsets.UTF_8).readText()
+                readBytesBounded(input, MAX_PROJECT_FILE_BYTES).toString(Charsets.UTF_8)
             } ?: error("Unable to read selected file")
             EvoProjectSerializer.deserialize(text).getOrThrow()
         }

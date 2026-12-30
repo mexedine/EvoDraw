@@ -27,11 +27,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoFixOff
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Gradient
+import androidx.compose.material.icons.rounded.Hexagon
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Circle
 import androidx.compose.material.icons.rounded.Create
 import androidx.compose.material.icons.rounded.CropSquare
@@ -86,9 +90,12 @@ fun BrushStudioSheet(
     brushSize: Float,
     brushAlpha: Float,
     selectedColorArgb: Long,
+    gradientColorArgb: Long,
+    recentColors: List<Long>,
     canvasBgColor: Color,
     canvasPattern: CanvasPattern,
     onSelectBrush: (BrushType) -> Unit,
+    onSelectGradientColor: (Long) -> Unit,
     onSelectShape: (ShapeTool) -> Unit,
     onSizeChange: (Float) -> Unit,
     onAlphaChange: (Float) -> Unit,
@@ -144,9 +151,50 @@ fun BrushStudioSheet(
                                 alpha = brushAlpha,
                                 brushType = selectedBrush,
                                 shapeTool = selectedShapeTool,
-                                spraySeed = 12345
+                                spraySeed = 12345,
+                                gradientColorArgb = if (selectedBrush == BrushType.GRADIENT) gradientColorArgb else null
                             )
                         )
+                    }
+                }
+            }
+
+            // Gradient end color: preview bar + swatches (only for the gradient brush)
+            if (selectedBrush == BrushType.GRADIENT) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.gradient_end_color), style = MaterialTheme.typography.titleSmall)
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(30.dp)
+                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            drawRect(
+                                brush = Brush.linearGradient(
+                                    listOf(Color(selectedColorArgb), Color(gradientColorArgb)),
+                                    start = Offset.Zero,
+                                    end = Offset(size.width, 0f)
+                                )
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        recentColors.forEach { c ->
+                            ColorSwatchCircle(
+                                color = Color(c.toInt()),
+                                selected = c == gradientColorArgb,
+                                onClick = {
+                                    onHapticTap()
+                                    onSelectGradientColor(c)
+                                },
+                                modifier = Modifier.size(40.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -645,7 +693,7 @@ fun ColorSwatchCircle(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(36.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(color)
             .border(if (selected) 3.dp else 1.dp, borderColor, CircleShape)
@@ -670,6 +718,7 @@ fun brushIcon(brush: BrushType): ImageVector = when (brush) {
     BrushType.SPRAY -> Icons.Rounded.BlurOn
     BrushType.DASHED -> Icons.Rounded.MoreHoriz
     BrushType.GLOW -> Icons.Rounded.AutoAwesome
+    BrushType.GRADIENT -> Icons.Rounded.Gradient
     BrushType.ERASER -> Icons.Rounded.AutoFixOff
 }
 
@@ -678,4 +727,7 @@ fun shapeIcon(shape: ShapeTool): ImageVector = when (shape) {
     ShapeTool.LINE -> Icons.Rounded.HorizontalRule
     ShapeTool.RECTANGLE -> Icons.Rounded.CropSquare
     ShapeTool.CIRCLE -> Icons.Rounded.Circle
+    ShapeTool.POLYGON -> Icons.Rounded.Hexagon
+    ShapeTool.STAR -> Icons.Rounded.Star
+    ShapeTool.ARROW -> Icons.AutoMirrored.Rounded.ArrowForward
 }

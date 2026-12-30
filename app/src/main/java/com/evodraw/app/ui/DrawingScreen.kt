@@ -1,6 +1,8 @@
 package com.evodraw.app.ui
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.hardware.Sensor
@@ -17,10 +19,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,7 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -40,8 +43,11 @@ import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Flip
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.TextFields
@@ -68,6 +74,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import kotlin.OptIn
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -81,7 +88,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
@@ -106,8 +123,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.evodraw.app.R
 
+@OptIn(ExperimentalLayoutApi::class) // FlowRow
 @Composable
 fun DrawingScreen(
     viewModel: DrawingViewModel
@@ -257,6 +278,84 @@ fun DrawingScreen(
                     }.onFailure { showMessage(context.getString(R.string.save_failed, it.message)) }
                 }
             }
+        }
+    }
+
+    fun systemClipboard(): ClipboardManager =
+        context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+
+    fun copySelectionToClipboard() {
+        val json = viewModel.serializeSelectionToJson()
+        if (json == null) {
+            showMessage(context.getString(R.string.nothing_selected))
+            return
+        }
+        systemClipboard().setPrimaryClip(ClipData.newPlainText("EvoDraw strokes", json))
+        triggerHaptic()
+        showMessage(context.getString(R.string.copied_count, viewModel.uiState.value.selectedStrokeIds.size))
+    }
+
+    fun pasteFromClipboard() {
+        val clip = systemClipboard().primaryClip
+        val text = if (clip != null && clip.itemCount > 0) {
+            clip.getItemAt(0).coerceToText(context)?.toString()
+        } else null
+        if (text.isNullOrBlank() || !viewModel.pasteStrokesFromJson(text)) {
+            showMessage(context.getString(R.string.clipboard_not_evodraw))
+            return
+        }
+        triggerHaptic()
+        showMessage(context.getString(R.string.pasted_count, viewModel.uiState.value.selectedStrokeIds.size))
+    }
+
+    // External keyboard shortcuts (Ctrl/Cmd+Z/Y, Ctrl+S, [/], B/E/S/F/T, -/=, Del)
+    fun handleKeyEvent(event: KeyEvent): Boolean {
+        if (event.type != KeyEventType.KeyDown) return false
+        val ctrl = event.isCtrlPressed || event.isMetaPressed
+        val key = event.key
+        return when {
+            ctrl && key == Key.Z && event.isShiftPressed -> { viewModel.redo(); true }
+            ctrl && key == Key.Z -> { viewModel.undo(); true }
+            ctrl && key == Key.Y -> { viewModel.redo(); true }
+            ctrl && key == Key.S -> { savePngToGalleryNow(); true }
+            ctrl && key == Key.A -> { viewModel.selectAllStrokes(); true }
+            ctrl && key == Key.C -> { copySelectionToClipboard(); true }
+            ctrl && key == Key.V -> { pasteFromClipboard(); true }
+            key == Key.LeftBracket -> { viewModel.updateBrushSize(state.brushSize - 2f); true }
+            key == Key.RightBracket -> { viewModel.updateBrushSize(state.brushSize + 2f); true }
+            key == Key.B -> { viewModel.selectBrush(BrushType.PEN); true }
+            key == Key.E -> { viewModel.selectBrush(BrushType.ERASER); true }
+            key == Key.S -> {
+                viewModel.setDrawMode(if (state.drawMode == DrawMode.SELECT) DrawMode.DRAW else DrawMode.SELECT)
+                true
+            }
+            key == Key.F -> {
+                viewModel.setDrawMode(if (state.drawMode == DrawMode.FILL) DrawMode.DRAW else DrawMode.FILL)
+                true
+            }
+            key == Key.T -> {
+                viewModel.setDrawMode(if (state.drawMode == DrawMode.TEXT) DrawMode.DRAW else DrawMode.TEXT)
+                true
+            }
+            key == Key.Minus -> { viewModel.zoomByFactor(1f / 1.25f); true }
+            key == Key.Equals -> { viewModel.zoomByFactor(1.25f); true }
+            (key == Key.Delete || key == Key.Backspace) && state.hasSelection -> {
+                viewModel.deleteSelectedStrokes()
+                true
+            }
+            key == Key.DirectionLeft && state.hasSelection -> {
+                viewModel.nudgeSelectedStrokes(if (event.isShiftPressed) -10f else -1f, 0f); true
+            }
+            key == Key.DirectionRight && state.hasSelection -> {
+                viewModel.nudgeSelectedStrokes(if (event.isShiftPressed) 10f else 1f, 0f); true
+            }
+            key == Key.DirectionUp && state.hasSelection -> {
+                viewModel.nudgeSelectedStrokes(0f, if (event.isShiftPressed) -10f else -1f); true
+            }
+            key == Key.DirectionDown && state.hasSelection -> {
+                viewModel.nudgeSelectedStrokes(0f, if (event.isShiftPressed) 10f else 1f); true
+            }
+            else -> false
         }
     }
 
@@ -458,9 +557,35 @@ fun DrawingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .onPreviewKeyEvent { handleKeyEvent(it) }
         ) {
             // Instant Canvas on Entry (No loading screen!)
+            val modeLabel = when (state.drawMode) {
+                DrawMode.DRAW -> stringResource(R.string.draw_mode)
+                DrawMode.SELECT -> stringResource(R.string.select_mode)
+                DrawMode.FILL -> stringResource(R.string.fill_mode)
+                DrawMode.TEXT -> stringResource(R.string.text_mode)
+                DrawMode.EYEDROPPER -> stringResource(R.string.eyedropper_mode)
+            }
+            val undoLabel = stringResource(R.string.undo)
+            val redoLabel = stringResource(R.string.redo)
+            val deleteSelectionLabel = stringResource(R.string.delete_selected)
+            val canvasTalkbackDescription = stringResource(
+                R.string.canvas_talkback_description,
+                modeLabel,
+                state.allStrokes.size,
+                (state.zoom * 100).roundToInt()
+            )
             DrawingCanvas(
+                modifier = Modifier.semantics(mergeDescendants = true) {
+                    contentDescription = canvasTalkbackDescription
+                    // Spoken state (custom actions need Compose 1.8; stateDescription works everywhere)
+                    stateDescription = buildList {
+                        if (state.canUndo) add(undoLabel)
+                        if (state.canRedo) add(redoLabel)
+                        if (state.hasSelection) add(deleteSelectionLabel)
+                    }.joinToString(separator = ", ")
+                },
                 layers = state.layers,
                 activeStroke = state.activeStroke,
                 canvasBackgroundColor = Color(state.uiCustomization.canvasBackgroundArgb.toInt()),
@@ -500,7 +625,22 @@ fun DrawingScreen(
                 onSelectionDragStart = { viewModel.beginSelectionDrag(it) },
                 onSelectionDragMove = { viewModel.updateSelectionDrag(it) },
                 onSelectionDragEnd = { viewModel.endSelectionDrag(it) },
+                onSelectionTransformStart = { viewModel.beginSelectionTransform() },
+                onSelectionTransformUpdate = { scale, rot -> viewModel.applySelectionTransform(scale, rot) },
+                onSelectionTransformEnd = { viewModel.endSelectionTransform() },
                 onFillTap = { viewModel.onFillTap(it) },
+                onColorPickTap = { pos ->
+                    scope.launch {
+                        val picked = viewModel.pickColorAt(pos)
+                        if (picked != null) {
+                            viewModel.selectBrushColor(picked)
+                            viewModel.setDrawMode(DrawMode.DRAW)
+                            triggerHaptic()
+                            val hex = String.format("#%06X", picked and 0xFFFFFFL)
+                            showMessage(context.getString(R.string.picked_color, hex))
+                        }
+                    }
+                },
                 onTextTap = { pos ->
                     val existing = viewModel.findTextAt(pos)
                     editingTextId = existing?.id
@@ -653,6 +793,18 @@ fun DrawingScreen(
                             color = evoColors.accent,
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
+                        IconButton(onClick = { copySelectionToClipboard() }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.copy_selection), modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = { pasteFromClipboard() }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.ContentPaste, contentDescription = stringResource(R.string.paste), modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = { triggerHaptic(); viewModel.flipSelectedStrokes(horizontal = true) }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.Flip, contentDescription = stringResource(R.string.flip_horizontal), modifier = Modifier.size(18.dp))
+                        }
+                        IconButton(onClick = { triggerHaptic(); viewModel.flipSelectedStrokes(horizontal = false) }, modifier = Modifier.size(34.dp)) {
+                            Icon(Icons.Rounded.Flip, contentDescription = stringResource(R.string.flip_vertical), modifier = Modifier.size(18.dp).graphicsLayer(scaleY = -1f))
+                        }
                         IconButton(onClick = { triggerHaptic(); viewModel.duplicateSelectedStrokes() }, modifier = Modifier.size(34.dp)) {
                             Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.duplicate_selected), modifier = Modifier.size(18.dp))
                         }
@@ -767,13 +919,14 @@ fun DrawingScreen(
                     .navigationBarsPadding()
                     .padding(horizontal = barHorizontalPadding, vertical = barVerticalPadding)
             ) {
-                Row(
+                // FlowRow (never horizontalScroll): on narrow screens the bar wraps to a
+                // second line instead of sliding sideways and cutting off the brush pill
+                FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Brush & Size Studio Pill
                     Surface(
@@ -856,7 +1009,7 @@ fun DrawingScreen(
                                 }
                             }
                     ) {
-                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
                             Icon(Icons.Rounded.AutoFixOff, contentDescription = stringResource(R.string.toggle_eraser), modifier = Modifier.size(18.dp))
                         }
                     }
@@ -882,7 +1035,7 @@ fun DrawingScreen(
                                 )
                             }
                     ) {
-                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
                             Icon(Icons.Rounded.SelectAll, contentDescription = stringResource(R.string.select_mode), modifier = Modifier.size(18.dp))
                         }
                     }
@@ -907,7 +1060,7 @@ fun DrawingScreen(
                                 )
                             }
                     ) {
-                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
                             Icon(Icons.Rounded.FormatColorFill, contentDescription = stringResource(R.string.fill_mode), modifier = Modifier.size(18.dp))
                         }
                     }
@@ -932,13 +1085,38 @@ fun DrawingScreen(
                                 )
                             }
                     ) {
-                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
                             Icon(Icons.Rounded.TextFields, contentDescription = stringResource(R.string.text_mode), modifier = Modifier.size(18.dp))
                         }
                     }
 
-                    // Quick 1-Tap Ink Swatches
-                    state.recentColors.take(5).forEach { colorArgb ->
+                    // Eyedropper (pick a color from the canvas)
+                    val isPicker = state.drawMode == DrawMode.EYEDROPPER
+                    Surface(
+                        color = if (isPicker) evoColors.chipSelectedContainer else Color.Transparent,
+                        contentColor = if (isPicker) evoColors.chipSelectedContent else evoColors.toolbarContent,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .border(
+                                1.dp,
+                                if (isPicker) evoColors.accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                                RoundedCornerShape(16.dp)
+                            )
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable {
+                                triggerHaptic()
+                                viewModel.setDrawMode(
+                                    if (isPicker) DrawMode.DRAW else DrawMode.EYEDROPPER
+                                )
+                            }
+                    ) {
+                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
+                            Icon(Icons.Rounded.ColorLens, contentDescription = stringResource(R.string.eyedropper_mode), modifier = Modifier.size(18.dp))
+                        }
+                    }
+
+                    // Quick 1-Tap Ink Swatches (a few basics here; the full palette is in Color Studio)
+                    state.recentColors.take(3).forEach { colorArgb ->
                         ColorSwatchCircle(
                             color = Color(colorArgb.toInt()),
                             selected = colorArgb == state.selectedColorArgb && !isEraser,
@@ -983,9 +1161,12 @@ fun DrawingScreen(
             brushSize = state.brushSize,
             brushAlpha = state.brushAlpha,
             selectedColorArgb = state.selectedColorArgb,
+            gradientColorArgb = state.gradientColorArgb,
+            recentColors = state.recentColors,
             canvasBgColor = Color(state.uiCustomization.canvasBackgroundArgb.toInt()),
             canvasPattern = state.uiCustomization.canvasPattern,
             onSelectBrush = { viewModel.selectBrush(it) },
+            onSelectGradientColor = { viewModel.selectGradientColor(it) },
             onSelectShape = { viewModel.selectShapeTool(it) },
             onSizeChange = { viewModel.updateBrushSize(it) },
             onAlphaChange = { viewModel.updateBrushAlpha(it) },
@@ -1025,6 +1206,7 @@ fun DrawingScreen(
             onToggleCompactBars = { viewModel.toggleCompactFloatingBars(it) },
             onToggleSnap = { viewModel.toggleSnap(it) },
             onSelectSymmetry = { viewModel.selectSymmetry(it) },
+            onUpdateUiCustomization = { viewModel.updateUiCustomization(it) },
             onUpdateSoundSettings = { viewModel.updateSoundAndTouchSettings(it) },
             onOpenColorMixer = {
                 showCustomizeSheet = false
@@ -1042,6 +1224,9 @@ fun DrawingScreen(
     if (state.onboardingVisible) {
         AlertDialog(
             onDismissRequest = { viewModel.dismissOnboarding() },
+            // M3 dialogs have a spec minimum height; wrap content instead so a short
+            // body doesn't leave a large empty area below the "Get started" button
+            modifier = Modifier.wrapContentHeight(),
             title = { Text(stringResource(R.string.welcome_title)) },
             text = { Text(stringResource(R.string.welcome_body)) },
             confirmButton = {
@@ -1120,6 +1305,7 @@ fun DrawingScreen(
             onSelectLayer = { viewModel.selectLayer(it) },
             onToggleVisible = { id, visible -> viewModel.setLayerVisible(id, visible) },
             onSetOpacity = { id, opacity -> viewModel.setLayerOpacity(id, opacity) },
+            onSetBlendMode = { id, mode -> viewModel.setLayerBlendMode(id, mode) },
             onMoveLayer = { id, delta -> viewModel.moveLayer(id, delta) },
             onDuplicateLayer = { viewModel.duplicateLayer(it) },
             onRemoveLayer = { viewModel.removeLayer(it) },

@@ -26,7 +26,9 @@ class PreferencesRepository(context: Context) {
             canvasPattern = enumValueOrDefault(patternName, CanvasPattern.SOLID),
             compactFloatingBars = prefs.getBoolean(KEY_COMPACT_BARS, false),
             snapEnabled = prefs.getBoolean(KEY_SNAP, false),
-            symmetryMode = enumValueOrDefault(prefs.getString(KEY_SYMMETRY, null), SymmetryMode.NONE)
+            symmetryMode = enumValueOrDefault(prefs.getString(KEY_SYMMETRY, null), SymmetryMode.NONE),
+            strokeSmoothing = prefs.getFloat(KEY_SMOOTHING, 0.5f).coerceIn(0f, 0.95f),
+            pressureCurveExponent = prefs.getFloat(KEY_PRESSURE_CURVE, 1f).coerceIn(0.25f, 4f)
         )
     }
 
@@ -41,6 +43,8 @@ class PreferencesRepository(context: Context) {
             .putBoolean(KEY_COMPACT_BARS, ui.compactFloatingBars)
             .putBoolean(KEY_SNAP, ui.snapEnabled)
             .putString(KEY_SYMMETRY, ui.symmetryMode.name)
+            .putFloat(KEY_SMOOTHING, ui.strokeSmoothing)
+            .putFloat(KEY_PRESSURE_CURVE, ui.pressureCurveExponent)
             .apply()
     }
 
@@ -127,6 +131,8 @@ class PreferencesRepository(context: Context) {
         private const val KEY_SEEN_ONBOARDING = "seen_onboarding"
         private const val KEY_SNAP = "snap_enabled"
         private const val KEY_SYMMETRY = "symmetry_mode"
+        private const val KEY_SMOOTHING = "stroke_smoothing"
+        private const val KEY_PRESSURE_CURVE = "pressure_curve_exponent"
         private const val DEFAULT_DOC_WIDTH = 1080
         private const val DEFAULT_DOC_HEIGHT = 1920
 

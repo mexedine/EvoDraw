@@ -10,6 +10,7 @@ enum class BrushType(@StringRes val label: Int) {
     SPRAY(R.string.brush_spray),
     DASHED(R.string.brush_dashed),
     GLOW(R.string.brush_glow),
+    GRADIENT(R.string.brush_gradient),
     ERASER(R.string.brush_eraser)
 }
 
@@ -17,7 +18,10 @@ enum class ShapeTool(@StringRes val label: Int) {
     FREEHAND(R.string.shape_freehand),
     LINE(R.string.shape_line),
     RECTANGLE(R.string.shape_rectangle),
-    CIRCLE(R.string.shape_circle)
+    CIRCLE(R.string.shape_circle),
+    POLYGON(R.string.shape_polygon),
+    STAR(R.string.shape_star),
+    ARROW(R.string.shape_arrow)
 }
 
 enum class CanvasPattern(@StringRes val label: Int) {
@@ -101,7 +105,10 @@ data class DrawStroke(
     val spraySeed: Int = 0,
     // Flood-fill result: the closed point loop is filled with colorArgb instead of stroked.
     // Optional in the file format ("filled": true), defaults to false.
-    val filled: Boolean = false
+    val filled: Boolean = false,
+    // Gradient end color for BrushType.GRADIENT strokes; null = derive toward white.
+    // Optional in the file format ("gradientColorArgb"), old readers simply ignore it.
+    val gradientColorArgb: Long? = null
 )
 
 data class UiCustomization(
@@ -115,7 +122,11 @@ data class UiCustomization(
     // Snap strokes to the guide grid and shape angles to 15° increments
     val snapEnabled: Boolean = false,
     // Symmetry drawing mode (mirrored/rotated copies around the document center)
-    val symmetryMode: SymmetryMode = SymmetryMode.NONE
+    val symmetryMode: SymmetryMode = SymmetryMode.NONE,
+    // Freehand stroke smoothing (0 = off, 0.95 = max) and pressure response curve
+    // exponent (1 = linear, >1 lighter mid-tones, <1 bolder)
+    val strokeSmoothing: Float = 0.5f,
+    val pressureCurveExponent: Float = 1f
 )
 
 data class SoundAndTouchSettings(
@@ -135,11 +146,22 @@ data class TouchRippleEvent(
     val colorArgb: Long
 )
 
+/** Compositing mode used when a layer is drawn over the layers below it. */
+enum class BlendMode(@StringRes val label: Int) {
+    NORMAL(R.string.blend_mode_normal),
+    MULTIPLY(R.string.blend_mode_multiply),
+    SCREEN(R.string.blend_mode_screen),
+    ADD(R.string.blend_mode_add),
+    DARKEN(R.string.blend_mode_darken),
+    LIGHTEN(R.string.blend_mode_lighten)
+}
+
 data class Layer(
     val id: Long,
     val name: String = "Layer",
     val visible: Boolean = true,
     val opacity: Float = 1f,
+    val blendMode: BlendMode = BlendMode.NORMAL,
     val strokes: List<DrawStroke> = emptyList(),
     // Text stamps placed on this layer (optional in the file format, "texts" array)
     val texts: List<CanvasText> = emptyList()

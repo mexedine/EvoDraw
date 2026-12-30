@@ -15,6 +15,8 @@ import com.evodraw.app.data.AutoSaveRepository
 import com.evodraw.app.model.SymmetryMode
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -32,6 +34,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -48,7 +51,10 @@ class DrawingViewModelTest {
     }
 
     private fun newViewModel(ioDispatcher: CoroutineDispatcher? = null) =
-        if (ioDispatcher == null) DrawingViewModel(app) else DrawingViewModel(app, ioDispatcher)
+        (if (ioDispatcher == null) DrawingViewModel(app) else DrawingViewModel(app, ioDispatcher)).apply {
+            // Tests assert exact coordinates — disable input smoothing for them
+            updateUiCustomization { it.copy(strokeSmoothing = 0f) }
+        }
 
     @Test
     fun strokeLifecycleUndoRedo() {
@@ -357,6 +363,119 @@ class DrawingViewModelTest {
         } finally {
             Dispatchers.resetMain()
         }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun pickColorAtSamplesStrokeAndBackgroundColors() = runTest {
+        val vm = newViewModel()
+        vm.updateDocumentSize(IntSize(400, 400))
+        vm.updateUiCustomization { it.copy(canvasBackgroundArgb = 0xFFFFFFFFL, strokeSmoothing = 0f) }
+        vm.selectBrushColor(0xFF112233L)
+        vm.updateBrushSize(24f)
+        vm.updateBrushAlpha(1f)
+        vm.startStroke(Offset(200f, 200f))
+        vm.appendStrokePoint(Offset(200f, 200f), 0f)
+        vm.finishStroke()
+
+        // Center of the fat dot is pure stroke color
+        assertEquals(0xFF112233L, vm.pickColorAt(Offset(200f, 200f)))
+        // Far corner is the paper color
+        assertEquals(0xFFFFFFFFL, vm.pickColorAt(Offset(10f, 10f)))
+    }
+
+    @Test
+    fun selectionTransformScalesAndRotatesAroundCenterWithSingleUndo() {
+        val vm = newViewModel()
+        vm.startStroke(Offset(100f, 100f))
+        vm.appendStrokePoint(Offset(200f, 100f), 100f)
+        vm.finishStroke()
+        val originalWidth = vm.uiState.value.allStrokes.single().strokeWidth
+
+        // Tap-select the stroke in select mode
+        vm.setDrawMode(DrawMode.SELECT)
+        vm.beginSelectionDrag(Offset(150f, 100f))
+        vm.endSelectionDrag(Offset(150f, 100f))
+        assertEquals(1, vm.uiState.value.selectedStrokeIds.size)
+
+        // Scale x2 + rotate 90 deg clockwise around the selection center (150, 100)
+        vm.beginSelectionTransform()
+        vm.applySelectionTransform(2f, 90f)
+        vm.applySelectionTransform(2f, 90f) // idempotent: same totals must not compound
+        vm.endSelectionTransform()
+
+        val st = vm.uiState.value.allStrokes.single()
+        // (100,100) rel (-50,0) -> scale2 (-100,0) -> rot90cw (0,-100) -> (150, 0)
+        assertEquals(150f, st.points[0].x, 0.01f)
+        assertEquals(0f, st.points[0].y, 0.01f)
+        // (200,100) rel (50,0) -> (100,0) -> rot90cw (0,100) -> (150, 200)
+        assertEquals(150f, st.points[1].x, 0.01f)
+        assertEquals(200f, st.points[1].y, 0.01f)
+        assertEquals(originalWidth * 2f, st.strokeWidth, 0.01f)
+
+        // The whole gesture is a single undo step
+        vm.undo()
+        val restored = vm.uiState.value.allStrokes.single()
+        assertEquals(100f, restored.points[0].x, 0.01f)
+        assertEquals(100f, restored.points[0].y, 0.01f)
+        assertEquals(originalWidth, restored.strokeWidth, 0.01f)
+    }
+
+    @Test
+    fun appendStrokePointEmitsDistinctStateOnEveryMove() = runTest {
+        val vm = newViewModel()
+        val activePointCounts = mutableListOf<Int>()
+        val job = vm.uiState
+            .onEach { activePointCounts.add(it.activeStroke?.points?.size ?: -1) }
+            .launchIn(this)
+        vm.startStroke(Offset(10f, 10f))
+        advanceUntilIdle() // let the collector observe this emission
+        vm.appendStrokePoint(Offset(20f, 20f), 10f)
+        advanceUntilIdle()
+        vm.appendStrokePoint(Offset(30f, 30f), 10f)
+        advanceUntilIdle()
+        job.cancel()
+        // start + each move must emit (in-place list mutation would conflate these
+        // and the on-canvas live preview would never redraw during the drag)
+        assertEquals(listOf(1, 2, 3), activePointCounts)
+    }
+
+    @Test
+    fun copyPasteFlipNudgeAndSelectAllWorkOnSelection() {
+        val vm = newViewModel()
+        vm.startStroke(Offset(100f, 100f))
+        vm.appendStrokePoint(Offset(200f, 100f), 100f)
+        vm.finishStroke()
+
+        // Select all, copy to JSON, clear selection, paste -> new stroke offset by (24, 24)
+        vm.setDrawMode(DrawMode.SELECT)
+        vm.selectAllStrokes()
+        assertEquals(1, vm.uiState.value.selectedStrokeIds.size)
+        val json = vm.serializeSelectionToJson()!!
+        vm.clearSelection()
+        assertTrue(vm.pasteStrokesFromJson(json))
+        assertEquals(2, vm.uiState.value.allStrokes.size)
+        // the pasted stroke becomes the selection, offset by (24, 24)
+        val pastedId = vm.uiState.value.selectedStrokeIds.single()
+        val pastedStroke = vm.uiState.value.allStrokes.single { it.id == pastedId }
+        assertEquals(124f, pastedStroke.points[0].x, 0.01f)
+        assertEquals(124f, pastedStroke.points[0].y, 0.01f)
+        assertEquals(224f, pastedStroke.points[1].x, 0.01f)
+
+        // Flip horizontally around the selection bounds center (x center = 174)
+        vm.flipSelectedStrokes(horizontal = true)
+        val flipped = vm.uiState.value.allStrokes.single { it.id == pastedId }
+        assertEquals(224f, flipped.points[0].x, 0.01f) // 2*174 - 124
+        assertEquals(124f, flipped.points[1].x, 0.01f) // 2*174 - 224
+
+        // Nudge by (10, 0)
+        vm.nudgeSelectedStrokes(10f, 0f)
+        val nudged = vm.uiState.value.allStrokes.single { it.id == pastedId }
+        assertEquals(234f, nudged.points[0].x, 0.01f)
+
+        // Bad payload is rejected
+        assertFalse(vm.pasteStrokesFromJson("hello"))
+        assertEquals(2, vm.uiState.value.allStrokes.size)
     }
 
     @Test

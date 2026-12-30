@@ -1,5 +1,6 @@
 package com.evodraw.app.io
 
+import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.CanvasText
@@ -386,7 +387,7 @@ class EvoProjectSerializerTest {
     // ---- Format v3: layers + embedded background image ----
 
     @Test
-    fun v3RoundTripPreservesLayersVisibilityOpacityAndBackgroundImage() {
+    fun v4RoundTripPreservesLayersVisibilityOpacityAndBackgroundImage() {
         val original = EvoProjectData(
             version = EvoProjectSerializer.CURRENT_VERSION,
             canvasBackgroundArgb = 0xFF101010L,
@@ -414,7 +415,7 @@ class EvoProjectSerializerTest {
         val decoded = EvoProjectSerializer.deserialize(json).getOrThrow()
 
         assertEquals(EvoProjectSerializer.CURRENT_VERSION, decoded.version)
-        assertEquals(3, decoded.version)
+        assertEquals(4, decoded.version)
         assertEquals(2, decoded.layers.size)
         assertEquals("Ink", decoded.layers[0].name)
         assertEquals(0.75f, decoded.layers[0].opacity, 0.001f)
@@ -491,5 +492,175 @@ class EvoProjectSerializerTest {
         )
         assertTrue(!json.contains("backgroundImage"))
         assertTrue(json.contains("\"layers\""))
+    }
+
+    @Test
+    fun blendModesRoundTripInV4() {
+        val original = EvoProjectData(
+            version = EvoProjectSerializer.CURRENT_VERSION,
+            canvasBackgroundArgb = 0xFFFFFFFFL,
+            canvasPattern = CanvasPattern.SOLID,
+            layers = listOf(
+                Layer(id = 1L, name = "Base", blendMode = BlendMode.NORMAL),
+                Layer(id = 2L, name = "Ink", blendMode = BlendMode.MULTIPLY),
+                Layer(id = 3L, name = "Glow", blendMode = BlendMode.ADD),
+                Layer(id = 4L, name = "Shade", blendMode = BlendMode.DARKEN),
+                Layer(id = 5L, name = "Tint", blendMode = BlendMode.SCREEN),
+                Layer(id = 6L, name = "Hi", blendMode = BlendMode.LIGHTEN)
+            ),
+            canvasWidth = 800,
+            canvasHeight = 600
+        )
+        val decoded = EvoProjectSerializer.deserialize(EvoProjectSerializer.serialize(original)).getOrThrow()
+        assertEquals(EvoProjectSerializer.CURRENT_VERSION, decoded.version)
+        assertEquals(4, decoded.version) // v4 is the blend-mode format
+        assertEquals(
+            listOf(BlendMode.NORMAL, BlendMode.MULTIPLY, BlendMode.ADD, BlendMode.DARKEN, BlendMode.SCREEN, BlendMode.LIGHTEN),
+            decoded.layers.map { it.blendMode }
+        )
+    }
+
+    @Test
+    fun legacyV3FilesWithoutBlendModeDefaultToNormal() {
+        val raw = """{"format":"evodraw","version":3,"canvasBackgroundArgb":-1,"canvasPattern":"SOLID","canvasWidth":100,"canvasHeight":100,"layers":[{"id":1,"name":"L","visible":true,"opacity":1.0,"strokes":[]}]}"""
+        val decoded = EvoProjectSerializer.deserialize(raw).getOrThrow()
+        assertEquals(3, decoded.version)
+        assertEquals(BlendMode.NORMAL, decoded.layers.single().blendMode)
+    }
+
+    @Test
+    fun unknownBlendModeFallsBackToNormal() {
+        val raw = """{"format":"evodraw","version":4,"layers":[{"id":1,"blendMode":"HUE","strokes":[]}]}"""
+        val decoded = EvoProjectSerializer.deserialize(raw).getOrThrow()
+        assertEquals(BlendMode.NORMAL, decoded.layers.single().blendMode)
+    }
+
+    @Test
+    fun unknownEnumNamesFallBackToDefaults() {
+        val raw = """{"format":"evodraw","version":3,"canvasPattern":"POLKA_DOT","canvasWidth":100,"canvasHeight":100,"layers":[{"id":1,"strokes":[{"points":[[1.0,2.0]],"brushType":"LASER","shapeTool":"SPIRAL"}]}]}"""
+        val decoded = EvoProjectSerializer.deserialize(raw).getOrThrow()
+        assertEquals(CanvasPattern.SOLID, decoded.canvasPattern)
+        val stroke = decoded.layers.single().strokes.single()
+        assertEquals(BrushType.PEN, stroke.brushType)
+        assertEquals(ShapeTool.FREEHAND, stroke.shapeTool)
+    }
+
+    @Test
+    fun versionZeroOrNegativeIsRejected() {
+        for (v in listOf(0, -1)) {
+            val raw = """{"format":"evodraw","version":$v,"strokes":[]}"""
+            val result = EvoProjectSerializer.deserialize(raw)
+            assertTrue("version $v must be rejected", result.isFailure)
+        }
+    }
+
+    @Test
+    fun strokeListJsonRoundTripsForClipboard() {
+        val strokes = listOf(
+            DrawStroke(
+                id = 7L,
+                points = listOf(StrokePoint(1f, 2f, 0.5f), StrokePoint(3f, 4f)),
+                colorArgb = 0xFFEF4444L,
+                strokeWidth = 12f,
+                alpha = 0.9f,
+                brushType = BrushType.MARKER,
+                shapeTool = ShapeTool.RECTANGLE,
+                spraySeed = 9
+            )
+        )
+        val json = EvoProjectSerializer.serializeStrokesToJson(strokes)
+        val parsed = EvoProjectSerializer.parseStrokesFromJson(json).getOrThrow()
+        assertEquals(1, parsed.size)
+        assertEquals(0xFFEF4444L, parsed[0].colorArgb)
+        assertEquals(12f, parsed[0].strokeWidth, 0.001f)
+        assertEquals(BrushType.MARKER, parsed[0].brushType)
+        assertEquals(ShapeTool.RECTANGLE, parsed[0].shapeTool)
+        assertEquals(0.5f, parsed[0].points[0].pressure, 0.001f)
+    }
+
+    @Test
+    fun parseStrokesFromJsonAcceptsFullProjectLayers() {
+        val raw = """{"format":"evodraw","version":4,"layers":[{"id":1,"strokes":[{"points":[[1.0,1.0]]}]},{"id":2,"strokes":[{"points":[[2.0,2.0]]},{"points":[[3.0,3.0]]}]}]}"""
+        val parsed = EvoProjectSerializer.parseStrokesFromJson(raw).getOrThrow()
+        assertEquals(3, parsed.size)
+    }
+
+    @Test
+    fun parseStrokesFromJsonRejectsForeignPayloads() {
+        assertTrue(EvoProjectSerializer.parseStrokesFromJson("""{"format":"other","strokes":[]}""").isFailure)
+        assertTrue(EvoProjectSerializer.parseStrokesFromJson("not json at all").isFailure)
+        assertEquals(0, EvoProjectSerializer.parseStrokesFromJson("""{"format":"evodraw"}""").getOrThrow().size)
+    }
+
+    @Test
+    fun newShapeToolsRoundTripAndUnknownFallsBackToFreehand() {
+        val original = EvoProjectData(
+            version = EvoProjectSerializer.CURRENT_VERSION,
+            canvasBackgroundArgb = 0xFFFFFFFFL,
+            canvasPattern = CanvasPattern.SOLID,
+            layers = listOf(
+                Layer(
+                    id = 1L,
+                    strokes = listOf(
+                        DrawStroke(
+                            id = 1L, points = listOf(StrokePoint(0f, 0f), StrokePoint(10f, 10f)),
+                            colorArgb = 0xFF000000L, strokeWidth = 4f, alpha = 1f,
+                            brushType = BrushType.PEN, shapeTool = ShapeTool.STAR
+                        ),
+                        DrawStroke(
+                            id = 2L, points = listOf(StrokePoint(0f, 0f), StrokePoint(10f, 0f)),
+                            colorArgb = 0xFF000000L, strokeWidth = 4f, alpha = 1f,
+                            brushType = BrushType.PEN, shapeTool = ShapeTool.ARROW
+                        ),
+                        DrawStroke(
+                            id = 3L, points = listOf(StrokePoint(0f, 0f), StrokePoint(9f, 9f)),
+                            colorArgb = 0xFF000000L, strokeWidth = 4f, alpha = 1f,
+                            brushType = BrushType.PEN, shapeTool = ShapeTool.POLYGON
+                        )
+                    )
+                )
+            ),
+            canvasWidth = 100, canvasHeight = 100
+        )
+        val decoded = EvoProjectSerializer.deserialize(EvoProjectSerializer.serialize(original)).getOrThrow()
+        assertEquals(
+            listOf(ShapeTool.STAR, ShapeTool.ARROW, ShapeTool.POLYGON),
+            decoded.layers.single().strokes.map { it.shapeTool }
+        )
+        val raw = """{"format":"evodraw","version":3,"layers":[{"id":1,"strokes":[{"points":[[0.0,0.0]],"shapeTool":"WARP"}]}]}"""
+        assertEquals(ShapeTool.FREEHAND, EvoProjectSerializer.deserialize(raw).getOrThrow().layers.single().strokes.single().shapeTool)
+    }
+
+    @Test
+    fun gradientBrushRoundTripsWithEndColorAndDefaultsToNull() {
+        val withGrad = DrawStroke(
+            id = 1L,
+            points = listOf(StrokePoint(0f, 0f), StrokePoint(5f, 5f)),
+            colorArgb = 0xFF102030L,
+            strokeWidth = 8f,
+            alpha = 1f,
+            brushType = BrushType.GRADIENT,
+            gradientColorArgb = 0xFFFFFFFFL
+        )
+        val plain = DrawStroke(
+            id = 2L,
+            points = listOf(StrokePoint(0f, 0f), StrokePoint(5f, 5f)),
+            colorArgb = 0xFF102030L,
+            strokeWidth = 8f,
+            alpha = 1f,
+            brushType = BrushType.PEN
+        )
+        val project = EvoProjectData(
+            version = EvoProjectSerializer.CURRENT_VERSION,
+            canvasBackgroundArgb = 0xFFFFFFFFL,
+            canvasPattern = CanvasPattern.SOLID,
+            layers = listOf(Layer(id = 1L, strokes = listOf(withGrad, plain)))
+        )
+        val decoded = EvoProjectSerializer.deserialize(EvoProjectSerializer.serialize(project)).getOrThrow()
+        val strokes = decoded.layers.single().strokes
+        assertEquals(BrushType.GRADIENT, strokes[0].brushType)
+        assertEquals(0xFFFFFFFFL, strokes[0].gradientColorArgb)
+        assertEquals(BrushType.PEN, strokes[1].brushType)
+        assertEquals(null, strokes[1].gradientColorArgb)
     }
 }
