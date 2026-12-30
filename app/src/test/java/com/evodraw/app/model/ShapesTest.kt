@@ -3,7 +3,6 @@ package com.evodraw.app.model
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
 import kotlin.math.hypot
 
 class ShapesTest {
@@ -50,8 +49,11 @@ class ShapesTest {
     fun arrowHeadDegradesToRightwardForZeroLengthDrag() {
         val (tip, left, right) = arrowHead(50f to 50f, 50f to 50f, headLength = 20f)
         assertEquals(50f to 50f, tip)
+        // unit x direction: base 20 behind the tip, barbs offset +/-10 perpendicular (y)
         assertEquals(30f, left.first, 0.01f)
-        assertTrue(abs(left.second - 10f) < 0.01f || abs(right.second - 10f) < 0.01f)
+        assertEquals(60f, left.second, 0.01f)
+        assertEquals(30f, right.first, 0.01f)
+        assertEquals(40f, right.second, 0.01f)
     }
 
     @Test
