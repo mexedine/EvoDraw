@@ -12,11 +12,13 @@ import androidx.lifecycle.viewModelScope
 import com.evodraw.app.R
 import com.evodraw.app.audio.EvoSoundEngine
 import com.evodraw.app.data.AutoSaveRepository
+import com.evodraw.app.data.BrushRepository
 import com.evodraw.app.data.PreferencesRepository
 import com.evodraw.app.io.EvoBitmapRenderer
 import com.evodraw.app.io.EvoFileManager
 import com.evodraw.app.io.EvoProjectSerializer
 import com.evodraw.app.model.BrushType
+import com.evodraw.app.model.brush.BrushSpec
 import com.evodraw.app.model.CanvasHistory
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.CanvasText
@@ -81,6 +83,8 @@ data class DrawingUiState(
     val canRedo: Boolean = false,
     val activeStroke: DrawStroke? = null,
     val selectedBrush: BrushType = BrushType.PEN,
+    // v5 library brush; when set, new strokes carry it and the stamp engine draws them
+    val selectedBrushId: String? = null,
     val lastNonEraserBrush: BrushType = BrushType.PEN,
     val selectedShapeTool: ShapeTool = ShapeTool.FREEHAND,
     val selectedColorArgb: Long = 0xFF111827L,
@@ -110,7 +114,8 @@ data class DrawingUiState(
     val activeLayer: Layer? get() = layers.firstOrNull { it.id == activeLayerId }
     /** Strokes of the active layer (what the canvas draws/commits into). */
     val strokes: List<DrawStroke> get() = activeLayer?.strokes ?: emptyList()
-    val hasAnyStrokes: Boolean get() = layers.any { it.strokes.isNotEmpty() }
+    /** True when anything would be lost by clearing: freehand strokes or text stamps. */
+    val hasAnyContent: Boolean get() = layers.any { it.strokes.isNotEmpty() || it.texts.isNotEmpty() }
     /** All strokes across layers (selection works across layers). */
     val allStrokes: List<DrawStroke> get() = layers.flatMap { it.strokes }
     val selectedStrokes: List<DrawStroke> get() = allStrokes.filter { it.id in selectedStrokeIds }
@@ -126,6 +131,9 @@ class DrawingViewModel @JvmOverloads constructor(
 ) : AndroidViewModel(application) {
     private val prefsRepo = PreferencesRepository(application)
     private val autoSaveRepo = AutoSaveRepository(application)
+
+    /** Built-in catalog + user brushes; the picker and the maker both talk to this. */
+    val brushRepository = BrushRepository(application)
     val soundEngine = EvoSoundEngine(application)
 
     private val strokeIdGen = AtomicLong(1L)
@@ -143,7 +151,11 @@ class DrawingViewModel @JvmOverloads constructor(
     val uiEvents: SharedFlow<String> = _uiEvents.asSharedFlow()
 
     private fun snapshotOf(state: DrawingUiState): CanvasSnapshot<Bitmap?> =
-        CanvasSnapshot(layers = state.layers, background = state.backgroundBitmap)
+        CanvasSnapshot(
+            layers = state.layers,
+            background = state.backgroundBitmap,
+            documentSize = state.documentSize
+        )
 
     // Synchronous initial state load so app enters directly onto canvas with zero loading screen
     private val initialUi = prefsRepo.loadUiCustomization()
@@ -176,12 +188,16 @@ class DrawingViewModel @JvmOverloads constructor(
     private var restoredSession = false
 
     init {
+        viewModelScope.launch {
+            // Built-in presets are data (assets/brushes/catalog.json), loaded off the main thread
+            brushRepository.ensureLoaded()
+        }
         restoreAutoSave()
         // Don't greet users who came back to an existing drawing
         _uiState.update {
             it.copy(
                 onboardingVisible = initialOnboardingVisible &&
-                    !it.hasAnyStrokes && it.backgroundBitmap == null
+                    !it.hasAnyContent && it.backgroundBitmap == null
             )
         }
     }
@@ -207,29 +223,13 @@ class DrawingViewModel @JvmOverloads constructor(
             } else {
                 state.documentSize
             }
-            val rescale = doc != state.documentSize
+            // The autosave carries the document size its strokes were drawn on, so the drawing
+            // is adopted as-is. Rescaling here used to distort art whenever the preference
+            // (which restore reads before the file) disagreed with the saved document.
             val layers = project.layers.map { layer ->
-                val strokes = if (rescale) {
-                    rescaleStrokes(
-                        layer.strokes,
-                        state.documentSize.width, state.documentSize.height,
-                        doc.width, doc.height
-                    )
-                } else {
-                    layer.strokes
-                }
-                val texts = if (rescale) {
-                    rescaleTexts(
-                        layer.texts,
-                        state.documentSize.width, state.documentSize.height,
-                        doc.width, doc.height
-                    )
-                } else {
-                    layer.texts
-                }
                 layer.copy(
-                    strokes = strokes.map { it.copy(id = strokeIdGen.getAndIncrement()) },
-                    texts = texts.map { it.copy(id = textIdGen.getAndIncrement()) }
+                    strokes = layer.strokes.map { it.copy(id = strokeIdGen.getAndIncrement()) },
+                    texts = layer.texts.map { it.copy(id = textIdGen.getAndIncrement()) }
                 )
             }.ifEmpty { listOf(Layer(id = layerIdGen.getAndIncrement(), name = "Layer 1")) }
             val updatedUi = state.uiCustomization.copy(
@@ -262,7 +262,7 @@ class DrawingViewModel @JvmOverloads constructor(
                 }
             }
         }
-        restoredSession = _uiState.value.hasAnyStrokes || restoredBackground != null
+        restoredSession = _uiState.value.hasAnyContent || restoredBackground != null
         // Restored layers keep their original ids — move the generator past them so
         // addLayer() can never mint a duplicate layer id
         bumpLayerIdGen(_uiState.value.layers)
@@ -317,6 +317,7 @@ class DrawingViewModel @JvmOverloads constructor(
             strokeWidth = state.brushSize,
             alpha = state.brushAlpha,
             brushType = effectiveBrush,
+            brushId = state.selectedBrushId,
             shapeTool = state.selectedShapeTool,
             spraySeed = Random.nextInt(),
             gradientColorArgb = if (effectiveBrush == BrushType.GRADIENT) state.gradientColorArgb else null
@@ -421,6 +422,7 @@ class DrawingViewModel @JvmOverloads constructor(
                 activeLayerId = previous.layers.firstOrNull()?.id ?: it.activeLayerId,
                 // Restoring the background image too: Clear must be fully undoable
                 backgroundBitmap = previous.background,
+                documentSize = previous.documentSize ?: it.documentSize,
                 canUndo = history.canUndo,
                 canRedo = history.canRedo
             )
@@ -437,6 +439,7 @@ class DrawingViewModel @JvmOverloads constructor(
                 layers = next.layers,
                 activeLayerId = next.layers.firstOrNull()?.id ?: it.activeLayerId,
                 backgroundBitmap = next.background,
+                documentSize = next.documentSize ?: it.documentSize,
                 canUndo = history.canUndo,
                 canRedo = history.canRedo
             )
@@ -446,13 +449,15 @@ class DrawingViewModel @JvmOverloads constructor(
 
     fun clearCanvas() {
         val state = _uiState.value
-        if (!state.hasAnyStrokes && state.backgroundBitmap == null) return
+        if (!state.hasAnyContent && state.backgroundBitmap == null) return
         soundEngine.playClear()
         // Always push a snapshot — even with no strokes, the background image must be undoable
         history.push(snapshotOf(state))
         _uiState.update {
             it.copy(
-                layers = it.layers.map { layer -> layer.copy(strokes = emptyList()) },
+                layers = it.layers.map { layer ->
+                    layer.copy(strokes = emptyList(), texts = emptyList())
+                },
                 activeStroke = null,
                 selectedStrokeIds = emptySet(),
                 backgroundBitmap = null,
@@ -461,6 +466,26 @@ class DrawingViewModel @JvmOverloads constructor(
             )
         }
         scheduleAutoSave()
+    }
+
+    /** Selects a library brush (or null for the legacy brushType path). */
+    fun selectLibraryBrush(specId: String?) {
+        _uiState.update { it.copy(selectedBrushId = specId) }
+    }
+
+    fun saveCustomBrush(spec: BrushSpec) {
+        viewModelScope.launch {
+            val result = brushRepository.save(spec)
+            result.onSuccess { _uiEvents.emit("Brush saved") }
+                .onFailure { error -> _uiEvents.emit(error.message ?: "Could not save brush") }
+        }
+    }
+
+    fun deleteCustomBrush(id: String) {
+        viewModelScope.launch {
+            brushRepository.delete(id)
+            if (_uiState.value.selectedBrushId == id) selectLibraryBrush(null)
+        }
     }
 
     fun selectBrush(brush: BrushType) {
@@ -785,19 +810,26 @@ class DrawingViewModel @JvmOverloads constructor(
      */
     fun updateDocumentSize(size: IntSize) {
         if (size.width < 64 || size.height < 64 || size.width > 8192 || size.height > 8192) return
-        _uiState.update { state ->
-            state.copy(
+        val state = _uiState.value
+        if (size == state.documentSize) return
+        // Resizing rescales every stroke, so it must be undoable as one step — which is why the
+        // snapshot carries the document size and not just the layers.
+        history.push(snapshotOf(state))
+        _uiState.update { current ->
+            current.copy(
                 documentSize = size,
-                layers = state.layers.map { layer ->
+                canUndo = history.canUndo,
+                canRedo = history.canRedo,
+                layers = current.layers.map { layer ->
                     layer.copy(
                         strokes = rescaleStrokes(
                             layer.strokes,
-                            state.documentSize.width, state.documentSize.height,
+                            current.documentSize.width, current.documentSize.height,
                             size.width, size.height
                         ),
                         texts = rescaleTexts(
                             layer.texts,
-                            state.documentSize.width, state.documentSize.height,
+                            current.documentSize.width, current.documentSize.height,
                             size.width, size.height
                         )
                     )
@@ -844,7 +876,7 @@ class DrawingViewModel @JvmOverloads constructor(
         val widthScale = sqrt(sx * sy)
         return strokes.map { stroke ->
             stroke.copy(
-                points = stroke.points.map { StrokePoint(it.x * sx, it.y * sy) },
+                points = stroke.points.map { StrokePoint(it.x * sx, it.y * sy, it.pressure) },
                 strokeWidth = (stroke.strokeWidth * widthScale).coerceIn(1f, 200f)
             )
         }
@@ -897,7 +929,8 @@ class DrawingViewModel @JvmOverloads constructor(
             val copy = original.copy(
                 id = newId,
                 name = original.name + " copy",
-                strokes = original.strokes.map { s -> s.copy(id = strokeIdGen.getAndIncrement()) }
+                strokes = original.strokes.map { s -> s.copy(id = strokeIdGen.getAndIncrement()) },
+                texts = original.texts.map { t -> t.copy(id = textIdGen.getAndIncrement()) }
             )
             it.copy(
                 layers = it.layers.toMutableList().apply { add(index + 1, copy) },

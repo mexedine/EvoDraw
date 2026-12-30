@@ -1,5 +1,6 @@
 package com.evodraw.app.ui
 
+import android.content.Context
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -14,9 +15,15 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
+import com.evodraw.app.model.brush.BrushRegistry
+import com.evodraw.app.model.brush.BrushSpec
+import com.evodraw.app.model.brush.BrushStamper
+import com.evodraw.app.model.brush.StampBlend
+import com.evodraw.app.model.brush.StampPainter
 import com.evodraw.app.model.ShapeTool
 import com.evodraw.app.model.arrowHead
 import com.evodraw.app.model.arrowHeadLength
@@ -100,11 +107,9 @@ fun DrawScope.drawCanvasPattern(
     }
 }
 
-/**
- * Draws a stroke segment-by-segment so each segment's width follows the local pressure.
+/** Draws a stroke segment-by-segment so each segment's width follows the local pressure.
  * Used only when the stroke actually carries pressure data; otherwise the single-width
- * smooth path is both prettier and cheaper.
- */
+ * smooth path is both prettier and cheaper. */
 private fun DrawScope.drawPressureSegments(
     pts: List<StrokePoint>,
     color: Color,
@@ -116,6 +121,80 @@ private fun DrawScope.drawPressureSegments(
         val w = baseWidth * (pressureWidthFactor(a.pressure) + pressureWidthFactor(b.pressure)) * 0.5f
         drawLine(color, Offset(a.x, a.y), Offset(b.x, b.y), strokeWidth = w, cap = StrokeCap.Round)
     }
+}
+
+/** Stamp-engine preview. Same dabs as the bitmap and SVG backends, so what the finger sees during
+ * the stroke is what gets committed and exported. */
+private fun DrawScope.drawEngineStamps(stroke: DrawStroke, spec: BrushSpec) {
+    val context: Context = LocalContext.current
+    val stamps = BrushStamper.plan(stroke, spec)
+    if (stamps.isEmpty()) return
+    val eraser = StampPainter.isEraser(stroke, spec)
+    val strokeAlpha = stroke.alpha.coerceIn(0.05f, 1f)
+    val blend = if (eraser) BlendMode.Clear else spec.composite.blend.toComposeBlendMode()
+    for (stamp in stamps) {
+        for (dab in StampPainter.dabs(context, stroke, spec, stamp)) {
+            val color = Color(dab.colorArgb.toInt()).copy(alpha = (dab.alpha * strokeAlpha).coerceIn(0f, 1f))
+            val tip = dab.draw
+            if (tip.isEllipse) {
+                rotate(degrees = tip.angleDeg, pivot = Offset(tip.cx, tip.cy)) {
+                    drawOval(
+                        color = color,
+                        topLeft = Offset(tip.cx - tip.rx, tip.cy - tip.ry),
+                        size = Size(tip.rx * 2f, tip.ry * 2f),
+                        blendMode = blend
+                    )
+                }
+            } else if (tip.hasMask) {
+                // Draw textured tip using the alpha mask
+                drawTextureTip(tip, color, blend)
+            } else {
+                val path = Path().apply {
+                    moveTo(tip.xs[0], tip.ys[0])
+                    for (i in 1 until tip.xs.size) lineTo(tip.xs[i], tip.ys[i])
+                    close()
+                }
+                drawPath(path, color, blendMode = blend)
+            }
+        }
+    }
+}
+
+/** Draws a textured tip by tiling/stretching the alpha mask. */
+private fun DrawScope.drawTextureTip(
+    tip: StampGeometry.TipDraw,
+    color: Color,
+    blendMode: BlendMode
+) {
+    tip.maskBitmap?.let { mask ->
+        // Create a bitmap shader from the mask
+        val shader = androidx.compose.ui.graphics.Brush.imageShader(
+            image = mask.asImageBitmap(),
+            tileX = androidx.compose.ui.graphics.TileMode.Clamp,
+            tileY = androidx.compose.ui.graphics.TileMode.Clamp
+        )
+        val rect = androidx.compose.ui.geometry.Rect(
+            left = tip.cx - tip.rx,
+            top = tip.cy - tip.ry,
+            right = tip.cx + tip.rx,
+            bottom = tip.cy + tip.ry
+        )
+        drawRect(
+            brush = shader,
+            topLeft = rect.topLeft,
+            size = rect.size,
+            blendMode = blendMode
+        )
+    }
+}
+
+private fun StampBlend.toComposeBlendMode(): BlendMode = when (this) {
+    StampBlend.NORMAL -> BlendMode.SrcOver
+    StampBlend.MULTIPLY -> BlendMode.Multiply
+    StampBlend.SCREEN -> BlendMode.Screen
+    StampBlend.ADD -> BlendMode.Plus
+    StampBlend.DARKEN -> BlendMode.Darken
+    StampBlend.LIGHTEN -> BlendMode.Lighten
 }
 
 fun DrawScope.drawEvoStroke(stroke: DrawStroke) {
@@ -141,6 +220,11 @@ fun DrawScope.drawEvoStroke(stroke: DrawStroke) {
 
     if (stroke.shapeTool != ShapeTool.FREEHAND && pts.size >= 2) {
         drawShapeStroke(stroke, baseColor)
+        return
+    }
+
+    BrushRegistry.find(stroke.brushId)?.let { spec ->
+        drawEngineStamps(stroke, spec)
         return
     }
 

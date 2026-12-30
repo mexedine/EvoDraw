@@ -19,7 +19,8 @@ A customizable drawing app for Android, built entirely with Jetpack Compose. Ske
 ## Features
 
 ### Drawing
-- **7 brushes** — Pen, Marker, Calligraphy, Spray, Dashed, Glow, and Eraser
+- **72 brush presets in 8 families** — ink, pencil, marker, paint, airbrush, charcoal, texture and FX, all loaded from `assets/brushes/catalog.json` so presets can be added or tuned without code changes. The 8 classic brushes are still there as `builtin.legacy.*` presets
+- **Custom brush maker** — every engine parameter (tip shape, hardness, aspect, spacing, taper, scatter, pressure/velocity curves, colour jitter, blend mode, eraser) is editable with a live preview drawn by the same stamp engine the canvas uses
 - **Shape tools** — Freehand, Line, Rectangle, and Circle
 - Adjustable brush size (2–96 px) and opacity (5–100%)
 - **Layers** — add, remove, duplicate, reorder, toggle visibility, and set per-layer opacity; new strokes land on the active layer; structural layer changes are undoable

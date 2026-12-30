@@ -1,5 +1,6 @@
 package com.evodraw.app.io
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -15,6 +16,11 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.BlendMode
+import com.evodraw.app.model.brush.BrushRegistry
+import com.evodraw.app.model.brush.BrushSpec
+import com.evodraw.app.model.brush.BrushStamper
+import com.evodraw.app.model.brush.StampBlend
+import com.evodraw.app.model.brush.StampPainter
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.Layer
@@ -207,13 +213,16 @@ object EvoBitmapRenderer {
         canvas.drawText(text.text, text.x, text.y + text.sizePx, paint)
     }
 
-    /**
-     * Renders a single layer (strokes + text stamps) onto a transparent bitmap sized for
+    /** Renders a single layer (strokes + text stamps) onto a transparent bitmap sized for
      * a [viewW]x[viewH] view of a [docW]x[docH] document (fit + centered, no zoom/pan).
-     * Layer opacity is baked into the paints; eraser strokes CLEAR inside the bitmap so
-     * they stay layer-local. Returns null for invisible/empty layers.
-     */
+     *
+     * Layer opacity is NOT baked in: the canvas applies it when it composites the bitmap, so
+     * overlapping strokes fade as a group exactly like [renderArtworkBitmap] does with
+     * `saveLayer(alpha)`. Baking it here would darken every overlap and make the canvas
+     * disagree with the exports. Eraser strokes CLEAR inside the bitmap so they stay
+     * layer-local. Returns null for invisible/empty layers. */
     fun renderLayerToBitmap(
+        context: Context,
         layer: Layer,
         viewW: Int,
         viewH: Int,
@@ -233,17 +242,100 @@ object EvoBitmapRenderer {
         val offY = (h - docH * base) / 2f
         canvas.translate(offX, offY)
         canvas.scale(base, base)
-        val layerAlpha = layer.opacity.coerceIn(0.05f, 1f)
         for (stroke in layer.strokes) {
-            drawStrokeToAndroidCanvas(canvas, stroke, layerAlpha)
+            drawStrokeToAndroidCanvas(canvas, stroke, context)
         }
         for (text in layer.texts) {
-            drawTextToCanvas(canvas, text, layerAlpha)
+            drawTextToCanvas(canvas, text)
         }
         return bmp
     }
 
-    private fun drawStrokeToAndroidCanvas(canvas: Canvas, stroke: DrawStroke, layerAlpha: Float = 1f) {
+    /** Stamp-engine rendering: identical geometry to the Compose and SVG backends because the dabs
+     * come from [StampPainter]. Layer alpha applies on top of the stroke alpha; eraser brushes
+     * CLEAR so they stay local to the layer bitmap. */
+    private fun drawEngineStamps(
+        context: Context,
+        canvas: Canvas,
+        stroke: DrawStroke,
+        spec: BrushSpec,
+        layerAlpha: Float
+    ) {
+        val stamps = BrushStamper.plan(stroke, spec)
+        if (stamps.isEmpty()) return
+        val eraser = StampPainter.isEraser(stroke, spec)
+        val strokeAlpha = stroke.alpha.coerceIn(0.05f, 1f) * layerAlpha
+        val blend = if (eraser) null else spec.composite.blend.toPorterDuff()
+        for (stamp in stamps) {
+            for (dab in StampPainter.dabs(context, stroke, spec, stamp)) {
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.FILL
+                    color = dab.colorArgb.toInt()
+                    alpha = (dab.alpha * strokeAlpha * 255).roundToInt().coerceIn(0, 255)
+                    if (eraser) {
+                        xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+                    } else if (blend != null) {
+                        xfermode = PorterDuffXfermode(blend)
+                    }
+                }
+                val tip = dab.draw
+                if (tip.isEllipse) {
+                    val save = canvas.save()
+                    canvas.rotate(tip.angleDeg, tip.cx, tip.cy)
+                    canvas.drawOval(
+                        RectF(tip.cx - tip.rx, tip.cy - tip.ry, tip.cx + tip.rx, tip.cy + tip.ry),
+                        paint
+                    )
+                    canvas.restoreToCount(save)
+                } else if (tip.hasMask) {
+                    // Draw textured tip using the alpha mask as a shader
+                    val maskPaint = Paint(paint).apply {
+                        val mask = tip.maskBitmap!!
+                        val shader = android.graphics.BitmapShader(
+                            mask,
+                            android.graphics.Shader.TileMode.CLAMP,
+                            android.graphics.Shader.TileMode.CLAMP
+                        )
+                        val matrix = Matrix().apply {
+                            // Scale mask to fit tip bounds
+                            val scaleX = (tip.rx * 2f) / mask.width.toFloat()
+                            val scaleY = (tip.ry * 2f) / mask.height.toFloat()
+                            setScale(scaleX * tip.maskScale, scaleY * tip.maskScale)
+                            postRotate(tip.angleDeg, tip.cx, tip.cy)
+                            postTranslate(tip.cx - tip.rx, tip.cy - tip.ry)
+                        }
+                        shader.setLocalMatrix(matrix)
+                        shader = shader
+                    }
+                    val save = canvas.save()
+                    canvas.rotate(tip.angleDeg, tip.cx, tip.cy)
+                    canvas.drawOval(
+                        RectF(tip.cx - tip.rx, tip.cy - tip.ry, tip.cx + tip.rx, tip.cy + tip.ry),
+                        maskPaint
+                    )
+                    canvas.restoreToCount(save)
+                } else {
+                    val path = Path().apply {
+                        moveTo(tip.xs[0], tip.ys[0])
+                        for (i in 1 until tip.xs.size) lineTo(tip.xs[i], tip.ys[i])
+                        close()
+                    }
+                    canvas.drawPath(path, paint)
+                }
+            }
+        }
+    }
+
+    private fun StampBlend.toPorterDuff(): PorterDuff.Mode? = when (this) {
+        StampBlend.NORMAL -> null
+        StampBlend.MULTIPLY -> PorterDuff.Mode.MULTIPLY
+        StampBlend.SCREEN -> PorterDuff.Mode.SCREEN
+        StampBlend.ADD -> PorterDuff.Mode.ADD
+        StampBlend.DARKEN -> PorterDuff.Mode.DARKEN
+        StampBlend.LIGHTEN -> PorterDuff.Mode.LIGHTEN
+    }
+
+    private fun drawStrokeToAndroidCanvas(canvas: Canvas, stroke: DrawStroke, context: Context, layerAlpha: Float = 1f) {
         val pts = stroke.points
         if (pts.isEmpty()) return
 
@@ -269,6 +361,13 @@ object EvoBitmapRenderer {
 
         if (stroke.shapeTool != ShapeTool.FREEHAND && pts.size >= 2) {
             drawShapeToCanvas(canvas, stroke, colorWithAlpha)
+            return
+        }
+
+        // v5 strokes carry a brush snapshot: the stamp engine draws them, legacy strokes fall
+        // through to the frozen brushType path below so old artwork cannot change.
+        BrushRegistry.find(stroke.brushId)?.let { spec ->
+            drawEngineStamps(context, canvas, stroke, spec, layerAlpha)
             return
         }
 

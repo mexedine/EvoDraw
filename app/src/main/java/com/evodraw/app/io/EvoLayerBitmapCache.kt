@@ -7,8 +7,7 @@ import androidx.compose.ui.unit.IntSize
 import com.evodraw.app.model.Layer
 import kotlin.math.sqrt
 
-/**
- * Keeps the rasterized bitmap of every layer between edits so that committing a stroke only
+/** Keeps the rasterized bitmap of every layer between edits so that committing a stroke only
  * re-rasterizes the layer it touched instead of every layer in the document.
  *
  * Reuse is keyed on the [Layer] instance: layer mutations copy the layer they change and leave
@@ -19,15 +18,13 @@ import kotlin.math.sqrt
  * Re-rasterizing allocates while the previous generation is still on screen, so peak usage is
  * about twice [pixelBudget] (worst case: a view resize invalidating every layer). [forContext]
  * sizes the budget for that, and superseded bitmaps are left to the GC rather than recycled:
- * HWUI may still reference the frame that drew them, and a recycled bitmap that is drawn throws.
- */
+ * HWUI may still reference the frame that drew them, and a recycled bitmap that is drawn throws. */
 class EvoLayerBitmapCache(
+    private val context: Context,
     internal val maxEdge: Int = DEFAULT_MAX_EDGE,
     internal val pixelBudget: Long = DEFAULT_PIXEL_BUDGET,
-    private val rasterize: (Layer, IntSize, IntSize, Int) -> Bitmap? = { layer, view, doc, edge ->
-        EvoBitmapRenderer.renderLayerToBitmap(
-            layer, view.width, view.height, doc.width, doc.height, edge
-        )
+    private val rasterize: (Context, Layer, IntSize, IntSize, Int) -> Bitmap? = { ctx, layer, view, doc, edge ->
+        EvoBitmapRenderer.renderLayerToBitmap(ctx, layer, view.width, view.height, doc.width, doc.height, edge)
     }
 ) {
 
@@ -41,13 +38,11 @@ class EvoLayerBitmapCache(
     private val entries = HashMap<Long, Entry>()
     private val lock = Any()
 
-    /**
-     * Returns the layer bitmaps to draw, bottom to top, rasterizing only layers whose content or
+    /** Returns the layer bitmaps to draw, bottom to top, rasterizing only layers whose content or
      * geometry changed. Stops early (returning a consistent prefix) when [isCancelled] turns true.
      *
      * Superseded bitmaps are not freed here: the frame that drew them may still be referencing
-     * them on the render thread, so they are left to the GC.
-     */
+     * them on the render thread, so they are left to the GC. */
     fun render(
         layers: List<Layer>,
         viewSize: IntSize,
@@ -94,10 +89,8 @@ class EvoLayerBitmapCache(
         result
     }
 
-    /**
-     * Rasterizes at the highest resolution that fits [remainingPixels], so a tight budget costs
-     * sharpness instead of making the upper layers disappear from the canvas.
-     */
+    /** Rasterizes at the highest resolution that fits [remainingPixels], so a tight budget costs
+     * sharpness instead of making the upper layers disappear from the canvas. */
     private fun rasterizeWithinBudget(
         layer: Layer,
         viewSize: IntSize,
@@ -107,7 +100,7 @@ class EvoLayerBitmapCache(
         var edge = edgeFor(viewSize, remainingPixels)
         repeat(BUDGET_RETRIES) {
             if (edge < MIN_EDGE) return null
-            val bitmap = rasterize(layer, viewSize, documentSize, edge) ?: return null
+            val bitmap = rasterize(context, layer, viewSize, documentSize, edge) ?: return null
             if (bitmap.width.toLong() * bitmap.height <= remainingPixels) return bitmap
             // The real renderer rounds up to whole pixels, so a computed edge can still overshoot
             bitmap.recycle()
@@ -134,20 +127,18 @@ class EvoLayerBitmapCache(
         /** Fallback resident budget (~96 MB of ARGB) when no device information is available. */
         const val DEFAULT_PIXEL_BUDGET = 24L * 1024 * 1024
 
-        /**
-         * Sizes the cache for the device: an eighth of the app heap for the resident set, so a
+        /** Sizes the cache for the device: an eighth of the app heap for the resident set, so a
          * full re-rasterization peaking at twice that still stays around a quarter of the heap.
          *
          * [ActivityManager.memoryClass] is the per-app Java heap limit. Since API 26 bitmap
          * pixels live in native memory, this is a proxy rather than a hard ceiling — which is a
-         * reason to keep the fraction conservative, not to treat it as exact.
-         */
+         * reason to keep the fraction conservative, not to treat it as exact. */
         fun forContext(context: Context): EvoLayerBitmapCache {
             val memoryClassMb = context.getSystemService(ActivityManager::class.java)?.memoryClass
                 ?: 128
             val bytes = memoryClassMb.toLong() * 1024 * 1024 / 8
             val pixels = (bytes / 4).coerceIn(MIN_PIXEL_BUDGET, DEFAULT_PIXEL_BUDGET)
-            return EvoLayerBitmapCache(maxEdge = DEFAULT_MAX_EDGE, pixelBudget = pixels)
+            return EvoLayerBitmapCache(context, maxEdge = DEFAULT_MAX_EDGE, pixelBudget = pixels)
         }
 
         /** Two full-size layers on a small screen; below this the cache stops being useful. */

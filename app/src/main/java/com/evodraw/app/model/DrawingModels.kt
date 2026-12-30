@@ -2,6 +2,7 @@ package com.evodraw.app.model
 
 import androidx.annotation.StringRes
 import com.evodraw.app.R
+import com.evodraw.app.model.brush.BrushSpec
 
 enum class BrushType(@StringRes val label: Int) {
     PEN(R.string.brush_pen),
@@ -114,7 +115,10 @@ data class DrawStroke(
     val filled: Boolean = false,
     // Gradient end color for BrushType.GRADIENT strokes; null = derive toward white.
     // Optional in the file format ("gradientColorArgb"), old readers simply ignore it.
-    val gradientColorArgb: Long? = null
+    val gradientColorArgb: Long? = null,
+    // v5+: id of the stamp-engine brush snapshot used by this stroke. Null means the stroke was
+    // recorded by the legacy engine (every v1-v4 file) and keeps the frozen brushType rendering.
+    val brushId: String? = null
 )
 
 data class UiCustomization(
@@ -189,7 +193,9 @@ data class EvoProjectData(
     val canvasWidth: Int = 0,
     val canvasHeight: Int = 0,
     // Format v3+: optional reference image, downscaled JPEG as base64
-    val backgroundImageBase64: String? = null
+    val backgroundImageBase64: String? = null,
+    // Format v5+: the brush snapshots this document references, embedded so the file stands alone
+    val brushes: List<BrushSpec> = emptyList()
 ) {
     /** All strokes across all layers (convenience for v1/v2-style consumers). */
     val strokes: List<DrawStroke> get() = layers.flatMap { it.strokes }

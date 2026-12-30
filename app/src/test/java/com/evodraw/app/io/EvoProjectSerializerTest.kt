@@ -415,7 +415,7 @@ class EvoProjectSerializerTest {
         val decoded = EvoProjectSerializer.deserialize(json).getOrThrow()
 
         assertEquals(EvoProjectSerializer.CURRENT_VERSION, decoded.version)
-        assertEquals(4, decoded.version)
+        assertEquals(EvoProjectSerializer.CURRENT_VERSION, decoded.version)
         assertEquals(2, decoded.layers.size)
         assertEquals("Ink", decoded.layers[0].name)
         assertEquals(0.75f, decoded.layers[0].opacity, 0.001f)
@@ -513,7 +513,7 @@ class EvoProjectSerializerTest {
         )
         val decoded = EvoProjectSerializer.deserialize(EvoProjectSerializer.serialize(original)).getOrThrow()
         assertEquals(EvoProjectSerializer.CURRENT_VERSION, decoded.version)
-        assertEquals(4, decoded.version) // v4 is the blend-mode format
+        assertEquals(EvoProjectSerializer.CURRENT_VERSION, decoded.version)
         assertEquals(
             listOf(BlendMode.NORMAL, BlendMode.MULTIPLY, BlendMode.ADD, BlendMode.DARKEN, BlendMode.SCREEN, BlendMode.LIGHTEN),
             decoded.layers.map { it.blendMode }

@@ -423,6 +423,7 @@ fun DrawingCanvas(
                         image = bmp,
                         dstOffset = IntOffset(dstX, dstY),
                         dstSize = IntSize(dstW, dstH),
+                        alpha = layer.opacity.coerceIn(0f, 1f),
                         blendMode = layer.blendMode.toComposeBlendMode()
                     )
                 }

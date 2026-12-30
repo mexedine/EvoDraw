@@ -246,6 +246,10 @@
     <string name="shape_arrow">Arrow</string>
     <string name="brush_gradient">Gradient</string>
     <string name="gradient_end_color">Huling kulay ng gradient</string>
+    <string name="brush_library">Aklatan</string>
+    <string name="brush_library_legacy">Klasiko</string>
+    <string name="brush_maker_new">Bagong brush…</string>
+    <string name="brush_maker_edit">I-edit ang brush…</string>
     <string name="theme_ocean">Dagat</string>
     <string name="theme_lavender">Lavender</string>
     <string name="theme_mono">Mono</string>
