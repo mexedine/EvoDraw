@@ -17,7 +17,10 @@ enum class ShapeTool(@StringRes val label: Int) {
     FREEHAND(R.string.shape_freehand),
     LINE(R.string.shape_line),
     RECTANGLE(R.string.shape_rectangle),
-    CIRCLE(R.string.shape_circle)
+    CIRCLE(R.string.shape_circle),
+    POLYGON(R.string.shape_polygon),
+    STAR(R.string.shape_star),
+    ARROW(R.string.shape_arrow)
 }
 
 enum class CanvasPattern(@StringRes val label: Int) {

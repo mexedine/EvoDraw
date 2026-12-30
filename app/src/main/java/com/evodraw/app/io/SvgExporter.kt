@@ -6,6 +6,10 @@ import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.Layer
 import com.evodraw.app.model.ShapeTool
+import com.evodraw.app.model.arrowHead
+import com.evodraw.app.model.arrowHeadLength
+import com.evodraw.app.model.regularPolygonVertices
+import com.evodraw.app.model.starVertices
 import com.evodraw.app.model.StrokePoint
 import com.evodraw.app.model.pressureWidthFactor
 import com.evodraw.app.model.strokeHasPressure
@@ -144,6 +148,22 @@ object SvgExporter {
                 ShapeTool.LINE -> sb.append("""<line x1="${fmt(x1)}" y1="${fmt(y1)}" x2="${fmt(x2)}" y2="${fmt(y2)}" $common/>""")
                 ShapeTool.RECTANGLE -> sb.append("""<rect x="${fmt(left)}" y="${fmt(top)}" width="${fmt(right - left)}" height="${fmt(bottom - top)}" fill="none" $common/>""")
                 ShapeTool.CIRCLE -> sb.append("""<ellipse cx="${fmt((left + right) / 2f)}" cy="${fmt((top + bottom) / 2f)}" rx="${fmt((right - left) / 2f)}" ry="${fmt((bottom - top) / 2f)}" fill="none" $common/>""")
+                ShapeTool.POLYGON, ShapeTool.STAR -> {
+                    val cx = (left + right) / 2f
+                    val cy = (top + bottom) / 2f
+                    val rx = (right - left) / 2f
+                    val ry = (bottom - top) / 2f
+                    val verts = when (stroke.shapeTool) {
+                        ShapeTool.POLYGON -> regularPolygonVertices(cx, cy, rx, ry, sides = 6)
+                        else -> starVertices(cx, cy, rx, ry, points = 5)
+                    }
+                    val ptsAttr = verts.joinToString(" ") { (x, y) -> "${fmt(x)},${fmt(y)}" }
+                    sb.append("""<polygon points="$ptsAttr" fill="none" $common/>""")
+                }
+                ShapeTool.ARROW -> {
+                    val (tip, barbL, barbR) = arrowHead(x1 to y1, x2 to y2, arrowHeadLength(stroke.strokeWidth))
+                    sb.append("""<path d="M ${fmt(x1)} ${fmt(y1)} L ${fmt(x2)} ${fmt(y2)} M ${fmt(barbL.first)} ${fmt(barbL.second)} L ${fmt(tip.first)} ${fmt(tip.second)} L ${fmt(barbR.first)} ${fmt(barbR.second)}" fill="none" $common/>""")
+                }
             }
             sb.append("\n")
             return

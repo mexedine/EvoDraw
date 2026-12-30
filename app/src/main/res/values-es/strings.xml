@@ -241,4 +241,7 @@
     <string name="pasted_count">%1$d trazos pegados</string>
     <string name="nothing_selected">Nada seleccionado</string>
     <string name="clipboard_not_evodraw">Sin datos de EvoDraw en el portapapeles</string>
+    <string name="shape_polygon">Polígono</string>
+    <string name="shape_star">Estrella</string>
+    <string name="shape_arrow">Flecha</string>
 </resources>

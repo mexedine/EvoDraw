@@ -241,4 +241,7 @@
     <string name="pasted_count">%1$d strokes pasted</string>
     <string name="nothing_selected">Nothing selected</string>
     <string name="clipboard_not_evodraw">No EvoDraw data in the clipboard</string>
+    <string name="shape_polygon">Polygon</string>
+    <string name="shape_star">Star</string>
+    <string name="shape_arrow">Arrow</string>
 </resources>

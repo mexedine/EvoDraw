@@ -19,6 +19,10 @@ import com.evodraw.app.model.Layer
 import com.evodraw.app.model.ShapeTool
 import com.evodraw.app.model.StrokePoint
 import com.evodraw.app.model.pressureWidthFactor
+import com.evodraw.app.model.arrowHead
+import com.evodraw.app.model.arrowHeadLength
+import com.evodraw.app.model.regularPolygonVertices
+import com.evodraw.app.model.starVertices
 import com.evodraw.app.model.strokeHasPressure
 import kotlin.math.PI
 import kotlin.math.abs
@@ -479,6 +483,13 @@ object EvoBitmapRenderer {
                     canvas.drawOval(left, top, right, bottom, outerPaint)
                     canvas.drawOval(left, top, right, bottom, corePaint)
                 }
+                ShapeTool.POLYGON, ShapeTool.STAR, ShapeTool.ARROW -> {
+                    val p = shapeAndroidPath(stroke, start, end)
+                    if (p != null) {
+                        canvas.drawPath(p, outerPaint)
+                        canvas.drawPath(p, corePaint)
+                    }
+                }
             }
             return
         }
@@ -506,7 +517,50 @@ object EvoBitmapRenderer {
             ShapeTool.LINE -> canvas.drawLine(start.x, start.y, end.x, end.y, paint)
             ShapeTool.RECTANGLE -> canvas.drawRect(left, top, right, bottom, paint)
             ShapeTool.CIRCLE -> canvas.drawOval(left, top, right, bottom, paint)
+            ShapeTool.POLYGON, ShapeTool.STAR, ShapeTool.ARROW -> {
+                val p = shapeAndroidPath(stroke, start, end)
+                if (p != null) canvas.drawPath(p, paint)
+            }
         }
+    }
+
+    /** android.graphics.Path for the polygon/star/arrow shape tools (drag start->end bounds). */
+    private fun shapeAndroidPath(stroke: DrawStroke, start: StrokePoint, end: StrokePoint): Path? {
+        val left = min(start.x, end.x)
+        val right = max(start.x, end.x)
+        val top = min(start.y, end.y)
+        val bottom = max(start.y, end.y)
+        val cx = (left + right) / 2f
+        val cy = (top + bottom) / 2f
+        val rx = (right - left) / 2f
+        val ry = (bottom - top) / 2f
+        val path = Path()
+        when (stroke.shapeTool) {
+            ShapeTool.POLYGON -> {
+                regularPolygonVertices(cx, cy, rx, ry, sides = 6).forEachIndexed { i, p ->
+                    if (i == 0) path.moveTo(p.first, p.second) else path.lineTo(p.first, p.second)
+                }
+                path.close()
+            }
+            ShapeTool.STAR -> {
+                starVertices(cx, cy, rx, ry, points = 5).forEachIndexed { i, p ->
+                    if (i == 0) path.moveTo(p.first, p.second) else path.lineTo(p.first, p.second)
+                }
+                path.close()
+            }
+            ShapeTool.ARROW -> {
+                val (tip, barbL, barbR) = arrowHead(
+                    start.x to start.y, end.x to end.y, arrowHeadLength(stroke.strokeWidth)
+                )
+                path.moveTo(start.x, start.y)
+                path.lineTo(tip.first, tip.second)
+                path.moveTo(barbL.first, barbL.second)
+                path.lineTo(tip.first, tip.second)
+                path.lineTo(barbR.first, barbR.second)
+            }
+            else -> return null
+        }
+        return path
     }
 
     /** Segment-wise draw so width follows local pressure (round caps keep it continuous). */

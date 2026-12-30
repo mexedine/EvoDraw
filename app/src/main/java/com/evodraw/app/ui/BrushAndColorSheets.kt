@@ -27,11 +27,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoFixOff
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Hexagon
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Circle
 import androidx.compose.material.icons.rounded.Create
 import androidx.compose.material.icons.rounded.CropSquare
@@ -678,4 +681,7 @@ fun shapeIcon(shape: ShapeTool): ImageVector = when (shape) {
     ShapeTool.LINE -> Icons.Rounded.HorizontalRule
     ShapeTool.RECTANGLE -> Icons.Rounded.CropSquare
     ShapeTool.CIRCLE -> Icons.Rounded.Circle
+    ShapeTool.POLYGON -> Icons.Rounded.Hexagon
+    ShapeTool.STAR -> Icons.Rounded.Star
+    ShapeTool.ARROW -> Icons.AutoMirrored.Rounded.ArrowForward
 }

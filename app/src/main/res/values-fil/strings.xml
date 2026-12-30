@@ -241,4 +241,7 @@
     <string name="pasted_count">%1$d (na) stroke na na-paste</string>
     <string name="nothing_selected">Walang napili</string>
     <string name="clipboard_not_evodraw">Walang EvoDraw data sa clipboard</string>
+    <string name="shape_polygon">Polygon</string>
+    <string name="shape_star">Bituin</string>
+    <string name="shape_arrow">Arrow</string>
 </resources>

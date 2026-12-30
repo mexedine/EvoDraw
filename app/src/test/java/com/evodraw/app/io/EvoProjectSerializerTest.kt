@@ -591,4 +591,43 @@ class EvoProjectSerializerTest {
         assertTrue(EvoProjectSerializer.parseStrokesFromJson("not json at all").isFailure)
         assertEquals(0, EvoProjectSerializer.parseStrokesFromJson("""{"format":"evodraw"}""").getOrThrow().size)
     }
+
+    @Test
+    fun newShapeToolsRoundTripAndUnknownFallsBackToFreehand() {
+        val original = EvoProjectData(
+            version = EvoProjectSerializer.CURRENT_VERSION,
+            canvasBackgroundArgb = 0xFFFFFFFFL,
+            canvasPattern = CanvasPattern.SOLID,
+            layers = listOf(
+                Layer(
+                    id = 1L,
+                    strokes = listOf(
+                        DrawStroke(
+                            id = 1L, points = listOf(StrokePoint(0f, 0f), StrokePoint(10f, 10f)),
+                            colorArgb = 0xFF000000L, strokeWidth = 4f, alpha = 1f,
+                            brushType = BrushType.PEN, shapeTool = ShapeTool.STAR
+                        ),
+                        DrawStroke(
+                            id = 2L, points = listOf(StrokePoint(0f, 0f), StrokePoint(10f, 0f)),
+                            colorArgb = 0xFF000000L, strokeWidth = 4f, alpha = 1f,
+                            brushType = BrushType.PEN, shapeTool = ShapeTool.ARROW
+                        ),
+                        DrawStroke(
+                            id = 3L, points = listOf(StrokePoint(0f, 0f), StrokePoint(9f, 9f)),
+                            colorArgb = 0xFF000000L, strokeWidth = 4f, alpha = 1f,
+                            brushType = BrushType.PEN, shapeTool = ShapeTool.POLYGON
+                        )
+                    )
+                )
+            ),
+            canvasWidth = 100, canvasHeight = 100
+        )
+        val decoded = EvoProjectSerializer.deserialize(EvoProjectSerializer.serialize(original)).getOrThrow()
+        assertEquals(
+            listOf(ShapeTool.STAR, ShapeTool.ARROW, ShapeTool.POLYGON),
+            decoded.layers.single().strokes.map { it.shapeTool }
+        )
+        val raw = """{"format":"evodraw","version":3,"layers":[{"id":1,"strokes":[{"points":[[0.0,0.0]],"shapeTool":"WARP"}]}]}"""
+        assertEquals(ShapeTool.FREEHAND, EvoProjectSerializer.deserialize(raw).getOrThrow().layers.single().strokes.single().shapeTool)
+    }
 }
