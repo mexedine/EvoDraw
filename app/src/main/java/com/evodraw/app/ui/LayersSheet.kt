@@ -34,7 +34,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -273,8 +273,9 @@ private fun LayerThumbnail(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = layer, key2 = documentSize) {
-        val rendered = withContext(Dispatchers.Default) {
+    val bitmap = remember(layer, documentSize) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(layer, documentSize) {
+        bitmap.value = withContext(Dispatchers.Default) {
             if (layer.visible && (layer.strokes.isNotEmpty() || layer.texts.isNotEmpty())) {
                 EvoBitmapRenderer.renderLayerToBitmap(
                     context,
@@ -289,7 +290,6 @@ private fun LayerThumbnail(
                 null
             }
         }
-        value = rendered
     }
     Box(
         modifier = modifier
