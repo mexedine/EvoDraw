@@ -47,7 +47,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          PR=$(gh pr list --head "$GITHUB_HEAD_REF" --json number --jq '.[0].number')
+          set +e
+          PR=$(gh pr list --head "$GITHUB_HEAD_REF" --json number --jq '.[0].number') || PR=""
           {
             echo '### Key error lines'
             echo '```'
@@ -83,7 +84,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          PR=$(gh pr list --head "$GITHUB_HEAD_REF" --json number --jq '.[0].number')
+          set +e
+          PR=$(gh pr list --head "$GITHUB_HEAD_REF" --json number --jq '.[0].number') || PR=""
           {
             echo '### Lint failure details'
             echo '```'
