@@ -1,17 +1,10 @@
 # Release Signing
 
-EvoDraw tags are built and published by the `release.yml` GitHub Actions workflow. How the released APK is signed depends on whether release-signing secrets are configured on this repository:
+EvoDraw's release workflow builds and publishes a **release-variant APK signed with your own Android upload/release key**. It does not publish a debug-signed fallback. Configure the four repository Actions secrets before creating a new release tag or manually dispatching a release.
 
-| Secrets configured | Asset | Release type |
-|---|---|---|
-| Yes | `EvoDraw-<tag>-release.apk` | Full release |
-| No | `EvoDraw-<tag>-debug-signed.apk` | Pre-release (debug-signed) |
+## 1. Generate a keystore once
 
-Both variants build the `release` build type (the same code as `assembleRelease`); only the signing key differs. With no secrets configured, Gradle's debug signing key is used as a fallback so the workflow always produces an installable APK.
-
-## 1. Generate a keystore
-
-Run this once on your machine:
+Run this command in a trusted environment with JDK 17 or newer:
 
 ```bash
 keytool -genkeypair -v \
@@ -20,54 +13,44 @@ keytool -genkeypair -v \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-You will be prompted for a keystore password, a key password (can be the same), and identity fields. Answer anything reasonable for the identity fields — they are not validated by Android when installing.
+Choose a strong password. The key password may be the same as the keystore password. The identity fields are certificate metadata and do not need to be publicly identifying.
 
-> Keep `evodraw-release.keystore` and its passwords backed up somewhere safe **outside** this repository. If you lose the keystore, you cannot update the app on devices that installed a previous release with the same package name (users must uninstall first). Never commit the keystore to git.
+Keep the keystore and both passwords backed up securely outside this repository. **Never commit the keystore or paste it into chat.** If the key is lost, you cannot publish compatible updates to installs signed with it unless you use a supported signing-key upgrade path.
 
-## 2. Add the secrets to the repository
+## 2. Encode the keystore
 
-On GitHub, go to **Settings → Secrets and variables → Actions → New repository secret** and add four secrets:
-
-| Secret | Value |
-|---|---|
-| `EVODRAW_KEYSTORE_BASE64` | Base64 encoding of the keystore file (see below) |
-| `EVODRAW_KEYSTORE_PASSWORD` | The keystore password you chose |
-| `EVODRAW_KEY_ALIAS` | `evodraw` (or whatever alias you used) |
-| `EVODRAW_KEY_PASSWORD` | The key password you chose |
-
-To produce the base64 string for the keystore:
+Create a single-line Base64 value:
 
 ```bash
-# Linux / macOS
-base64 -w 0 evodraw-release.keystore        # Linux
-base64 -i evodraw-release.keystore          # macOS
+# Linux
+base64 -w 0 evodraw-release.keystore
 
-# Windows (PowerShell)
+# macOS
+base64 -i evodraw-release.keystore
+
+# Windows PowerShell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("evodraw-release.keystore"))
 ```
 
-Copy the entire output (one long line) into the `EVODRAW_KEYSTORE_BASE64` secret.
+## 3. Add four GitHub Actions repository secrets
 
-## 3. Push a tag
+Open **Repository → Settings → Secrets and variables → Actions → New repository secret** and add:
 
-```bash
-git tag v1.2.0
-git push origin v1.2.0
-```
+| Secret | Value |
+|---|---|
+| `EVODRAW_KEYSTORE_BASE64` | The complete Base64 output from step 2 |
+| `EVODRAW_KEYSTORE_PASSWORD` | The keystore password |
+| `EVODRAW_KEY_ALIAS` | `evodraw` (or the alias you chose) |
+| `EVODRAW_KEY_PASSWORD` | The key password |
 
-The workflow will run unit tests, build `assembleRelease` (signed with your key), and attach `EvoDraw-v1.2.0-release.apk` to a full GitHub Release. Check the run in the **Actions** tab.
+Do not add these values to workflow files, issues, PR comments, or chat.
 
-## How it works
+## 4. Publish
 
-- `.github/workflows/release.yml` decodes `EVODRAW_KEYSTORE_BASE64` to a file and exports `EVODRAW_KEYSTORE_FILE` plus the credential variables.
-- `app/build.gradle.kts` reads those environment variables at configuration time and uses the `release` signing config when `EVODRAW_KEYSTORE_FILE` is set, falling back to the debug key otherwise. Locally, you can sign the same way:
+After the secrets are configured, push a `vMAJOR.MINOR.PATCH` tag or use **Actions → Build APK & Create Release → Run workflow**. The workflow runs unit tests, restores the keystore into the runner's temporary directory, builds `assembleRelease`, verifies the APK signature, and attaches `EvoDraw-vX.Y.Z-release.apk` to the GitHub Release.
 
-```bash
-EVODRAW_KEYSTORE_FILE=/path/to/evodraw-release.keystore \
-EVODRAW_KEYSTORE_PASSWORD=*** \
-EVODRAW_KEY_ALIAS=evodraw \
-EVODRAW_KEY_PASSWORD=*** \
-./gradlew assembleRelease
-```
+The scheduled workflow also checks the root `VERSION` file hourly and publishes it if that version does not already have a release. It will fail clearly rather than silently publishing a debug-signed APK if signing secrets are missing.
 
-- The release assets are debug-vs-release detected by the workflow, which also decides full release vs. pre-release accordingly.
+## Local build behavior
+
+Gradle reads `EVODRAW_KEYSTORE_FILE`, `EVODRAW_KEYSTORE_PASSWORD`, `EVODRAW_KEY_ALIAS`, and `EVODRAW_KEY_PASSWORD`. If the key-password variable is omitted, it falls back to the keystore password. When no keystore path is provided, a local `assembleRelease` build falls back to the debug signing key; the GitHub publishing workflow does not permit that fallback.
