@@ -58,7 +58,7 @@ jobs:
           # Tag pushes are explicit release requests. For main pushes,
           # manual runs, and scheduled runs, avoid duplicate releases.
           if [[ "$GITHUB_REF" != refs/tags/* ]]; then
-            if curl -fsS -H "Authorization: token $GH_TOKEN" \
+            if curl -sS -H "Authorization: token $GH_TOKEN" \
               "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" | grep -q '"tag_name"'; then
               echo "skip=true" >> "$GITHUB_OUTPUT"
               echo "v$VERSION is already released; nothing to do."
