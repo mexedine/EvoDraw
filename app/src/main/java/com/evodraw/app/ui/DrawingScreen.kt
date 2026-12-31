@@ -85,6 +85,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -162,6 +163,7 @@ fun DrawingScreen(
     var pendingImportedProject by remember { mutableStateOf<EvoProjectData?>(null) }
     var updateRelease by remember { mutableStateOf<AppRelease?>(null) }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    var canvasFlippedHorizontally by rememberSaveable { mutableStateOf(false) }
 
     fun triggerHaptic(strong: Boolean = false) {
         if (state.soundSettings.hapticsEnabled) {
@@ -597,7 +599,7 @@ fun DrawingScreen(
                 (state.zoom * 100).roundToInt()
             )
             DrawingCanvas(
-                modifier = Modifier.semantics(mergeDescendants = true) {
+                modifier = Modifier.graphicsLayer { scaleX = if (canvasFlippedHorizontally) -1f else 1f }.semantics(mergeDescendants = true) {
                     contentDescription = canvasTalkbackDescription
                     // Spoken state (custom actions need Compose 1.8; stateDescription works everywhere)
                     stateDescription = buildList {
@@ -689,119 +691,6 @@ fun DrawingScreen(
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 48.dp)
                     )
-                }
-            }
-
-            // Top Toolbar
-            Surface(
-                color = evoColors.toolbarContainer,
-                contentColor = evoColors.toolbarContent,
-                tonalElevation = 4.dp,
-                shadowElevation = 6.dp,
-                shape = barShape,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = barHorizontalPadding, vertical = barVerticalPadding)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = evoColors.accent
-                    )
-
-                    // FlowRow: in large-target mode the 48dp buttons wrap to a second
-                    // line on narrow screens instead of overflowing the bar
-                    FlowRow(
-                        modifier = Modifier.weight(1f, fill = false),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        IconButton(
-                            onClick = {
-                                triggerHaptic()
-                                viewModel.showHome()
-                            }
-                        ) {
-                            Icon(Icons.Rounded.Home, contentDescription = stringResource(R.string.projects_home))
-                        }
-                        IconButton(
-                            onClick = {
-                                triggerHaptic(strong = true)
-                                viewModel.undo()
-                            },
-                            enabled = state.canUndo
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.undo))
-                        }
-                        IconButton(
-                            onClick = {
-                                triggerHaptic(strong = true)
-                                viewModel.redo()
-                            },
-                            enabled = state.canRedo
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.Redo, contentDescription = stringResource(R.string.redo))
-                        }
-                        IconButton(
-                            onClick = {
-                                triggerHaptic()
-                                viewModel.soundEngine.playTouchPress()
-                                showLayersSheet = true
-                            }
-                        ) {
-                            Icon(Icons.Rounded.Layers, contentDescription = stringResource(R.string.layers))
-                        }
-                        IconButton(
-                            onClick = {
-                                triggerHaptic(strong = true)
-                                viewModel.soundEngine.playTouchPress()
-                                showClearConfirm = true
-                            },
-                            enabled = state.hasAnyContent || state.backgroundBitmap != null
-                        ) {
-                            Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.clear))
-                        }
-                        IconButton(
-                            onClick = {
-                                triggerHaptic()
-                                viewModel.soundEngine.playTouchPress()
-                                if (EvoPrintHelper.isPrintSupported()) {
-                                    showPrintDialog = true
-                                } else {
-                                    showMessage(context.getString(R.string.printing_is_not_supported_on_this_device))
-                                }
-                            }
-                        ) {
-                            Icon(Icons.Rounded.Print, contentDescription = stringResource(R.string.print))
-                        }
-                        IconButton(
-                            onClick = {
-                                triggerHaptic()
-                                viewModel.soundEngine.playTouchPress()
-                                showExportImportSheet = true
-                            }
-                        ) {
-                            Icon(Icons.Rounded.FolderOpen, contentDescription = stringResource(R.string.export_and_import))
-                        }
-                        IconButton(
-                            onClick = {
-                                triggerHaptic()
-                                viewModel.soundEngine.playTouchPress()
-                                showCustomizeSheet = true
-                            }
-                        ) {
-                            Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.customize_ui_and_sounds))
-                        }
-                    }
                 }
             }
 
@@ -946,251 +835,21 @@ fun DrawingScreen(
                 }
             }
 
-            // Bottom Studio Toolbar
-            Surface(
-                color = evoColors.toolbarContainer,
-                contentColor = evoColors.toolbarContent,
-                tonalElevation = 4.dp,
-                shadowElevation = 8.dp,
-                shape = barShape,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = barHorizontalPadding, vertical = barVerticalPadding)
-            ) {
-                // FlowRow (never horizontalScroll): on narrow screens the bar wraps to a
-                // second line instead of sliding sideways and cutting off the brush pill
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    // Brush & Size Studio Pill
-                    Surface(
-                        color = evoColors.chipSelectedContainer,
-                        contentColor = evoColors.chipSelectedContent,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable {
-                                triggerHaptic()
-                                viewModel.soundEngine.playTouchPress()
-                                showBrushSheet = true
-                            }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        ) {
-                            Icon(
-                                imageVector = brushIcon(state.selectedBrush),
-                                contentDescription = stringResource(R.string.brush_options),
-                                modifier = Modifier.size(toolbarIconSize)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.brush_pill_format, stringResource(state.selectedBrush.label), state.brushSize.roundToInt()),
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
-                    }
+            EvoDrawWorkspaceChrome(
+                state = state,
+                viewModel = viewModel,
+                onBack = { viewModel.showHome() },
+                onExport = { showExportImportSheet = true },
+                onBrushStudio = { showBrushSheet = true },
+                onColorStudio = { showColorSheet = true },
+                onLayersAdvanced = { showLayersSheet = true },
+                onSettings = { showCustomizeSheet = true },
+                onFlipCanvas = { canvasFlippedHorizontally = !canvasFlippedHorizontally },
+                onCopy = { copySelectionToClipboard() },
+                onPaste = { pasteFromClipboard() },
+                onDeleteSelection = { viewModel.deleteSelectedStrokes() }
+            )
 
-                    // Active Color Studio Pill
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        tonalElevation = 2.dp,
-                        modifier = Modifier
-                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable {
-                                triggerHaptic()
-                                viewModel.soundEngine.playTouchPress()
-                                showColorSheet = true
-                            }
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(state.selectedColorArgb.toInt()))
-                                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Icon(Icons.Rounded.Palette, contentDescription = stringResource(R.string.colors), modifier = Modifier.size(toolbarIconSize))
-                        }
-                    }
-
-                    // Quick Eraser Toggle
-                    val isEraser = state.selectedBrush == BrushType.ERASER
-                    Surface(
-                        color = if (isEraser) evoColors.chipSelectedContainer else Color.Transparent,
-                        contentColor = if (isEraser) evoColors.chipSelectedContent else evoColors.toolbarContent,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .border(
-                                1.dp,
-                                if (isEraser) evoColors.accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                                RoundedCornerShape(16.dp)
-                            )
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable {
-                                triggerHaptic()
-                                if (isEraser) {
-                                    viewModel.selectBrush(state.lastNonEraserBrush)
-                                } else {
-                                    viewModel.selectBrush(BrushType.ERASER)
-                                }
-                            }
-                    ) {
-                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
-                            Icon(Icons.Rounded.AutoFixOff, contentDescription = stringResource(R.string.toggle_eraser), modifier = Modifier.size(toolbarIconSize))
-                        }
-                    }
-
-                    // Select Mode Toggle (marquee select / move / delete / duplicate)
-                    val isSelect = state.drawMode == DrawMode.SELECT
-                    Surface(
-                        color = if (isSelect) evoColors.chipSelectedContainer else Color.Transparent,
-                        contentColor = if (isSelect) evoColors.chipSelectedContent else evoColors.toolbarContent,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .border(
-                                1.dp,
-                                if (isSelect) evoColors.accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                                RoundedCornerShape(16.dp)
-                            )
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable {
-                                triggerHaptic()
-                                viewModel.setDrawMode(
-                                    if (isSelect) DrawMode.DRAW
-                                    else DrawMode.SELECT
-                                )
-                            }
-                    ) {
-                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
-                            Icon(Icons.Rounded.SelectAll, contentDescription = stringResource(R.string.select_mode), modifier = Modifier.size(toolbarIconSize))
-                        }
-                    }
-
-                    // Fill (paint bucket) toggle
-                    val isFill = state.drawMode == DrawMode.FILL
-                    Surface(
-                        color = if (isFill) evoColors.chipSelectedContainer else Color.Transparent,
-                        contentColor = if (isFill) evoColors.chipSelectedContent else evoColors.toolbarContent,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .border(
-                                1.dp,
-                                if (isFill) evoColors.accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                                RoundedCornerShape(16.dp)
-                            )
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable {
-                                triggerHaptic()
-                                viewModel.setDrawMode(
-                                    if (isFill) DrawMode.DRAW else DrawMode.FILL
-                                )
-                            }
-                    ) {
-                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
-                            Icon(Icons.Rounded.FormatColorFill, contentDescription = stringResource(R.string.fill_mode), modifier = Modifier.size(toolbarIconSize))
-                        }
-                    }
-
-                    // Text tool toggle
-                    val isText = state.drawMode == DrawMode.TEXT
-                    Surface(
-                        color = if (isText) evoColors.chipSelectedContainer else Color.Transparent,
-                        contentColor = if (isText) evoColors.chipSelectedContent else evoColors.toolbarContent,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .border(
-                                1.dp,
-                                if (isText) evoColors.accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                                RoundedCornerShape(16.dp)
-                            )
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable {
-                                triggerHaptic()
-                                viewModel.setDrawMode(
-                                    if (isText) DrawMode.DRAW else DrawMode.TEXT
-                                )
-                            }
-                    ) {
-                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
-                            Icon(Icons.Rounded.TextFields, contentDescription = stringResource(R.string.text_mode), modifier = Modifier.size(toolbarIconSize))
-                        }
-                    }
-
-                    // Eyedropper (pick a color from the canvas)
-                    val isPicker = state.drawMode == DrawMode.EYEDROPPER
-                    Surface(
-                        color = if (isPicker) evoColors.chipSelectedContainer else Color.Transparent,
-                        contentColor = if (isPicker) evoColors.chipSelectedContent else evoColors.toolbarContent,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .border(
-                                1.dp,
-                                if (isPicker) evoColors.accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                                RoundedCornerShape(16.dp)
-                            )
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable {
-                                triggerHaptic()
-                                viewModel.setDrawMode(
-                                    if (isPicker) DrawMode.DRAW else DrawMode.EYEDROPPER
-                                )
-                            }
-                    ) {
-                        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 15.dp)) {
-                            Icon(Icons.Rounded.ColorLens, contentDescription = stringResource(R.string.eyedropper_mode), modifier = Modifier.size(toolbarIconSize))
-                        }
-                    }
-
-                    // Quick 1-Tap Ink Swatches (a few basics here; the full palette is in Color Studio)
-                    state.recentColors.take(3).forEach { colorArgb ->
-                        ColorSwatchCircle(
-                            color = Color(colorArgb.toInt()),
-                            selected = colorArgb == state.selectedColorArgb && !isEraser,
-                            onClick = {
-                                triggerHaptic()
-                                viewModel.selectBrushColor(colorArgb)
-                            },
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
-
-                    // Quick Audio Mute Toggle
-                    val anySoundOn = state.soundSettings.drawingSoundsEnabled || state.soundSettings.touchSoundsEnabled
-                    IconButton(
-                        onClick = {
-                            triggerHaptic()
-                            val enable = !anySoundOn
-                            viewModel.updateSoundAndTouchSettings {
-                                it.copy(drawingSoundsEnabled = enable, touchSoundsEnabled = enable)
-                            }
-                            if (enable) viewModel.soundEngine.playTouchPress()
-                        }
-                    ) {
-                        Icon(
-                            imageVector = if (anySoundOn) {
-                                Icons.AutoMirrored.Rounded.VolumeUp
-                            } else {
-                                Icons.AutoMirrored.Rounded.VolumeOff
-                            },
-                            contentDescription = stringResource(R.string.toggle_sounds)
-                        )
-                    }
-                }
-            }
         }
     }
 
