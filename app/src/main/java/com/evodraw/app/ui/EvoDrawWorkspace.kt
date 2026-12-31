@@ -60,6 +60,8 @@ fun EvoDrawWorkspaceChrome(
     onColorStudio: () -> Unit,
     onLayersAdvanced: () -> Unit,
     onSettings: () -> Unit,
+    onPrint: () -> Unit,
+    onClear: () -> Unit,
     onFlipCanvas: () -> Unit,
     onCopy: () -> Unit,
     onPaste: () -> Unit,
@@ -81,16 +83,20 @@ fun EvoDrawWorkspaceChrome(
                             Text("EvoDraw", color = WText, fontWeight = FontWeight.SemiBold)
                             Text("Untitled", color = WMuted, style = MaterialTheme.typography.labelSmall)
                         }
+                        Text("${(state.zoom * 100).roundToInt()}%", color = WMuted,
+                            style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 7.dp))
                         WIcon(Icons.AutoMirrored.Rounded.Undo, "Undo", viewModel::undo, enabled = state.canUndo)
                         WIcon(Icons.AutoMirrored.Rounded.Redo, "Redo", viewModel::redo, enabled = state.canRedo)
                         WIcon(Icons.Rounded.IosShare, "Export", onExport)
                         Box {
                             WIcon(Icons.Rounded.MoreVert, "More options") { menu = true }
                             DropdownMenu(menu, { menu = false }) {
-                                DropdownMenuItem({ menu = false; onBrushStudio() }, text = { Text("Brush Studio") })
-                                DropdownMenuItem({ menu = false; onColorStudio() }, text = { Text("Color Studio") })
-                                DropdownMenuItem({ menu = false; panel = ChromePanelMode.LAYERS }, text = { Text("Layers") })
-                                DropdownMenuItem({ menu = false; onSettings() }, text = { Text("Customize workspace") })
+                                DropdownMenuItem(text = { Text("Brush Studio") }, onClick = { menu = false; onBrushStudio() })
+                                DropdownMenuItem(text = { Text("Color Studio") }, onClick = { menu = false; onColorStudio() })
+                                DropdownMenuItem(text = { Text("Layers") }, onClick = { menu = false; panel = ChromePanelMode.LAYERS })
+                                DropdownMenuItem(text = { Text("Print") }, onClick = { menu = false; onPrint() })
+                                DropdownMenuItem(text = { Text("Clear canvas") }, onClick = { menu = false; onClear() })
+                                DropdownMenuItem(text = { Text("Customize workspace") }, onClick = { menu = false; onSettings() })
                             }
                         }
                     }
@@ -187,6 +193,7 @@ fun EvoDrawWorkspaceChrome(
                         WSlider("Hue", hsv[0].roundToInt().toString(), hsv[0], 0f..360f) { viewModel.selectBrushColor(makeColor(it,hsv[1],hsv[2])) }
                         WSlider("Saturation", "${(hsv[1]*100).roundToInt()}%", hsv[1], 0f..1f) { viewModel.selectBrushColor(makeColor(hsv[0],it,hsv[2])) }
                         WSlider("Value", "${(hsv[2]*100).roundToInt()}%", hsv[2], 0f..1f) { viewModel.selectBrushColor(makeColor(hsv[0],hsv[1],it)) }
+                        WSlider("Brush opacity", "${(state.brushAlpha*100).roundToInt()}%", state.brushAlpha, .05f..1f, viewModel::updateBrushAlpha)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             state.recentColors.take(8).forEach { argb ->
                                 Box(Modifier.size(28.dp).clip(CircleShape).background(Color(argb.toInt()))
@@ -230,8 +237,7 @@ fun EvoDrawWorkspaceChrome(
                                                     modifier = Modifier.clickable { blendMenu = true })
                                                 DropdownMenu(blendMenu, { blendMenu = false }) {
                                                     BlendMode.entries.forEach { mode ->
-                                                        DropdownMenuItem({ blendMenu = false; viewModel.setLayerBlendMode(layer.id, mode) },
-                                                            text = { Text(mode.name.replace('_',' ')) })
+                                                        DropdownMenuItem(text = { Text(mode.name.replace('_',' ')) }, onClick = { blendMenu = false; viewModel.setLayerBlendMode(layer.id, mode) })
                                                     }
                                                 }
                                             }
@@ -289,6 +295,8 @@ fun EvoDrawWorkspaceChrome(
                         WIcon(Icons.Rounded.ContentCopy, "Copy selection", onCopy, 38)
                         WIcon(Icons.Rounded.Delete, "Delete selection", onDeleteSelection, 38)
                         WIcon(Icons.Rounded.Flip, "Flip selection", { viewModel.flipSelectedStrokes(true) }, 38)
+                        WIcon(Icons.Rounded.ContentCopy, "Duplicate selection", { viewModel.duplicateSelectedStrokes() }, 38)
+                        WIcon(Icons.Rounded.Close, "Clear selection", { viewModel.clearSelection() }, 38)
                         TextButton(onPaste) { Text("Paste", color = WText) }
                     }
                 }
