@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,6 +58,8 @@ import androidx.compose.material.icons.rounded.AutoFixOff
 import androidx.compose.material.icons.rounded.CenterFocusWeak
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.material.icons.rounded.FormatColorFill
@@ -86,6 +89,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -162,6 +166,8 @@ fun DrawingScreen(
     var pendingImportedProject by remember { mutableStateOf<EvoProjectData?>(null) }
     var updateRelease by remember { mutableStateOf<AppRelease?>(null) }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    // Immersive mode: the canvas keeps the whole screen, one tap brings the chrome back
+    var chromeVisible by rememberSaveable { mutableStateOf(true) }
 
     fun triggerHaptic(strong: Boolean = false) {
         if (state.soundSettings.hapticsEnabled) {
@@ -693,7 +699,7 @@ fun DrawingScreen(
             }
 
             // Top Toolbar
-            Surface(
+            if (chromeVisible) Surface(
                 color = evoColors.toolbarContainer,
                 contentColor = evoColors.toolbarContent,
                 tonalElevation = 4.dp,
@@ -701,6 +707,10 @@ fun DrawingScreen(
                 shape = barShape,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
+                    // Floating style: a centred pill instead of an edge-to-edge bar
+                    .then(
+                        if (state.uiCustomization.compactFloatingBars) Modifier.widthIn(max = 680.dp) else Modifier
+                    )
                     .fillMaxWidth()
                     .statusBarsPadding()
                     .padding(horizontal = barHorizontalPadding, vertical = barVerticalPadding)
@@ -807,7 +817,7 @@ fun DrawingScreen(
 
             // Selection action pill (select mode with an active selection)
             if (state.drawMode == DrawMode.SELECT && state.hasSelection) {
-                Surface(
+                if (chromeVisible) Surface(
                     color = evoColors.toolbarContainer.copy(alpha = 0.95f),
                     contentColor = evoColors.toolbarContent,
                     tonalElevation = 3.dp,
@@ -860,7 +870,7 @@ fun DrawingScreen(
 
             // Floating Zoom Control Pill (right side above bottom bar)
             val isTransformed = state.zoom != 1f || state.panOffset != Offset.Zero
-            Surface(
+            if (chromeVisible) Surface(
                 color = evoColors.toolbarContainer.copy(alpha = 0.92f),
                 contentColor = evoColors.toolbarContent,
                 tonalElevation = 3.dp,
@@ -947,7 +957,7 @@ fun DrawingScreen(
             }
 
             // Bottom Studio Toolbar
-            Surface(
+            if (chromeVisible) Surface(
                 color = evoColors.toolbarContainer,
                 contentColor = evoColors.toolbarContent,
                 tonalElevation = 4.dp,
@@ -1187,6 +1197,35 @@ fun DrawingScreen(
                                 Icons.AutoMirrored.Rounded.VolumeOff
                             },
                             contentDescription = stringResource(R.string.toggle_sounds)
+                        )
+                    }
+                    // Immersive mode toggle: full-bleed canvas, chrome comes back on tap
+                    IconButton(onClick = { triggerHaptic(); chromeVisible = false }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Fullscreen,
+                            contentDescription = stringResource(R.string.hide_ui)
+                        )
+                    }
+                }
+            }
+
+            // Chrome hidden: one floating button brings the interface back
+            if (!chromeVisible) {
+                Surface(
+                    color = evoColors.toolbarContainer.copy(alpha = 0.85f),
+                    contentColor = evoColors.toolbarContent,
+                    tonalElevation = 3.dp,
+                    shadowElevation = 4.dp,
+                    shape = CircleShape,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(12.dp)
+                ) {
+                    IconButton(onClick = { triggerHaptic(); chromeVisible = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.FullscreenExit,
+                            contentDescription = stringResource(R.string.show_ui)
                         )
                     }
                 }

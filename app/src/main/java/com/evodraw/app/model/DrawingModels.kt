@@ -47,7 +47,9 @@ enum class EvoThemePreset(@StringRes val label: Int, val isDark: Boolean) {
     MONO(R.string.theme_mono, false),
     EMBER(R.string.theme_ember, true),
     AURORA(R.string.theme_aurora, true),
-    GRAPHITE(R.string.theme_graphite, true)
+    GRAPHITE(R.string.theme_graphite, true),
+    // Neutral blacks + amber accent (the "overhaul" layout palette)
+    AMBER_NOIR(R.string.theme_amber_noir, true)
 }
 
 enum class EvoFontOption(@StringRes val label: Int) {

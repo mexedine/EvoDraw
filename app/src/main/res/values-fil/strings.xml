@@ -257,6 +257,9 @@
     <string name="theme_ember">Ningas</string>
     <string name="theme_aurora">Aurora</string>
     <string name="theme_graphite">Graphite</string>
+    <string name="theme_amber_noir">Amber Noir</string>
+    <string name="hide_ui">Itago ang interface</string>
+    <string name="show_ui">Ipakita ang interface</string>
     <string name="layout_and_readability">Layout at readability</string>
     <string name="large_touch_targets">Malalaking mga touch target</string>
     <string name="larger_toolbar_buttons_and_icons">Mas malalaking mga pindutan at icon sa toolbar</string>

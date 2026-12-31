@@ -55,6 +55,7 @@ fun presetDefaultAccent(preset: EvoThemePreset): Color = when (preset) {
     EvoThemePreset.EMBER -> Color(0xFFFB923C)
     EvoThemePreset.AURORA -> Color(0xFF34D399)
     EvoThemePreset.GRAPHITE -> Color(0xFFA5B4FC)
+    EvoThemePreset.AMBER_NOIR -> Color(0xFFFFB340)
 }
 
 internal fun buildColorScheme(preset: EvoThemePreset, accent: Color): Pair<ColorScheme, EvoThemeColors> {
@@ -436,8 +437,35 @@ internal fun buildColorScheme(preset: EvoThemePreset, accent: Color): Pair<Color
                 isDark = true
             )
         }
+
+        EvoThemePreset.AMBER_NOIR -> {
+            darkColorScheme(
+                primary = accent,
+                onPrimary = Color(0xFF111111),
+                primaryContainer = Color(0xFF3D2E12),
+                onPrimaryContainer = accent,
+                secondary = Color(0xFFBDBDBD),
+                background = Color(0xFF101010),
+                onBackground = Color(0xFFF0F0F0),
+                surface = Color(0xFF181818),
+                onSurface = Color(0xFFF0F0F0),
+                surfaceVariant = Color(0xFF262626),
+                onSurfaceVariant = Color(0xFFBDBDBD),
+                outline = Color(0xFF3A3A3A),
+                error = Color(0xFFFF8A80)
+            ) to EvoThemeColors(
+                preset = preset,
+                accent = accent,
+                toolbarContainer = Color(0xF2191919),
+                toolbarContent = Color(0xFFF0F0F0),
+                chipSelectedContainer = Color(0xFF3D2E12),
+                chipSelectedContent = accent,
+                isDark = true
+            )
+        }
     }
 }
+
 
 private fun Color.luminanceApprox(): Float {
     return 0.299f * red + 0.587f * green + 0.114f * blue
