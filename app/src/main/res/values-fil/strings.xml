@@ -248,6 +248,7 @@
     <string name="gradient_end_color">Huling kulay ng gradient</string>
     <string name="brush_library">Aklatan</string>
     <string name="brush_library_legacy">Klasiko</string>
+    <string name="brush_library_recent">Kamakailang Ginamit</string>
     <string name="brush_maker_new">Bagong brush…</string>
     <string name="brush_maker_edit">I-edit ang brush…</string>
     <string name="memory_budget_trimmed">Pinasimple ang lumang mga stroke para manatili sa limitasyon ng memorya</string>

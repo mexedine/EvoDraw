@@ -1,10 +1,10 @@
 # EvoDraw
 
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![CI](https://github.com/mexedine/EvoDraw/actions/workflows/build-debug-apk.yml/badge.svg) ![Platform](https://img.shields.io/badge/platform-Android-green.svg) ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF.svg)
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![CI](https://github.com/mexedine/EvoDraw/actions/workflows/build-debug-apk.yml/badge.svg) ![Platform](https://img.shields.io/badge/platform-Android-green.svg) ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF.svg) ![Version](https://img.shields.io/badge/version-2.0.0--alpha.1-orange.svg)
 
 A customizable drawing app for Android, built entirely with Jetpack Compose. Sketch with expressive brushes, shape tools, and patterned canvases — then export, share, print, or save your work as an editable project.
 
-**Current version:** 1.4.1 · **Package:** `com.evodraw.app`
+**Current version:** 2.0.0-alpha.1 · **Package:** `com.evodraw.app`
 
 ## Screenshots
 
@@ -31,30 +31,33 @@ A customizable drawing app for Android, built entirely with Jetpack Compose. Ske
 - **Eyedropper** — pick any color straight off the canvas (paper, guides, reference image, or ink); the tool samples the composited artwork and switches back to drawing with that color
 - **Selection scale & rotate** — with a selection active, drag the corner handles to scale or the handle above the top edge to rotate around the selection center; the whole gesture is a single undo step
 - **Per-layer blend modes** — Normal, Multiply, Screen, Add, Darken, and Lighten, applied live on the canvas and in PNG/JPEG/PDF/GIF exports; SVG export uses CSS `mix-blend-mode`; stored in `.evodraw` format **v4** (older files load as Normal)
-- **External keyboard shortcuts** — Ctrl/Cmd+Z / Ctrl+Shift+Z / Ctrl+Y undo & redo, Ctrl/Cmd+S save PNG, `[` / `]` brush size, `B` pen, `E` eraser, `S` select, `F` fill, `T` text, `-` / `=` zoom, Del/Backspace delete selection
+- **External keyboard shortcuts** — Ctrl/Cmd+Z / Ctrl+Shift+Z / Ctrl+Y undo & redo, Ctrl/Cmd+S save PNG, `[` / `]` brush size, `B` pen, `E` eraser, `S` select, `F` fill, `T` text, `-` / `=` zoom, Del/Backspace delete selection; arrow keys nudge selection (1px / 10px with Shift)
 - **Accessibility** — the canvas exposes a TalkBack description (current tool, stroke count, zoom level, available actions) and all toolbar toggles and color swatches meet the 48 dp touch-target guideline
 - **Flood fill (paint bucket)** — tap to fill an enclosed region with the current color; the fill is stored as a vector polygon (filled path), so it stays editable, erasable, and exports to SVG/PDF
 - **Undo / redo** with up to 60 history steps, plus one-tap canvas clear (fully undoable, including the reference image)
 - **Auto-save** — the drawing is debounce-saved to app-internal storage (with a best-effort flush whenever the app leaves the foreground) and restored on the next launch, so a crash costs at most the last few hundred milliseconds of work; encoding runs off the UI thread
-- **Pinch-to-zoom and pan** (0.4×–6×) with viewport reset
+- **Pinch-to-zoom and pan** (0.4×–6×) with viewport reset; double-tap to fit width / 100%
 - **Symmetry modes** — mirror horizontally/vertically, quad mirror, or 4-fold radial around the document center (committed as real strokes, so undo/exports just work)
 - **Snap to grid & angles** — freehand points snap to the guide grid; shapes align to 15° increments
-- **First-run welcome dialog** and an empty-canvas hint
+- **First-run welcome dialog** with interactive cheat sheet (reopenable from Customize → Help); empty-canvas hint
 - **Render caching** — each layer and the paper/grid are rasterized once per change on a worker thread (with a memory budget); pan/zoom only blits cached bitmaps instead of re-tracing every stroke path per frame
 - **Locales** — English, Español, Filipino (system locale, plus per-app language picker on Android 13+)
 - Recent-color swatches (last 8 colors, persisted between sessions)
+- **Recently used brushes** — last 5 brushes shown at top of Brush Library
 
 ### Canvas & Customization
 - Canvas backgrounds: Solid, Dot Grid, Square Grid, or Ruled
 - **Import a reference image** to trace over, with adjustable opacity (10–100%)
-- **9 theme presets** — Studio Light, Midnight Ink, Solarized Paper, Cyber Neon, Pastel Blossom, High Contrast, Forest, Sunset, Blueprint
+- **10 theme presets** — Studio Light, Midnight Ink, Solarized Paper, Cyber Neon, Pastel Blossom, High Contrast, Forest, Sunset, Blueprint, **Amber Noir** (dark neutral + amber accent)
 - **4 font styles** — Modern Sans, Classic Serif, Studio Mono, Expressive
-- Custom accent color and compact floating-bar layout
+- Custom accent color and compact floating-bar layout (centered top pill, 680 dp cap)
+- **Immersive mode** — hide all chrome for full-bleed canvas; tap floating button to restore (survives rotation)
 - **Document size presets** (A4 @150/300 dpi, square, 16:9, 9:16) — strokes live in document coordinates and the view letterboxes to fit, so the drawing looks the same on any screen
+- **Tablet layout** — at ≥840 dp width, left rail stays visible with layers docked
 - All preferences persist locally via SharedPreferences — no accounts, no cloud
 
 ### Languages
-- English, **Español** (`values-es`), and **Filipino** (`values-fil`) — all 230+ strings translated; picked automatically from the system locale, with an in-app language picker on Android 13+
+- English, **Español** (`values-es`), and **Filipino** (`values-fil`) — all 296+ strings translated; picked automatically from the system locale, with an in-app language picker on Android 13+
 
 ### Sound & Touch
 - Procedurally generated drawing sounds per brush (no audio assets)
@@ -64,8 +67,9 @@ A customizable drawing app for Android, built entirely with Jetpack Compose. Ske
 - Master sound volume control
 
 ### Stylus & Input
-- Stylus-aware input: palm/finger contacts are ignored while the pen is down (palm rejection)
-- Stylus **eraser tip** draws with the eraser for that stroke only, without changing the selected brush
+- Stylus-aware input: palm/finger contacts ignored while pen is down (palm rejection)
+- Stylus **eraser tip** draws with eraser for that stroke only, without changing selected brush
+- **Stylus barrel button** (secondary button) routes stroke to eraser — same as eraser tip
 
 ### Updates
 - **In-app update check** against GitHub releases (runs silently at startup, or manually from Settings → "Check for updates"); opens the release page to download
@@ -78,6 +82,7 @@ A customizable drawing app for Android, built entirely with Jetpack Compose. Ske
 - The reference image is embedded (downscaled JPEG, base64) in `.evodraw` projects, so it travels with the file
 - **Print** with fit/fill page scaling, portrait/landscape, color or monochrome, paper size (A4, A5, Letter, Legal, Square), and an optional plain-white "save ink" mode; PDF export honors the same paper size and centers the artwork
 - **Share the `.evodraw` project file** itself to another app or device via the system share sheet
+- **On-device project library** — save current drawing with thumbnail, open/rename/delete from home screen
 
 ## Requirements
 

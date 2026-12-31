@@ -248,6 +248,7 @@
     <string name="gradient_end_color">Color final del degradado</string>
     <string name="brush_library">Biblioteca</string>
     <string name="brush_library_legacy">Clásico</string>
+    <string name="brush_library_recent">Usados recientemente</string>
     <string name="brush_maker_new">Nuevo pincel…</string>
     <string name="brush_maker_edit">Editar pincel…</string>
     <string name="memory_budget_trimmed">Se simplificaron trazos antiguos para respetar el límite de memoria</string>

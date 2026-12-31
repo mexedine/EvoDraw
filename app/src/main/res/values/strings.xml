@@ -248,6 +248,7 @@
     <string name="gradient_end_color">Gradient end color</string>
     <string name="brush_library">Library</string>
     <string name="brush_library_legacy">Legacy</string>
+    <string name="brush_library_recent">Recently Used</string>
     <string name="brush_maker_new">New brush…</string>
     <string name="brush_maker_edit">Edit brush…</string>
     <string name="memory_budget_trimmed">Simplified older strokes to stay within the memory budget</string>

@@ -111,6 +111,20 @@ class PreferencesRepository(context: Context) {
             .apply()
     }
 
+    // Recently used brushes (max 5, MRU order)
+    fun loadRecentBrushes(): List<String> {
+        val raw = prefs.getString(KEY_RECENT_BRUSHES, null) ?: return emptyList()
+        return raw.split(",").filter { it.isNotBlank() }.take(5)
+    }
+
+    fun addRecentBrush(brushId: String) {
+        val current = loadRecentBrushes()
+        val updated = (brushId + current.filter { it != brushId }).take(5)
+        prefs.edit()
+            .putString(KEY_RECENT_BRUSHES, updated.joinToString(","))
+            .apply()
+    }
+
     private inline fun <reified T : Enum<T>> enumValueOrDefault(name: String?, default: T): T {
         if (name == null) return default
         return try {
@@ -139,6 +153,7 @@ class PreferencesRepository(context: Context) {
         private const val KEY_SHAKE = "shake_to_undo"
         private const val KEY_VOLUME = "sound_volume"
         private const val KEY_RECENT_COLORS = "recent_colors"
+        private const val KEY_RECENT_BRUSHES = "recent_brushes"
         private const val KEY_DOC_WIDTH = "doc_width"
         private const val KEY_DOC_HEIGHT = "doc_height"
         private const val KEY_SEEN_ONBOARDING = "seen_onboarding"

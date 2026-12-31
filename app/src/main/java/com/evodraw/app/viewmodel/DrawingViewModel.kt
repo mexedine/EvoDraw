@@ -101,6 +101,7 @@ data class DrawingUiState(
     val brushSize: Float = 12f,
     val brushAlpha: Float = 1f,
     val recentColors: List<Long> = PreferencesRepository.DEFAULT_SWATCHES,
+    val recentBrushIds: List<String> = emptyList(),
     val uiCustomization: UiCustomization = UiCustomization(),
     val soundSettings: SoundAndTouchSettings = SoundAndTouchSettings(),
     val printOptions: PrintOptions = PrintOptions(),
@@ -629,6 +630,16 @@ class DrawingViewModel @JvmOverloads constructor(
     /** Selects a library brush (or null for the legacy brushType path). */
     fun selectLibraryBrush(specId: String?) {
         _uiState.update { it.copy(selectedBrushId = specId) }
+    }
+
+
+    fun addRecentBrush(brushId: String) {
+        prefsRepo.addRecentBrush(brushId)
+        _uiState.update {
+            val current = it.recentBrushIds
+            val updated = (brushId + current.filter { it != brushId }).take(5)
+            it.copy(recentBrushIds = updated)
+        }
     }
 
     fun saveCustomBrush(spec: BrushSpec) {
