@@ -292,4 +292,8 @@
     <string name="onion_skin">Onion skin</string>
     <string name="onion_skin_subtitle">Show the layer below the active one as a translucent guide while drawing</string>
     <string name="onion_skin_opacity">Onion skin opacity %1$d%%</string>
+    <string name="about_evodraw">About EvoDraw</string>
+    <string name="about_body">A lightweight offline drawing app for stylus and touch: 7 brushes, layers, shapes, text, flood fill, and PNG/JPEG/SVG/PDF/GIF export.</string>
+    <string name="about_source">github.com/mexedine/EvoDraw</string>
+    <string name="about_credits">Built with Jetpack Compose. Free and open source.</string>
 </resources>

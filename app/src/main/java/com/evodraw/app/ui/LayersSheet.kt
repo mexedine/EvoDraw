@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import com.evodraw.app.R
 import com.evodraw.app.io.EvoBitmapRenderer
@@ -70,6 +71,8 @@ fun LayersSheet(
     layers: List<Layer>,
     activeLayerId: Long,
     documentSize: IntSize,
+    // Matches the top-bar button size so large-touch-targets mode applies here too
+    touchTargetSize: Dp = 34.dp,
     onSelectLayer: (Long) -> Unit,
     onToggleVisible: (Long, Boolean) -> Unit,
     onSetOpacity: (Long, Float) -> Unit,
@@ -134,7 +137,7 @@ fun LayersSheet(
                                 onHapticTap()
                                 onToggleVisible(layer.id, !layer.visible)
                             },
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(touchTargetSize)
                         ) {
                             Icon(
                                 imageVector = if (layer.visible) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
@@ -157,27 +160,27 @@ fun LayersSheet(
                         IconButton(
                             onClick = { onHapticTap(); onMoveLayer(layer.id, +1) },
                             enabled = displayIndex > 0,
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(touchTargetSize)
                         ) {
                             Icon(Icons.Rounded.ArrowUpward, contentDescription = stringResource(R.string.move_layer_up))
                         }
                         IconButton(
                             onClick = { onHapticTap(); onMoveLayer(layer.id, -1) },
                             enabled = displayIndex < layers.size - 1,
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(touchTargetSize)
                         ) {
                             Icon(Icons.Rounded.ArrowDownward, contentDescription = stringResource(R.string.move_layer_down))
                         }
                         IconButton(
                             onClick = { onHapticTap(); onDuplicateLayer(layer.id) },
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(touchTargetSize)
                         ) {
                             Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.duplicate_layer))
                         }
                         IconButton(
                             onClick = { onHapticTap(); onRemoveLayer(layer.id) },
                             enabled = layers.size > 1,
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(touchTargetSize)
                         ) {
                             Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.delete_layer))
                         }
