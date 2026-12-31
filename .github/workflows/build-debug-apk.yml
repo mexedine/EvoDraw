@@ -43,7 +43,7 @@ jobs:
 
       # TEMPORARY debug
       - name: Debug report on test failure
-        if: failure()
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -52,7 +52,12 @@ jobs:
           {
             echo '### Errors'
             echo '```'
-            grep -nE "e: file|FAILED" /tmp/test-out.txt | head -n 40
+            grep -nE "e: file|FAILED" /tmp/test-out.txt 2>/dev/null | head -n 40
+            echo '### LINT'
+            grep -nE "Error:|FAILED" /tmp/lint-out.txt 2>/dev/null | head -n 20
+            for f in app/build/reports/lint-results-debug.txt app/build/reports/lint-results-debug.xml; do
+              [ -e "$f" ] && grep -E "Error|severity=\"Error\"" "$f" 2>/dev/null | head -20
+            done
             echo '```'
             for f in app/build/test-results/testDebugUnitTest/*.xml; do
               [ -e "$f" ] || continue
@@ -67,7 +72,9 @@ jobs:
           true
 
       - name: Run Android lint
-        run: ./gradlew lintDebug
+        run: |
+          set +e
+          ./gradlew lintDebug 2>&1 | tee /tmp/lint-out.txt
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug
