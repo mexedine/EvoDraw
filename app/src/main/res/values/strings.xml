@@ -250,6 +250,7 @@
     <string name="brush_library_legacy">Legacy</string>
     <string name="brush_maker_new">New brush…</string>
     <string name="brush_maker_edit">Edit brush…</string>
+    <string name="memory_budget_trimmed">Simplified older strokes to stay within the memory budget</string>
     <string name="theme_ocean">Ocean</string>
     <string name="theme_lavender">Lavender</string>
     <string name="theme_mono">Mono</string>
