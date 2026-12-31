@@ -243,11 +243,12 @@ object EvoBitmapRenderer {
         val offY = (h - docH * base) / 2f
         canvas.translate(offX, offY)
         canvas.scale(base, base)
+        val layerAlpha = layer.opacity.coerceIn(0.05f, 1f)
         for (stroke in layer.strokes) {
-            drawStrokeToAndroidCanvas(canvas, stroke, context)
+            drawStrokeToAndroidCanvas(canvas, stroke, context, layerAlpha)
         }
         for (text in layer.texts) {
-            drawTextToCanvas(canvas, text)
+            drawTextToCanvas(canvas, text, layerAlpha)
         }
         return bmp
     }
@@ -306,6 +307,7 @@ object EvoBitmapRenderer {
                             postTranslate(tip.cx - tip.rx, tip.cy - tip.ry)
                         }
                         shader.setLocalMatrix(matrix)
+                        shader = shader
                     }
                     val save = canvas.save()
                     canvas.rotate(tip.angleDeg, tip.cx, tip.cy)
