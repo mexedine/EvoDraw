@@ -55,6 +55,7 @@ fun presetDefaultAccent(preset: EvoThemePreset): Color = when (preset) {
     EvoThemePreset.EMBER -> Color(0xFFFB923C)
     EvoThemePreset.AURORA -> Color(0xFF34D399)
     EvoThemePreset.GRAPHITE -> Color(0xFFA5B4FC)
+    EvoThemePreset.AMBER_NOIR -> Color(0xFFFFB340)
 }
 
 internal fun buildColorScheme(preset: EvoThemePreset, accent: Color): Pair<ColorScheme, EvoThemeColors> {
@@ -436,6 +437,32 @@ internal fun buildColorScheme(preset: EvoThemePreset, accent: Color): Pair<Color
                 isDark = true
             )
         }
+
+        EvoThemePreset.AMBER_NOIR -> {
+            darkColorScheme(
+                primary = accent,
+                onPrimary = Color(0xFF111111),
+                primaryContainer = Color(0xFF3D2E12),
+                onPrimaryContainer = accent,
+                secondary = Color(0xFFBDBDBD),
+                background = Color(0xFF101010),
+                onBackground = Color(0xFFF0F0F0),
+                surface = Color(0xFF181818),
+                onSurface = Color(0xFFF0F0F0),
+                surfaceVariant = Color(0xFF262626),
+                onSurfaceVariant = Color(0xFFBDBDBD),
+                outline = Color(0xFF3A3A3A),
+                error = Color(0xFFFF8A80)
+            ) to EvoThemeColors(
+                preset = preset,
+                accent = accent,
+                toolbarContainer = Color(0xF2191919),
+                toolbarContent = Color(0xFFF0F0F0),
+                chipSelectedContainer = Color(0xFF3D2E12),
+                chipSelectedContent = accent,
+                isDark = true
+            )
+        }
     }
 }
 
@@ -497,7 +524,7 @@ fun buildEvoTypography(fontOption: EvoFontOption, textScale: Float = 1f): Typogr
         labelLarge = TextStyle(
             fontFamily = family,
             fontWeight = FontWeight.SemiBold,
-            fontSize = (13f * scale).sp,
+            fontSize = (12f * scale).sp,
             lineHeight = (16f * scale).sp,
             letterSpacing = letterSpacing
         ),
@@ -519,19 +546,16 @@ fun buildEvoTypography(fontOption: EvoFontOption, textScale: Float = 1f): Typogr
 }
 
 @Composable
-fun EvoDrawTheme(
-    customization: UiCustomization,
+fun EvoTheme(
+    preset: EvoThemePreset = EvoThemePreset.STUDIO_LIGHT,
+    accent: Color = Color(0xFF5B5CE2),
+    fontOption: EvoFontOption = EvoFontOption.SANS,
+    textScale: Float = 1f,
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val accent = if (customization.useCustomAccent) {
-        Color(customization.customAccentArgb.toInt())
-    } else {
-        presetDefaultAccent(customization.themePreset)
-    }
-
-    val (colorScheme, evoColors) = buildColorScheme(customization.themePreset, accent)
-    val typography = buildEvoTypography(customization.fontOption, customization.textScale)
-
+    val (colorScheme, evoColors) = buildColorScheme(preset, accent)
+    val typography = buildEvoTypography(fontOption, textScale)
     CompositionLocalProvider(LocalEvoThemeColors provides evoColors) {
         MaterialTheme(
             colorScheme = colorScheme,
