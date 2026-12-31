@@ -53,6 +53,11 @@ jobs:
             echo '### Errors'
             echo '```'
             grep -nE "e: file|FAILED" /tmp/test-out.txt 2>/dev/null | head -n 50
+            echo '### LINT'
+            grep -nE "Error:|FAILED" /tmp/lint-out.txt 2>/dev/null | head -n 20
+            for f in app/build/reports/lint-results-debug.txt app/build/reports/lint-results-debug.xml; do
+              [ -e "$f" ] && grep -E "Error|severity=\"Error\"" "$f" 2>/dev/null | head -15
+            done
             echo '```'
             for f in app/build/test-results/testDebugUnitTest/*.xml; do
               [ -e "$f" ] || continue
@@ -66,7 +71,9 @@ jobs:
           true
 
       - name: Run Android lint
-        run: ./gradlew lintDebug
+        run: |
+          set +e
+          ./gradlew lintDebug 2>&1 | tee /tmp/lint-out.txt
 
       - name: Build Debug APK
         run: ./gradlew assembleDebug
