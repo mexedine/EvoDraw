@@ -43,12 +43,12 @@ import com.evodraw.app.viewmodel.DrawingUiState
 import com.evodraw.app.viewmodel.DrawingViewModel
 import kotlin.math.roundToInt
 
-private val WPanel = Color(0xF5242424)
+private val ChromePanelColor = Color(0xF5242424)
 private val WAccent = Color(0xFFFFB340)
 private val WText = Color(0xFFF0F0F0)
 private val WMuted = Color(0xFFBDBDBD)
 private val WSelected = Color(0xFF3D2E12)
-private enum class WPanel { NONE, BRUSH, COLOR, LAYERS }
+private enum class ChromePanelMode { NONE, BRUSH, COLOR, LAYERS }
 
 @Composable
 fun EvoDrawWorkspaceChrome(
@@ -65,7 +65,7 @@ fun EvoDrawWorkspaceChrome(
     onPaste: () -> Unit,
     onDeleteSelection: () -> Unit
 ) {
-    var panel by rememberSaveable { mutableStateOf(WPanel.NONE) }
+    var panel by rememberSaveable { mutableStateOf(ChromePanelMode.NONE) }
     var visible by rememberSaveable { mutableStateOf(true) }
     var menu by remember { mutableStateOf(false) }
 
@@ -89,7 +89,7 @@ fun EvoDrawWorkspaceChrome(
                             DropdownMenu(menu, { menu = false }) {
                                 DropdownMenuItem({ menu = false; onBrushStudio() }, text = { Text("Brush Studio") })
                                 DropdownMenuItem({ menu = false; onColorStudio() }, text = { Text("Color Studio") })
-                                DropdownMenuItem({ menu = false; panel = WPanel.LAYERS }, text = { Text("Layers") })
+                                DropdownMenuItem({ menu = false; panel = ChromePanelMode.LAYERS }, text = { Text("Layers") })
                                 DropdownMenuItem({ menu = false; onSettings() }, text = { Text("Customize workspace") })
                             }
                         }
@@ -105,28 +105,28 @@ fun EvoDrawWorkspaceChrome(
                         WTool(Icons.Rounded.Brush, "Brush", state.drawMode == DrawMode.DRAW && state.selectedBrush != BrushType.ERASER) {
                             if (state.selectedBrush == BrushType.ERASER) viewModel.selectBrush(state.lastNonEraserBrush)
                             viewModel.setDrawMode(DrawMode.DRAW)
-                            panel = if (panel == WPanel.BRUSH) WPanel.NONE else WPanel.BRUSH
+                            panel = if (panel == ChromePanelMode.BRUSH) ChromePanelMode.NONE else ChromePanelMode.BRUSH
                         }
                         WTool(Icons.Rounded.AutoFixOff, "Eraser", state.drawMode == DrawMode.DRAW && state.selectedBrush == BrushType.ERASER) {
                             if (state.selectedBrush != BrushType.ERASER) viewModel.selectBrush(BrushType.ERASER)
                             viewModel.setDrawMode(DrawMode.DRAW)
-                            panel = if (panel == WPanel.BRUSH) WPanel.NONE else WPanel.BRUSH
+                            panel = if (panel == ChromePanelMode.BRUSH) ChromePanelMode.NONE else ChromePanelMode.BRUSH
                         }
                         WTool(Icons.Rounded.BlurOn, "Smudge (coming soon)", false, false) {}
                         WTool(Icons.Rounded.FormatColorFill, "Fill", state.drawMode == DrawMode.FILL) {
-                            viewModel.setDrawMode(if (state.drawMode == DrawMode.FILL) DrawMode.DRAW else DrawMode.FILL); panel = WPanel.NONE
+                            viewModel.setDrawMode(if (state.drawMode == DrawMode.FILL) DrawMode.DRAW else DrawMode.FILL); panel = ChromePanelMode.NONE
                         }
                         WTool(Icons.Rounded.Colorize, "Eyedropper", state.drawMode == DrawMode.EYEDROPPER) {
-                            viewModel.setDrawMode(if (state.drawMode == DrawMode.EYEDROPPER) DrawMode.DRAW else DrawMode.EYEDROPPER); panel = WPanel.NONE
+                            viewModel.setDrawMode(if (state.drawMode == DrawMode.EYEDROPPER) DrawMode.DRAW else DrawMode.EYEDROPPER); panel = ChromePanelMode.NONE
                         }
                         WTool(Icons.Rounded.SelectAll, "Lasso / selection", state.drawMode == DrawMode.SELECT) {
-                            viewModel.setDrawMode(if (state.drawMode == DrawMode.SELECT) DrawMode.DRAW else DrawMode.SELECT); panel = WPanel.NONE
+                            viewModel.setDrawMode(if (state.drawMode == DrawMode.SELECT) DrawMode.DRAW else DrawMode.SELECT); panel = ChromePanelMode.NONE
                         }
                         WTool(Icons.Rounded.TextFields, "Text", state.drawMode == DrawMode.TEXT) {
-                            viewModel.setDrawMode(if (state.drawMode == DrawMode.TEXT) DrawMode.DRAW else DrawMode.TEXT); panel = WPanel.NONE
+                            viewModel.setDrawMode(if (state.drawMode == DrawMode.TEXT) DrawMode.DRAW else DrawMode.TEXT); panel = ChromePanelMode.NONE
                         }
                         WTool(Icons.Rounded.Category, "Shapes", state.selectedShapeTool.name != "FREEHAND" && state.drawMode == DrawMode.DRAW) {
-                            viewModel.setDrawMode(DrawMode.DRAW); panel = WPanel.NONE; onBrushStudio()
+                            viewModel.setDrawMode(DrawMode.DRAW); panel = ChromePanelMode.NONE; onBrushStudio()
                         }
                         HorizontalDivider(Modifier.padding(vertical = 4.dp), color = WMuted.copy(alpha = .25f))
                         val modes = SymmetryMode.entries
@@ -139,14 +139,14 @@ fun EvoDrawWorkspaceChrome(
                 }
             }
 
-            AnimatedVisibility(panel == WPanel.BRUSH, Modifier.align(Alignment.CenterStart).padding(start = 76.dp),
+            AnimatedVisibility(panel == ChromePanelMode.BRUSH, Modifier.align(Alignment.CenterStart).padding(start = 76.dp),
                 enter = slideInHorizontally { -it / 3 } + fadeIn(), exit = slideOutHorizontally { -it / 3 } + fadeOut()) {
                 WSurface(Modifier.width(244.dp)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(if (state.selectedBrush == BrushType.ERASER) "Eraser" else "Brush settings",
                                 color = WText, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            WIcon(Icons.Rounded.Close, "Close") { panel = WPanel.NONE }
+                            WIcon(Icons.Rounded.Close, "Close") { panel = ChromePanelMode.NONE }
                         }
                         Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.size(state.brushSize.coerceIn(2f, 42f).dp).clip(CircleShape)
@@ -155,17 +155,19 @@ fun EvoDrawWorkspaceChrome(
                         WSlider("Size", "${state.brushSize.roundToInt()} px", state.brushSize, 2f..96f, viewModel::updateBrushSize)
                         WSlider("Opacity", "${(state.brushAlpha * 100).roundToInt()}%", state.brushAlpha, .05f..1f, viewModel::updateBrushAlpha)
                         val smooth = (state.uiCustomization.strokeSmoothing / .95f * 10f).coerceIn(0f, 10f)
-                        WSlider("Stabilizer", smooth.roundToInt().toString(), smooth, 0f..10f) {
-                            viewModel.updateUiCustomization { it.copy(strokeSmoothing = it@WSlider * .095f) }
+                        WSlider("Stabilizer", smooth.roundToInt().toString(), smooth, 0f..10f) { value ->
+                            viewModel.updateUiCustomization { customization ->
+                                customization.copy(strokeSmoothing = (value / 10f * .95f).coerceIn(0f, .95f))
+                            }
                         }
-                        OutlinedButton({ panel = WPanel.NONE; onBrushStudio() }, Modifier.fillMaxWidth()) {
+                        OutlinedButton({ panel = ChromePanelMode.NONE; onBrushStudio() }, Modifier.fillMaxWidth()) {
                             Text("Open Brush Studio", color = WText)
                         }
                     }
                 }
             }
 
-            AnimatedVisibility(panel == WPanel.COLOR, Modifier.align(Alignment.BottomCenter)
+            AnimatedVisibility(panel == ChromePanelMode.COLOR, Modifier.align(Alignment.BottomCenter)
                 .navigationBarsPadding().padding(bottom = 76.dp, start = 12.dp, end = 12.dp),
                 enter = slideInVertically { it / 3 } + fadeIn(), exit = slideOutVertically { it / 3 } + fadeOut()) {
                 val hsv = remember(state.selectedColorArgb) {
@@ -180,7 +182,7 @@ fun EvoDrawWorkspaceChrome(
                             Spacer(Modifier.width(8.dp))
                             Text(String.format("#%06X", 0xFFFFFF and state.selectedColorArgb.toInt()), color = WText,
                                 fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            WIcon(Icons.Rounded.Close, "Close") { panel = WPanel.NONE }
+                            WIcon(Icons.Rounded.Close, "Close") { panel = ChromePanelMode.NONE }
                         }
                         WSlider("Hue", hsv[0].roundToInt().toString(), hsv[0], 0f..360f) { viewModel.selectBrushColor(makeColor(it,hsv[1],hsv[2])) }
                         WSlider("Saturation", "${(hsv[1]*100).roundToInt()}%", hsv[1], 0f..1f) { viewModel.selectBrushColor(makeColor(hsv[0],it,hsv[2])) }
@@ -191,14 +193,14 @@ fun EvoDrawWorkspaceChrome(
                                     .border(1.dp, WMuted, CircleShape).clickable { viewModel.selectBrushColor(argb) })
                             }
                         }
-                        OutlinedButton({ panel = WPanel.NONE; onColorStudio() }, Modifier.fillMaxWidth()) {
+                        OutlinedButton({ panel = ChromePanelMode.NONE; onColorStudio() }, Modifier.fillMaxWidth()) {
                             Text("Open Color Studio", color = WText)
                         }
                     }
                 }
             }
 
-            AnimatedVisibility(tablet || panel == WPanel.LAYERS,
+            AnimatedVisibility(tablet || panel == ChromePanelMode.LAYERS,
                 Modifier.align(Alignment.CenterEnd).padding(end = 12.dp, top = 72.dp, bottom = 76.dp),
                 enter = slideInHorizontally { it / 3 } + fadeIn(), exit = slideOutHorizontally { it / 3 } + fadeOut()) {
                 val active = state.layers.firstOrNull { it.id == state.activeLayerId }
@@ -207,7 +209,7 @@ fun EvoDrawWorkspaceChrome(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Layers", color = WText, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             Text(state.layers.size.toString(), color = WMuted)
-                            if (!tablet) WIcon(Icons.Rounded.Close, "Close layers") { panel = WPanel.NONE }
+                            if (!tablet) WIcon(Icons.Rounded.Close, "Close layers") { panel = ChromePanelMode.NONE }
                         }
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -267,14 +269,14 @@ fun EvoDrawWorkspaceChrome(
                         WIcon(Icons.Rounded.FitScreen, "Fit canvas", viewModel::resetViewport, 40)
                         WIcon(Icons.Rounded.Flip, "Flip canvas view", onFlipCanvas, 40)
                         WDivider()
-                        WIcon(Icons.Rounded.Layers, "Layers", { panel = if (panel == WPanel.LAYERS) WPanel.NONE else WPanel.LAYERS }, 40, selected = panel == WPanel.LAYERS)
+                        WIcon(Icons.Rounded.Layers, "Layers", { panel = if (panel == ChromePanelMode.LAYERS) ChromePanelMode.NONE else ChromePanelMode.LAYERS }, 40, selected = panel == ChromePanelMode.LAYERS)
                         Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).clickable {
-                            panel = if (panel == WPanel.COLOR) WPanel.NONE else WPanel.COLOR
+                            panel = if (panel == ChromePanelMode.COLOR) ChromePanelMode.NONE else ChromePanelMode.COLOR
                         }, contentAlignment = Alignment.Center) {
                             Box(Modifier.size(27.dp).clip(CircleShape).background(Color(state.selectedColorArgb.toInt()))
                                 .border(2.dp, WMuted, CircleShape))
                         }
-                        WIcon(Icons.Rounded.Fullscreen, "Hide UI", { panel = WPanel.NONE; visible = false }, 40)
+                        WIcon(Icons.Rounded.Fullscreen, "Hide UI", { panel = ChromePanelMode.NONE; visible = false }, 40)
                     }
                 }
             }
@@ -302,7 +304,7 @@ fun EvoDrawWorkspaceChrome(
 @Composable
 private fun WSurface(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(20.dp), content: @Composable () -> Unit) {
     Surface(Modifier.shadow(10.dp, shape).then(modifier).border(1.dp, Color(0xFF414141), shape),
-        shape = shape, color = WPanel, contentColor = WText, tonalElevation = 0.dp, content = content)
+        shape = shape, color = ChromePanelColor, contentColor = WText, tonalElevation = 0.dp, content = content)
 }
 
 @Composable
