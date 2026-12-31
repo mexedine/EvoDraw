@@ -324,6 +324,18 @@ private fun WIcon(icon: ImageVector, label: String, onClick: () -> Unit, size: I
 }
 
 @Composable
+private fun WIcon(
+    icon: ImageVector,
+    label: String,
+    size: Int = 44,
+    enabled: Boolean = true,
+    selected: Boolean = false,
+    onClick: () -> Unit
+) {
+    WIcon(icon, label, onClick, size, enabled, selected)
+}
+
+@Composable
 private fun WTool(icon: ImageVector, label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) =
     WIcon(icon, label, onClick, enabled = enabled, selected = selected)
 
