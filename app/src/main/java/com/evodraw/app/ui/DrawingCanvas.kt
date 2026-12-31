@@ -201,7 +201,7 @@ fun DrawingCanvas(
                     val downButtons = awaitPointerEvent().buttons
                     var eraserTip = eraserTipFor(
                         isEraserContact = firstDown.type == PointerType.Eraser,
-                        barrelSecondaryPressed = isStylus && downButtons.isStylusSecondaryButtonPressed
+                        barrelSecondaryPressed = isStylus && downButtons.isSecondaryButtonPressed
                     )
 
                     // screen = doc * (baseScale * zoom) + (baseOffset + pan)
@@ -361,7 +361,7 @@ fun DrawingCanvas(
                                     isStylus = true
                                     eraserTip = eraserTipFor(
                                         isEraserContact = pen.type == PointerType.Eraser,
-                                        barrelSecondaryPressed = event.buttons.isStylusSecondaryButtonPressed
+                                        barrelSecondaryPressed = event.buttons.isSecondaryButtonPressed
                                     )
                                     val pos = screenToCanvas(pen.position)
                                     lastCanvasPos = pos
