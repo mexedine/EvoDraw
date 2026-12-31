@@ -370,9 +370,9 @@ private fun WTool(
     label: String,
     selected: Boolean,
     enabled: Boolean = true,
-    onClick: () -> Unit,
     size: Int = 44,
-    imageSize: Int = 22
+    imageSize: Int = 22,
+    onClick: () -> Unit
 ) = WIcon(icon, label, onClick, size = size, imageSize = imageSize, enabled = enabled, selected = selected)
 
 @Composable
