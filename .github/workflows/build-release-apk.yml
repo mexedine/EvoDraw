@@ -104,7 +104,7 @@ jobs:
         if: env.CREATE_PRE_RELEASE == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ci-${{ steps.version.outputs.version }}-${{ github.sha::substr(0, 7) }}
+          tag_name: ci-${{ steps.version.outputs.version }}-${{ github.sha }}
           name: "EvoDraw v${{ steps.version.outputs.version }} (CI build)"
           body: |
             ## EvoDraw v${{ steps.version.outputs.version }} — CI Build
