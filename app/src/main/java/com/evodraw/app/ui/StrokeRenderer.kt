@@ -14,16 +14,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
@@ -134,7 +130,6 @@ private fun DrawScope.drawPressureSegments(
 
 /** Stamp-engine preview. Same dabs as the bitmap and SVG backends, so what the finger sees during
  * the stroke is what gets committed and exported. */
-@Composable
 private fun DrawScope.drawEngineStamps(context: Context, stroke: DrawStroke, spec: BrushSpec) {
     val stamps = BrushStamper.plan(stroke, spec)
     if (stamps.isEmpty()) return
@@ -170,7 +165,6 @@ private fun DrawScope.drawEngineStamps(context: Context, stroke: DrawStroke, spe
 }
 
 /** Draws a textured tip by tiling/stretching the alpha mask. */
-@Composable
 private fun DrawScope.drawTextureTip(
     tip: StampGeometry.TipDraw,
     color: Color,
@@ -209,7 +203,6 @@ private fun StampBlend.toComposeBlendMode(): BlendMode = when (this) {
     StampBlend.LIGHTEN -> BlendMode.Lighten
 }
 
-@Composable
 fun DrawScope.drawEvoStroke(context: Context, stroke: DrawStroke) {
     val pts = stroke.points
     if (pts.isEmpty()) return
@@ -237,7 +230,7 @@ fun DrawScope.drawEvoStroke(context: Context, stroke: DrawStroke) {
     }
 
     BrushRegistry.find(stroke.brushId)?.let { spec ->
-        drawEngineStamps(LocalContext.current, stroke, spec)
+        drawEngineStamps(context, stroke, spec)
         return
     }
 
