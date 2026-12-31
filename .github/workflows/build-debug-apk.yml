@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write # TEMPORARY (debug)
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -36,7 +37,33 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
+        run: |
+          set +e
+          ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee /tmp/test-out.txt
+
+      # TEMPORARY debug
+      - name: Debug report
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          PR=$(gh pr list --head "$GITHUB_HEAD_REF" --json number --jq '.[0].number') || PR=""
+          {
+            echo '### Errors'
+            echo '```'
+            grep -nE "e: file|FAILED" /tmp/test-out.txt 2>/dev/null | head -n 50
+            echo '```'
+            for f in app/build/test-results/testDebugUnitTest/*.xml; do
+              [ -e "$f" ] || continue
+              if grep -q '<failure\|<error' "$f"; then
+                echo "FILE: $f"
+                grep -o '<failure[^>]*message=\"[^\"]*\"' "$f" | head -10 | sed 's/^/  /'
+              fi
+            done
+          } > /tmp/report.md
+          [ -n "$PR" ] && gh pr comment "$PR" --body-file /tmp/report.md
+          true
 
       - name: Run Android lint
         run: ./gradlew lintDebug

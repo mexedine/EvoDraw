@@ -119,7 +119,7 @@ class PreferencesRepository(context: Context) {
 
     fun addRecentBrush(brushId: String) {
         val current = loadRecentBrushes()
-        val updated = (brushId + current.filter { it != brushId }).take(5)
+        val updated = (listOf(brushId) + current.filter { it != brushId }).take(5)
         prefs.edit()
             .putString(KEY_RECENT_BRUSHES, updated.joinToString(","))
             .apply()
