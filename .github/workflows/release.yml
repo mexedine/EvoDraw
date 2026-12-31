@@ -53,10 +53,16 @@ jobs:
             echo "::error::Version '$VERSION' is not MAJOR.MINOR.PATCH"
             exit 1
           fi
-          if [[ "$GITHUB_EVENT_NAME" != "push" ]] && gh release view "v$VERSION" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "v$VERSION is already released; nothing to do."
-            exit 0
+          # For tag pushes, we always want to create the release
+          # For manual/scheduled runs, check if release already exists
+          if [[ "$GITHUB_EVENT_NAME" != "push" ]]; then
+            # For non-push events, check if release already exists using GitHub API
+            if curl -s -H "Authorization: token $GH_TOKEN" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" | grep -q '"tag_name"'; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "v$VERSION is already released; nothing to do."
+              exit 0
+            fi
           fi
           echo "skip=false" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
