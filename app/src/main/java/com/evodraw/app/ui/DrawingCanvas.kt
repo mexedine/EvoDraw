@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.isPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -198,12 +199,11 @@ fun DrawingCanvas(
                     var isStylus = firstDown.type == PointerType.Stylus || firstDown.type == PointerType.Eraser
                     // Barrel button: holding the stylus secondary button while touching routes
                     // the stroke to the eraser, same as the eraser tip (hardware affordance)
-                    // BUTTON_STYLUS_SECONDARY = 1 shl 14; PointerButtons.isPressed takes the bit index
+                    // BUTTON_STYLUS_SECONDARY = 0x4000 = 1 shl 14; PointerButtons.isPressed takes the bit index
                     val downButtons = awaitPointerEvent().buttons
-                    val barrelSecondary = android.view.MotionEvent.BUTTON_STYLUS_SECONDARY
                     var eraserTip = eraserTipFor(
                         isEraserContact = firstDown.type == PointerType.Eraser,
-                        barrelSecondaryPressed = isStylus && downButtons.isPressed(barrelSecondary.countTrailingZeros())
+                        barrelSecondaryPressed = isStylus && downButtons.isPressed(14)
                     )
 
                     // screen = doc * (baseScale * zoom) + (baseOffset + pan)
@@ -363,7 +363,7 @@ fun DrawingCanvas(
                                     isStylus = true
                                     eraserTip = eraserTipFor(
                                         isEraserContact = pen.type == PointerType.Eraser,
-                                        barrelSecondaryPressed = event.buttons.isPressed(barrelSecondary.countTrailingZeros())
+                                        barrelSecondaryPressed = event.buttons.isPressed(14) // BUTTON_STYLUS_SECONDARY bit
                                     )
                                     val pos = screenToCanvas(pen.position)
                                     lastCanvasPos = pos
