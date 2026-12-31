@@ -63,7 +63,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntSize
 import com.evodraw.app.R
@@ -229,7 +229,7 @@ fun ProjectsScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(
                                 value = customCanvasWidth,
-                                onValueChange = { customCanvasWidth = it.filter(Char::isDigit).take(4) },
+                                onValueChange = { customCanvasWidth = it.filter { char -> char.isDigit() }.take(4) },
                                 modifier = Modifier.weight(1f),
                                 label = { Text("Width (px)") },
                                 singleLine = true,
@@ -237,7 +237,7 @@ fun ProjectsScreen(
                             )
                             OutlinedTextField(
                                 value = customCanvasHeight,
-                                onValueChange = { customCanvasHeight = it.filter(Char::isDigit).take(4) },
+                                onValueChange = { customCanvasHeight = it.filter { char -> char.isDigit() }.take(4) },
                                 modifier = Modifier.weight(1f),
                                 label = { Text("Height (px)") },
                                 singleLine = true,
@@ -259,10 +259,12 @@ fun ProjectsScreen(
                 TextButton(
                     enabled = validSize,
                     onClick = {
-                        val w = width ?: return@TextButton
-                        val h = height ?: return@TextButton
-                        onNewDrawing(IntSize(w, h))
-                        showCanvasDialog = false
+                        val w = width
+                        val h = height
+                        if (w != null && h != null && w in 64..8192 && h in 64..8192) {
+                            onNewDrawing(IntSize(w, h))
+                            showCanvasDialog = false
+                        }
                     }
                 ) { Text("Create canvas") }
             },
