@@ -12,8 +12,10 @@ import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.DrawMode
 import com.evodraw.app.model.EvoProjectData
 import com.evodraw.app.model.Layer
+import com.evodraw.app.model.totalStrokePoints
 import com.evodraw.app.model.StrokePoint
 import com.evodraw.app.data.AutoSaveRepository
+import com.evodraw.app.io.EvoProjectSerializer
 import com.evodraw.app.data.PreferencesRepository
 import com.evodraw.app.model.SymmetryMode
 import kotlinx.coroutines.CoroutineDispatcher
@@ -655,5 +657,91 @@ class DrawingViewModelTest {
         assertEquals(1, vm.uiState.value.allStrokes.size)
         // the restored stroke is the same one
         assertEquals(2, vm.uiState.value.allStrokes.single().points.size)
+    }
+
+    @Test
+    fun restoringAutoSaveKeepsStrokeIdsSoStampSeedsSurvive() {
+        val saved = DrawStroke(
+            id = 4242L,
+            points = listOf(StrokePoint(100f, 150f), StrokePoint(200f, 250f)),
+            colorArgb = 0xFF111827L,
+            strokeWidth = 8f,
+            alpha = 1f,
+            brushType = BrushType.PEN
+        )
+        AutoSaveRepository(app).save(
+            EvoProjectData(
+                version = EvoProjectSerializer.CURRENT_VERSION,
+                canvasBackgroundArgb = 0xFFFFFFFFL,
+                canvasPattern = CanvasPattern.SOLID,
+                layers = listOf(Layer(id = 7L, strokes = listOf(saved))),
+                canvasWidth = 1080,
+                canvasHeight = 1920
+            )
+        ).getOrThrow()
+
+        val vm = newViewModel()
+
+        // BrushStamper seeds jitter/scatter from the stroke id: a re-minted id repaints the art
+        assertEquals(4242L, vm.uiState.value.allStrokes.single().id)
+
+        // ...and the generators still have to stay ahead of the restored ids
+        vm.startStroke(Offset(10f, 10f))
+        vm.finishStroke()
+        assertNotEquals(4242L, vm.uiState.value.allStrokes.last().id)
+    }
+
+    @Test
+    fun importingKeepsFreeStrokeIdsAndOnlyRerollsCollisions() {
+        val vm = newViewModel()
+        vm.updateDocumentSize(IntSize(1080, 1920))
+        vm.startStroke(Offset(10f, 10f))
+        vm.finishStroke()
+        val takenId = vm.uiState.value.allStrokes.single().id
+
+        fun stroke(id: Long) = DrawStroke(
+            id = id,
+            points = listOf(StrokePoint(100f, 150f)),
+            colorArgb = 0xFF111827L,
+            strokeWidth = 8f,
+            alpha = 1f,
+            brushType = BrushType.PEN
+        )
+        val project = EvoProjectData(
+            version = EvoProjectSerializer.CURRENT_VERSION,
+            canvasBackgroundArgb = 0xFFFFFFFFL,
+            canvasPattern = CanvasPattern.SOLID,
+            layers = listOf(Layer(id = 1L, strokes = listOf(stroke(takenId), stroke(9999L)))),
+            canvasWidth = 1080,
+            canvasHeight = 1920
+        )
+
+        vm.importProjectData(project, mergeWithExisting = true)
+
+        val ids = vm.uiState.value.allStrokes.map { it.id }
+        assertEquals("imported ids must stay unique", ids.size, ids.toSet().size)
+        assertTrue("an unused id must survive import", 9999L in ids)
+    }
+
+    @Test
+    fun committingAStrokeEnforcesTheDocumentPointBudget() {
+        val vm = DrawingViewModel(app, maxDocumentPoints = 40)
+        vm.updateCanvasSize(IntSize(1080, 1920))
+        vm.updateUiCustomization { it.copy(strokeSmoothing = 0f) }
+
+        repeat(5) { stroke ->
+            vm.startStroke(Offset(10f, 10f + stroke * 40f))
+            for (point in 1 until 30) {
+                vm.appendStrokePoint(Offset(10f + point * 20f, 10f + stroke * 40f), 1f)
+            }
+            vm.finishStroke()
+        }
+
+        val layers = vm.uiState.value.layers
+        assertTrue(
+            "the 400k budget was never wired up; commit must enforce it",
+            totalStrokePoints(layers) <= 40
+        )
+        assertTrue(vm.uiState.value.allStrokes.isNotEmpty())
     }
 }
