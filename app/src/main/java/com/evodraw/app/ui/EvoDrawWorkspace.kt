@@ -9,6 +9,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -30,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -38,9 +41,11 @@ import androidx.compose.ui.unit.dp
 import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.DrawMode
+import com.evodraw.app.model.Layer
 import com.evodraw.app.model.SymmetryMode
 import com.evodraw.app.viewmodel.DrawingUiState
 import com.evodraw.app.viewmodel.DrawingViewModel
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 private val ChromePanelColor = Color(0xF5242424)
@@ -225,10 +230,7 @@ fun EvoDrawWorkspaceChrome(
                                 Surface(Modifier.fillMaxWidth().clickable { viewModel.selectLayer(layer.id) },
                                     shape = RoundedCornerShape(12.dp), color = if (layer.id == state.activeLayerId) WSelected else Color(0xFF303030)) {
                                     Row(Modifier.padding(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Box(Modifier.size(42.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFFE6E6E6)),
-                                            contentAlignment = Alignment.Center) {
-                                            Text(layer.strokes.size.toString(), color = Color.DarkGray, style = MaterialTheme.typography.labelSmall)
-                                        }
+                                        WLayerThumbnail(layer, state.documentSize.width, state.documentSize.height)
                                         Column(Modifier.weight(1f).padding(start = 8.dp)) {
                                             Text(layer.name, color = WText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             Box {
@@ -354,5 +356,37 @@ private fun WSlider(label: String, valueLabel: String, value: Float, range: Clos
         Slider(value.coerceIn(range.start, range.endInclusive), onChange, valueRange = range,
             colors = SliderDefaults.colors(thumbColor = WAccent, activeTrackColor = WAccent,
                 inactiveTrackColor = WMuted.copy(alpha = .35f)))
+    }
+}
+@Composable
+private fun WLayerThumbnail(layer: Layer, documentWidth: Int, documentHeight: Int) {
+    Box(
+        Modifier.size(42.dp).clip(RoundedCornerShape(7.dp))
+            .background(Color(0xFFE8E8E8))
+            .border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(7.dp))
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val docW = documentWidth.coerceAtLeast(1).toFloat()
+            val docH = documentHeight.coerceAtLeast(1).toFloat()
+            val scale = min(size.width / docW, size.height / docH)
+            val offsetX = (size.width - docW * scale) / 2f
+            val offsetY = (size.height - docH * scale) / 2f
+            layer.strokes.takeLast(40).forEach { stroke ->
+                val points = stroke.points
+                if (points.isNotEmpty()) {
+                    val path = Path().apply {
+                        moveTo(offsetX + points.first().x * scale, offsetY + points.first().y * scale)
+                        points.drop(1).forEach { point ->
+                            lineTo(offsetX + point.x * scale, offsetY + point.y * scale)
+                        }
+                    }
+                    drawPath(
+                        path,
+                        Color(stroke.colorArgb.toInt()).copy(alpha = if (layer.visible) stroke.alpha else 0.14f),
+                        style = Stroke(width = (stroke.strokeWidth * scale).coerceAtLeast(0.75f))
+                    )
+                }
+            }
+        }
     }
 }
