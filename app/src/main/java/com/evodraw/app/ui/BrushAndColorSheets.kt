@@ -100,6 +100,8 @@ fun BrushStudioSheet(
     selectedColorArgb: Long,
     gradientColorArgb: Long,
     recentColors: List<Long>,
+    recentBrushIds: List<String>,
+    onAddRecentBrush: (String) -> Unit,
     canvasBgColor: Color,
     canvasPattern: CanvasPattern,
     onSelectBrush: (BrushType) -> Unit,
@@ -171,6 +173,32 @@ fun BrushStudioSheet(
             }
 
             // Library presets (v5 stamp engine). Legacy keeps the classic brushType rendering.
+            // Recently Used section (if any)
+            if (recentBrushIds.isNotEmpty()) {
+                Text(stringResource(R.string.brush_library_recent), style = MaterialTheme.typography.titleSmall)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    recentBrushIds.forEach { recentId ->
+                        val spec = libraryBrushes.firstOrNull { it.id == recentId }
+                        if (spec != null) {
+                            FilterChip(
+                                selected = selectedBrushId == spec.id,
+                                onClick = {
+                                    onSelectLibraryBrush(spec.id)
+                                    onAddRecentBrush(spec.id)
+                                },
+                                label = { Text(spec.name) },
+                                leadingIcon = { Icon(Icons.Rounded.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                            )
+                        }
+                    }
+                }
+            }
+
             Text(stringResource(R.string.brush_library), style = MaterialTheme.typography.titleSmall)
             Row(
                 modifier = Modifier
@@ -186,7 +214,10 @@ fun BrushStudioSheet(
                 for (spec in libraryBrushes) {
                     FilterChip(
                         selected = selectedBrushId == spec.id,
-                        onClick = { onSelectLibraryBrush(spec.id) },
+                        onClick = {
+                            onSelectLibraryBrush(spec.id)
+                            onAddRecentBrush(spec.id)
+                        },
                         label = { Text(spec.name) }
                     )
                 }
