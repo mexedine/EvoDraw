@@ -243,12 +243,13 @@ object EvoBitmapRenderer {
         val offY = (h - docH * base) / 2f
         canvas.translate(offX, offY)
         canvas.scale(base, base)
-        val layerAlpha = layer.opacity.coerceIn(0.05f, 1f)
+        // Layer opacity is applied when the bitmap is composited (canvas draw and export both do
+        // it), so baking it here would apply it twice: a 50% layer would render at 25%
         for (stroke in layer.strokes) {
-            drawStrokeToAndroidCanvas(canvas, stroke, context, layerAlpha)
+            drawStrokeToAndroidCanvas(canvas, stroke, context)
         }
         for (text in layer.texts) {
-            drawTextToCanvas(canvas, text, layerAlpha)
+            drawTextToCanvas(canvas, text)
         }
         return bmp
     }
@@ -307,7 +308,6 @@ object EvoBitmapRenderer {
                             postTranslate(tip.cx - tip.rx, tip.cy - tip.ry)
                         }
                         shader.setLocalMatrix(matrix)
-                        shader = shader
                     }
                     val save = canvas.save()
                     canvas.rotate(tip.angleDeg, tip.cx, tip.cy)
