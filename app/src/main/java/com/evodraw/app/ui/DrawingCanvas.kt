@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.isPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -51,6 +52,8 @@ import com.evodraw.app.model.Layer
 import com.evodraw.app.model.TouchRippleEvent
 import com.evodraw.app.model.ViewportMath
 import com.evodraw.app.model.SymmetryMode
+import com.evodraw.app.model.onionGhostLayer
+import com.evodraw.app.model.eraserTipFor
 import com.evodraw.app.model.symmetricStrokeVariants
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -98,6 +101,12 @@ fun DrawingCanvas(
     drawMode: DrawMode = DrawMode.DRAW,
     selectionColor: Color = Color(0xFF5B5CE2),
     symmetryMode: SymmetryMode = SymmetryMode.NONE,
+    // Onion skinning: ghost of the layer below the active one, drawn on top at reduced alpha
+    activeLayerId: Long = 1L,
+    onionSkinEnabled: Boolean = false,
+    onionSkinOpacity: Float = 0.35f,
+    // Bumped by the system on memory pressure; clears the layer render cache
+    memoryPressureTick: Int = 0,
     selectionRect: Bounds? = null,
     selectionBounds: Bounds? = null,
     onSelectionDragStart: (Offset) -> Unit = {},
@@ -130,6 +139,10 @@ fun DrawingCanvas(
     val context = LocalContext.current
     val layerCache = remember(context) { EvoLayerBitmapCache.forContext(context.applicationContext) }
     val layerBitmaps = remember { mutableStateOf<Map<Long, ImageBitmap>>(emptyMap()) }
+    // System memory pressure: drop cached layer bitmaps (they re-rasterize on the next frame)
+    LaunchedEffect(memoryPressureTick) {
+        if (memoryPressureTick > 0) layerCache.clear()
+    }
     LaunchedEffect(layers, viewSize, documentSize) {
         layerBitmaps.value = withContext(Dispatchers.Default) {
             layerCache.render(layers, viewSize, documentSize) { !isActive }
@@ -184,7 +197,14 @@ fun DrawingCanvas(
                     // route eraser-tip contact to the eraser brush. A pen pressed while a
                     // finger is tracked takes over (palm rejection, see stylusTakeoverId).
                     var isStylus = firstDown.type == PointerType.Stylus || firstDown.type == PointerType.Eraser
-                    var eraserTip = firstDown.type == PointerType.Eraser
+                    // Barrel button: holding the stylus secondary button while touching routes
+                    // the stroke to the eraser, same as the eraser tip (hardware affordance)
+                    // BUTTON_STYLUS_SECONDARY = 0x4000 = 1 shl 14; PointerButtons.isPressed takes the bit index
+                    val downButtons = awaitPointerEvent().buttons
+                    var eraserTip = eraserTipFor(
+                        isEraserContact = firstDown.type == PointerType.Eraser,
+                        barrelSecondaryPressed = isStylus && downButtons.isPressed(14)
+                    )
 
                     // screen = doc * (baseScale * zoom) + (baseOffset + pan)
                     fun screenToCanvas(pos: Offset): Offset {
@@ -341,7 +361,10 @@ fun DrawingCanvas(
                                     if (currentDrawMode == DrawMode.DRAW) onStrokeCancel()
                                     activePointerId = pen.id
                                     isStylus = true
-                                    eraserTip = pen.type == PointerType.Eraser
+                                    eraserTip = eraserTipFor(
+                                        isEraserContact = pen.type == PointerType.Eraser,
+                                        barrelSecondaryPressed = event.buttons.isPressed(14) // BUTTON_STYLUS_SECONDARY bit
+                                    )
                                     val pos = screenToCanvas(pen.position)
                                     lastCanvasPos = pos
                                     if (currentDrawMode == DrawMode.DRAW) {
@@ -459,6 +482,20 @@ fun DrawingCanvas(
                         blendMode = layer.blendMode.toComposeBlendMode()
                     )
                 }
+                // Onion skin: the layer below the active one as a translucent ghost on top,
+                // so the user can trace over it while drawing on the active layer
+                if (onionSkinEnabled) {
+                    val ghost = onionGhostLayer(layers, activeLayerId)
+                    val ghostBmp = ghost?.let { bitmaps[it.id] }
+                    if (ghost != null && ghostBmp != null) {
+                        drawImage(
+                            image = ghostBmp,
+                            dstOffset = IntOffset(dstX, dstY),
+                            dstSize = IntSize(dstW, dstH),
+                            alpha = onionSkinOpacity.coerceIn(0.05f, 0.9f)
+                        )
+                    }
+                }
             }
         }
 
@@ -486,7 +523,7 @@ fun DrawingCanvas(
                         documentSize.width / 2f,
                         documentSize.height / 2f
                     )) {
-                        drawEvoStroke(variant)
+                        drawEvoStroke(context, variant)
                     }
                 }
             }

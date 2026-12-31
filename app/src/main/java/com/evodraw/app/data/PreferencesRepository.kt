@@ -31,7 +31,9 @@ class PreferencesRepository(context: Context) {
             snapEnabled = prefs.getBoolean(KEY_SNAP, false),
             symmetryMode = enumValueOrDefault(prefs.getString(KEY_SYMMETRY, null), SymmetryMode.NONE),
             strokeSmoothing = prefs.getFloat(KEY_SMOOTHING, 0.5f).coerceIn(0f, 0.95f),
-            pressureCurveExponent = prefs.getFloat(KEY_PRESSURE_CURVE, 1f).coerceIn(0.25f, 4f)
+            pressureCurveExponent = prefs.getFloat(KEY_PRESSURE_CURVE, 1f).coerceIn(0.25f, 4f),
+            onionSkinEnabled = prefs.getBoolean(KEY_ONION_SKIN, false),
+            onionSkinOpacity = prefs.getFloat(KEY_ONION_OPACITY, 0.35f).coerceIn(0.05f, 0.9f)
         )
     }
 
@@ -51,6 +53,8 @@ class PreferencesRepository(context: Context) {
             .putString(KEY_SYMMETRY, ui.symmetryMode.name)
             .putFloat(KEY_SMOOTHING, ui.strokeSmoothing)
             .putFloat(KEY_PRESSURE_CURVE, ui.pressureCurveExponent)
+            .putBoolean(KEY_ONION_SKIN, ui.onionSkinEnabled)
+            .putFloat(KEY_ONION_OPACITY, ui.onionSkinOpacity)
             .apply()
     }
 
@@ -142,6 +146,8 @@ class PreferencesRepository(context: Context) {
         private const val KEY_SYMMETRY = "symmetry_mode"
         private const val KEY_SMOOTHING = "stroke_smoothing"
         private const val KEY_PRESSURE_CURVE = "pressure_curve_exponent"
+        private const val KEY_ONION_SKIN = "onion_skin_enabled"
+        private const val KEY_ONION_OPACITY = "onion_skin_opacity"
         private const val DEFAULT_DOC_WIDTH = 1080
         private const val DEFAULT_DOC_HEIGHT = 1920
 

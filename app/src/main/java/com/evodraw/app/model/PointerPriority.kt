@@ -29,3 +29,11 @@ fun stylusTakeoverId(
         }
         ?.first
 }
+
+/**
+ * Eraser-tip routing for a pen contact: true when the contact is the eraser END of the pen
+ * or the stylus barrel's secondary button is held while the tip touches — both are the
+ * conventional "erase" affordances on hardware (S Pen button, Wacom barrel, etc.).
+ */
+fun eraserTipFor(isEraserContact: Boolean, barrelSecondaryPressed: Boolean): Boolean =
+    isEraserContact || barrelSecondaryPressed

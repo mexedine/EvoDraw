@@ -82,4 +82,27 @@ class FloodFillTest {
         assertEquals(0f, FloodFill.colorDistance(white, white), 0.001f)
         assertTrue(FloodFill.colorDistance(white, black) > 400f)
     }
+
+    @Test
+    fun fillOnLargeCanvasCoversUniformRegionCompletely() {
+        val w = 1080
+        val h = 1920
+        val px = IntArray(w * h) { white }
+        val mask = FloodFill.floodFillMask(px, w, h, sx = 540, sy = 960, fillColor = red, tolerance = 10f)
+        assertEquals(w * h, mask.count { it })
+    }
+
+    @Test
+    fun fillOnLargeCanvasRespectsABoundary() {
+        val w = 1080
+        val h = 1920
+        val px = IntArray(w * h) { white }
+        // vertical black wall at x = 540
+        for (y in 0 until h) px[y * w + 540] = black
+        val mask = FloodFill.floodFillMask(px, w, h, sx = 10, sy = 10, fillColor = red, tolerance = 10f)
+        // left half only: 540 * 1920
+        assertEquals(540 * h, mask.count { it })
+        assertTrue(mask[0])
+        assertTrue(!mask[541])
+    }
 }

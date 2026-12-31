@@ -2,6 +2,8 @@ package com.evodraw.app.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PointerPriorityTest {
@@ -57,5 +59,24 @@ class PointerPriorityTest {
                 pressed = listOf(5L to PointerKind.TOUCH)
             )
         )
+    }
+}
+
+class EraserTipRoutingTest {
+
+    @Test
+    fun eraserContactAlwaysErases() {
+        assertTrue(eraserTipFor(isEraserContact = true, barrelSecondaryPressed = false))
+        assertTrue(eraserTipFor(isEraserContact = true, barrelSecondaryPressed = true))
+    }
+
+    @Test
+    fun barrelButtonTurnsStylusIntoEraser() {
+        assertTrue(eraserTipFor(isEraserContact = false, barrelSecondaryPressed = true))
+    }
+
+    @Test
+    fun plainStylusContactDoesNotErase() {
+        assertFalse(eraserTipFor(isEraserContact = false, barrelSecondaryPressed = false))
     }
 }

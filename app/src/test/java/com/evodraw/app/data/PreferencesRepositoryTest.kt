@@ -34,13 +34,18 @@ class PreferencesRepositoryTest {
     @Test
     fun uiCustomizationRoundTrip() {
         val custom = UiCustomization(
-            themePreset = EvoThemePreset.CYBER_NEON,
+            themePreset = EvoThemePreset.EMBER,
             fontOption = EvoFontOption.MONO,
             useCustomAccent = true,
             customAccentArgb = 0xFF00E5FFL,
             canvasBackgroundArgb = 0xFF090812L,
             canvasPattern = CanvasPattern.DOT_GRID,
-            compactFloatingBars = true
+            compactFloatingBars = true,
+            largeTouchTargets = true,
+            textScale = 1.1f,
+            guideSpacingPx = 24f,
+            onionSkinEnabled = true,
+            onionSkinOpacity = 0.6f
         )
         repo.saveUiCustomization(custom)
         assertEquals(custom, repo.loadUiCustomization())

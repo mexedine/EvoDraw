@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModelProvider
 import com.evodraw.app.ui.DrawingScreen
+import com.evodraw.app.ui.ProjectsScreen
 import com.evodraw.app.ui.theme.EvoDrawTheme
 import com.evodraw.app.viewmodel.DrawingViewModel
 
@@ -24,7 +25,21 @@ class MainActivity : ComponentActivity() {
             val state by viewModel.uiState.collectAsState()
 
             EvoDrawTheme(customization = state.uiCustomization) {
-                DrawingScreen(viewModel = viewModel)
+                val projects by viewModel.libraryProjects.collectAsState()
+                if (state.homeVisible) {
+                    ProjectsScreen(
+                        projects = projects,
+                        hasCurrentDrawing = state.hasAnyContent || state.backgroundBitmap != null,
+                        onContinue = { viewModel.hideHome() },
+                        onNewDrawing = { viewModel.newDrawingFromHome() },
+                        onOpenProject = { viewModel.openLibraryProject(it) },
+                        onSaveCurrent = { name -> viewModel.saveCurrentToLibrary(name) },
+                        onRename = { meta, name -> viewModel.renameLibraryProject(meta, name) },
+                        onDelete = { viewModel.deleteLibraryProject(it) }
+                    )
+                } else {
+                    DrawingScreen(viewModel = viewModel)
+                }
             }
         }
         // Cold start with a shared image or an .evodraw file
@@ -37,6 +52,14 @@ class MainActivity : ComponentActivity() {
         // App already running: handle the new file/image directly
         if (::viewModel.isInitialized) {
             viewModel.handleExternalIntent(intent)
+        }
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // RUNNING_LOW and worse: flush the autosave and let the canvas drop its render cache
+        if (::viewModel.isInitialized && level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            viewModel.onMemoryPressure()
         }
     }
 

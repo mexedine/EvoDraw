@@ -142,7 +142,10 @@ data class UiCustomization(
     // Freehand stroke smoothing (0 = off, 0.95 = max) and pressure response curve
     // exponent (1 = linear, >1 lighter mid-tones, <1 bolder)
     val strokeSmoothing: Float = 0.5f,
-    val pressureCurveExponent: Float = 1f
+    val pressureCurveExponent: Float = 1f,
+    // Onion skinning: ghost of the layer below the active one while drawing
+    val onionSkinEnabled: Boolean = false,
+    val onionSkinOpacity: Float = 0.35f
 )
 
 data class SoundAndTouchSettings(

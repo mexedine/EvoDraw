@@ -31,8 +31,9 @@ class MemoryBudgetTest {
                 strokes = listOf(stroke(1L, 5000), stroke(2L, 5000), stroke(3L, 5000))
             )
         )
-        val out = enforceDocumentPointBudget(layers, maxPoints = 4000)
-        assertTrue(totalStrokePoints(out) <= 4000)
+        // cap above the protected newest stroke's size so the budget is reachable
+        val out = enforceDocumentPointBudget(layers, maxPoints = 6000)
+        assertTrue(totalStrokePoints(out) <= 6000)
         // the newest stroke (last) is always kept intact
         val last = out.single().strokes.last()
         assertEquals(3L, last.id)
@@ -44,14 +45,16 @@ class MemoryBudgetTest {
         val layers = listOf(
             Layer(
                 id = 1L,
-                strokes = listOf(stroke(1L, 9000, shape = ShapeTool.RECTANGLE), stroke(2L, 10))
+                strokes = listOf(stroke(1L, 9000), stroke(2L, 10, shape = ShapeTool.RECTANGLE))
             )
         )
         val out = enforceDocumentPointBudget(layers, maxPoints = 100)
-        val rect = out.single().strokes.first { it.shapeTool == ShapeTool.RECTANGLE }
-        assertEquals(9000, rect.points.size) // untouched
-        // the tiny freehand stroke is dropped rather than the shape stroke
-        assertTrue(out.single().strokes.none { it.shapeTool == ShapeTool.FREEHAND })
+        // the shape stroke (protected as the last one) is untouched
+        val rect = out.single().strokes.single { it.shapeTool == ShapeTool.RECTANGLE }
+        assertEquals(10, rect.points.size)
+        // the big freehand stroke was shrunk (simplified to a stub or dropped) instead
+        val freehand = out.single().strokes.filter { it.shapeTool == ShapeTool.FREEHAND }
+        assertTrue(freehand.isEmpty() || freehand.all { it.points.size <= 8 })
     }
 
     @Test

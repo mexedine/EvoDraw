@@ -13,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
 /**
@@ -25,6 +26,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
 class LayerCompositeParityTest {
+
+    private val ctx = RuntimeEnvironment.getApplication()
 
     private fun crossingStrokes(): List<DrawStroke> = listOf(
         DrawStroke(
@@ -51,8 +54,10 @@ class LayerCompositeParityTest {
         val solid = Layer(id = 1L, opacity = 1f, strokes = strokes)
         val faded = solid.copy(opacity = 0.25f)
 
-        val solidBitmap = EvoBitmapRenderer.renderLayerToBitmap(solid, 64, 64, 64, 64, 64)!!
-        val fadedBitmap = EvoBitmapRenderer.renderLayerToBitmap(faded, 64, 64, 64, 64, 64)!!
+        val solidBitmap = EvoBitmapRenderer.renderLayerToBitmap(
+        ctx,solid, 64, 64, 64, 64, 64)!!
+        val fadedBitmap = EvoBitmapRenderer.renderLayerToBitmap(
+        ctx,faded, 64, 64, 64, 64, 64)!!
 
         for (y in 0 until solidBitmap.height) {
             for (x in 0 until solidBitmap.width) {
@@ -91,6 +96,7 @@ class LayerCompositeParityTest {
     }
 
     private fun render(layer: Layer): Bitmap = EvoBitmapRenderer.renderArtworkBitmap(
+        context = ctx,
         width = 64,
         height = 64,
         layers = listOf(layer),

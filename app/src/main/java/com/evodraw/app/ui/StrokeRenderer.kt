@@ -5,7 +5,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -24,6 +26,7 @@ import com.evodraw.app.model.brush.BrushSpec
 import com.evodraw.app.model.brush.BrushStamper
 import com.evodraw.app.model.brush.StampBlend
 import com.evodraw.app.model.brush.StampPainter
+import com.evodraw.app.model.brush.StampGeometry
 import com.evodraw.app.model.ShapeTool
 import com.evodraw.app.model.arrowHead
 import com.evodraw.app.model.arrowHeadLength
@@ -125,8 +128,7 @@ private fun DrawScope.drawPressureSegments(
 
 /** Stamp-engine preview. Same dabs as the bitmap and SVG backends, so what the finger sees during
  * the stroke is what gets committed and exported. */
-private fun DrawScope.drawEngineStamps(stroke: DrawStroke, spec: BrushSpec) {
-    val context: Context = LocalContext.current
+private fun DrawScope.drawEngineStamps(context: Context, stroke: DrawStroke, spec: BrushSpec) {
     val stamps = BrushStamper.plan(stroke, spec)
     if (stamps.isEmpty()) return
     val eraser = StampPainter.isEraser(stroke, spec)
@@ -168,10 +170,12 @@ private fun DrawScope.drawTextureTip(
 ) {
     tip.maskBitmap?.let { mask ->
         // Create a bitmap shader from the mask
-        val shader = androidx.compose.ui.graphics.Brush.imageShader(
-            image = mask.asImageBitmap(),
-            tileX = androidx.compose.ui.graphics.TileMode.Clamp,
-            tileY = androidx.compose.ui.graphics.TileMode.Clamp
+        val shader = ShaderBrush(
+            android.graphics.BitmapShader(
+                mask,
+                android.graphics.Shader.TileMode.CLAMP,
+                android.graphics.Shader.TileMode.CLAMP
+            )
         )
         val rect = androidx.compose.ui.geometry.Rect(
             left = tip.cx - tip.rx,
@@ -197,7 +201,7 @@ private fun StampBlend.toComposeBlendMode(): BlendMode = when (this) {
     StampBlend.LIGHTEN -> BlendMode.Lighten
 }
 
-fun DrawScope.drawEvoStroke(stroke: DrawStroke) {
+fun DrawScope.drawEvoStroke(context: Context, stroke: DrawStroke) {
     val pts = stroke.points
     if (pts.isEmpty()) return
 
@@ -224,7 +228,7 @@ fun DrawScope.drawEvoStroke(stroke: DrawStroke) {
     }
 
     BrushRegistry.find(stroke.brushId)?.let { spec ->
-        drawEngineStamps(stroke, spec)
+        drawEngineStamps(context, stroke, spec)
         return
     }
 

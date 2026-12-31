@@ -1,8 +1,11 @@
 package com.evodraw.app.ui
 
+import android.graphics.Bitmap
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
@@ -22,6 +25,7 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.DropdownMenu
@@ -42,21 +46,30 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntSize
 import com.evodraw.app.R
+import com.evodraw.app.io.EvoBitmapRenderer
 import com.evodraw.app.model.Layer
 import com.evodraw.app.model.BlendMode
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LayersSheet(
     layers: List<Layer>,
     activeLayerId: Long,
+    documentSize: IntSize,
     onSelectLayer: (Long) -> Unit,
     onToggleVisible: (Long, Boolean) -> Unit,
     onSetOpacity: (Long, Float) -> Unit,
@@ -111,6 +124,11 @@ fun LayersSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
+                        LayerThumbnail(
+                            layer = layer,
+                            documentSize = documentSize,
+                            modifier = Modifier.padding(end = 10.dp)
+                        )
                         IconButton(
                             onClick = {
                                 onHapticTap()
@@ -238,6 +256,63 @@ fun LayersSheet(
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.add_layer))
             }
+        }
+    }
+}
+
+/**
+ * Small live preview of a layer, rasterized off the UI thread at thumbnail size.
+ * Hidden or empty layers show a placeholder icon instead (renderLayerToBitmap
+ * returns null for them). Bitmaps are intentionally not recycled: the GC owns them,
+ * matching EvoLayerBitmapCache's policy.
+ */
+@Composable
+private fun LayerThumbnail(
+    layer: Layer,
+    documentSize: IntSize,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val bitmap = remember(layer, documentSize) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(layer, documentSize) {
+        bitmap.value = withContext(Dispatchers.Default) {
+            if (layer.visible && (layer.strokes.isNotEmpty() || layer.texts.isNotEmpty())) {
+                EvoBitmapRenderer.renderLayerToBitmap(
+                    context,
+                    layer,
+                    viewW = documentSize.width,
+                    viewH = documentSize.height,
+                    docW = documentSize.width,
+                    docH = documentSize.height,
+                    maxEdge = 96
+                )
+            } else {
+                null
+            }
+        }
+    }
+    Box(
+        modifier = modifier
+            .size(width = 48.dp, height = 36.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
+        contentAlignment = Alignment.Center
+    ) {
+        val bmp = bitmap.value
+        if (bmp != null) {
+            Image(
+                bitmap = bmp.asImageBitmap(),
+                contentDescription = stringResource(R.string.layer_thumbnail, layer.name),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.matchParentSize()
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Rounded.Layers,
+                contentDescription = stringResource(R.string.layer_thumbnail_empty, layer.name),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }

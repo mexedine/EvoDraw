@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,6 +57,8 @@ import androidx.compose.material.icons.rounded.AutoFixOff
 import androidx.compose.material.icons.rounded.CenterFocusWeak
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.material.icons.rounded.FormatColorFill
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Palette
@@ -88,6 +92,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
@@ -256,6 +261,7 @@ fun DrawingScreen(
             backgroundBitmap = state.backgroundBitmap,
             backgroundImageAlpha = state.backgroundImageAlpha,
             includeBackground = includeBackground,
+            context = context,
             maxEdgePx = cap
         )
     }
@@ -465,6 +471,7 @@ fun DrawingScreen(
             scope.launch(Dispatchers.Default) {
                 val result = runCatching {
                     val frames = EvoGifExport.buildFrames(
+                        context = context,
                         layers = state.layers,
                         canvasBackgroundArgb = state.uiCustomization.canvasBackgroundArgb,
                         canvasPattern = state.uiCustomization.canvasPattern,
@@ -601,6 +608,10 @@ fun DrawingScreen(
                 },
                 layers = state.layers,
                 activeStroke = state.activeStroke,
+                activeLayerId = state.activeLayerId,
+                memoryPressureTick = state.memoryPressureTick,
+                onionSkinEnabled = state.uiCustomization.onionSkinEnabled,
+                onionSkinOpacity = state.uiCustomization.onionSkinOpacity,
                 canvasBackgroundColor = Color(state.uiCustomization.canvasBackgroundArgb.toInt()),
                 canvasPattern = state.uiCustomization.canvasPattern,
                 guideSpacingPx = state.uiCustomization.guideSpacingPx,
@@ -713,6 +724,14 @@ fun DrawingScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        IconButton(
+                            onClick = {
+                                triggerHaptic()
+                                viewModel.showHome()
+                            }
+                        ) {
+                            Icon(Icons.Rounded.Home, contentDescription = stringResource(R.string.projects_home))
+                        }
                         IconButton(
                             onClick = {
                                 triggerHaptic(strong = true)
@@ -1257,6 +1276,7 @@ fun DrawingScreen(
                 showColorSheet = true
             },
             onTestSound = { viewModel.soundEngine.playSuccessChime() },
+            onShowOnboarding = { viewModel.showOnboarding() },
             appVersion = appVersionName(),
             onCheckForUpdates = { checkForUpdates(manual = true) },
             onHapticTap = { triggerHaptic() },
@@ -1272,7 +1292,28 @@ fun DrawingScreen(
             // body doesn't leave a large empty area below the "Get started" button
             modifier = Modifier.wrapContentHeight(),
             title = { Text(stringResource(R.string.welcome_title)) },
-            text = { Text(stringResource(R.string.welcome_body)) },
+            text = {
+                // One-screen "how to use" cheat sheet: gestures, layers, selection,
+                // studios, exports — the features hidden behind the toolbars
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.welcome_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OnboardingHintRow(Icons.Rounded.Gesture, R.string.hint_draw)
+                    OnboardingHintRow(Icons.Rounded.CenterFocusWeak, R.string.hint_zoom_pan)
+                    OnboardingHintRow(Icons.AutoMirrored.Rounded.Undo, R.string.hint_undo)
+                    OnboardingHintRow(Icons.Rounded.Layers, R.string.hint_layers)
+                    OnboardingHintRow(Icons.Rounded.SelectAll, R.string.hint_select)
+                    OnboardingHintRow(Icons.Rounded.Tune, R.string.hint_studio)
+                    OnboardingHintRow(Icons.Rounded.FormatColorFill, R.string.hint_fill_text)
+                    OnboardingHintRow(Icons.Rounded.FolderOpen, R.string.hint_export)
+                }
+            },
             confirmButton = {
                 TextButton(onClick = { triggerHaptic(); viewModel.dismissOnboarding() }) {
                     Text(stringResource(R.string.get_started))
@@ -1346,6 +1387,7 @@ fun DrawingScreen(
         LayersSheet(
             layers = state.layers,
             activeLayerId = state.activeLayerId,
+            documentSize = state.documentSize,
             onSelectLayer = { viewModel.selectLayer(it) },
             onToggleVisible = { id, visible -> viewModel.setLayerVisible(id, visible) },
             onSetOpacity = { id, opacity -> viewModel.setLayerOpacity(id, opacity) },
@@ -1580,3 +1622,19 @@ internal fun defaultNewBrush(): BrushSpec = BrushSpec(
     category = BrushCategory.INK,
     tip = TipShape.CIRCLE.let { com.evodraw.app.model.brush.TipSpec(shape = it) }
 )
+
+@Composable
+private fun OnboardingHintRow(icon: ImageVector, textRes: Int) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(stringResource(textRes), style = MaterialTheme.typography.bodyMedium)
+    }
+}
