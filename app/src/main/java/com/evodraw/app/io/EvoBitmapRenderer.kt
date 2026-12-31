@@ -214,14 +214,15 @@ object EvoBitmapRenderer {
         canvas.drawText(text.text, text.x, text.y + text.sizePx, paint)
     }
 
-    /** Renders a single layer (strokes + text stamps) onto a transparent bitmap sized for
-     * a [viewW]x[viewH] view of a [docW]x[docH] document (fit + centered, no zoom/pan).
+    /** Renders a single layer into a transparent bitmap in document space.
+     *
+     * Pixel dimensions follow the document dimensions (subject to the cache's memory budget),
+     * rather than the current viewport. Zooming therefore does not magnify a screen-sized cache.
      *
      * Layer opacity is NOT baked in: the canvas applies it when it composites the bitmap, so
      * overlapping strokes fade as a group exactly like [renderArtworkBitmap] does with
-     * `saveLayer(alpha)`. Baking it here would darken every overlap and make the canvas
-     * disagree with the exports. Eraser strokes CLEAR inside the bitmap so they stay
-     * layer-local. Returns null for invisible/empty layers. */
+     * `saveLayer(alpha)`. Eraser strokes CLEAR inside the bitmap so they stay layer-local.
+     * Returns null for invisible/empty layers. */
     fun renderLayerToBitmap(
         context: Context,
         layer: Layer,
@@ -233,16 +234,12 @@ object EvoBitmapRenderer {
     ): Bitmap? {
         if (!layer.visible) return null
         if (layer.strokes.isEmpty() && layer.texts.isEmpty()) return null
-        val scale = min(1f, maxEdge / maxOf(viewW, viewH).toFloat())
-        val w = maxOf(8, (viewW * scale).roundToInt())
-        val h = maxOf(8, (viewH * scale).roundToInt())
+        val scale = min(1f, maxEdge / maxOf(docW, docH).toFloat())
+        val w = maxOf(8, (docW * scale).roundToInt())
+        val h = maxOf(8, (docH * scale).roundToInt())
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        val base = min(w / docW.toFloat(), h / docH.toFloat())
-        val offX = (w - docW * base) / 2f
-        val offY = (h - docH * base) / 2f
-        canvas.translate(offX, offY)
-        canvas.scale(base, base)
+        canvas.scale(w / docW.toFloat(), h / docH.toFloat())
         // Layer opacity is applied when the bitmap is composited (canvas draw and export both do
         // it), so baking it here would apply it twice: a 50% layer would render at 25%
         for (stroke in layer.strokes) {

@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -141,15 +142,20 @@ fun DrawingCanvas(
     val context = LocalContext.current
     val layerCache = remember(context) { EvoLayerBitmapCache.forContext(context.applicationContext) }
     val layerBitmaps = remember { mutableStateOf<Map<Long, ImageBitmap>>(emptyMap()) }
+    // Keep the last live stroke over the old cache until its committed bitmap is ready.
+    val handoffStroke = remember { mutableStateOf<DrawStroke?>(null) }
+    SideEffect { activeStroke?.let { handoffStroke.value = it } }
     // System memory pressure: drop cached layer bitmaps (they re-rasterize on the next frame)
     LaunchedEffect(memoryPressureTick) {
         if (memoryPressureTick > 0) layerCache.clear()
     }
     LaunchedEffect(layers, viewSize, documentSize, brushGeneration) {
-        layerBitmaps.value = withContext(Dispatchers.Default) {
+        val rendered = withContext(Dispatchers.Default) {
             layerCache.render(layers, viewSize, documentSize, brushGeneration) { !isActive }
                 .mapValues { (_, bmp) -> bmp.asImageBitmap() }
         }
+        layerBitmaps.value = rendered
+        handoffStroke.value = null
     }
 
     // Paper + guide pattern is rasterized once per (pattern, bg, doc size) change at document
@@ -332,7 +338,10 @@ fun DrawingCanvas(
                                 activePointerId = null
                                 when {
                                     selecting -> onSelectionDragEnd(lastCanvasPos)
-                                    currentDrawMode == DrawMode.DRAW -> onStrokeCancel()
+                                    currentDrawMode == DrawMode.DRAW -> {
+                                        handoffStroke.value = null
+                                        onStrokeCancel()
+                                    }
                                     // FILL/TEXT: tap already handled, nothing to cancel
                                 }
                             }
@@ -360,7 +369,10 @@ fun DrawingCanvas(
                                 )
                                 if (takeoverId != null) {
                                     val pen = event.changes.first { it.id.value == takeoverId }
-                                    if (currentDrawMode == DrawMode.DRAW) onStrokeCancel()
+                                    if (currentDrawMode == DrawMode.DRAW) {
+                                        handoffStroke.value = null
+                                        onStrokeCancel()
+                                    }
                                     activePointerId = pen.id
                                     isStylus = true
                                     eraserTip = eraserTipFor(
@@ -457,8 +469,8 @@ fun DrawingCanvas(
             }
         }
 
-        // Layer 2: blit the cached per-layer bitmaps (bottom to top). Eraser strokes were
-        // already applied inside each layer's bitmap, so erase stays layer-local.
+        // Layer 2: cached layers are stored in document space, not viewport space.
+        // They retain document-pixel detail when the user zooms in.
         val bitmaps = layerBitmaps.value
         if (bitmaps.isNotEmpty()) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -468,41 +480,40 @@ fun DrawingCanvas(
                 )
                 val offX = ViewportMath.centerOffsetX(size.width.toInt(), documentSize.width, base)
                 val offY = ViewportMath.centerOffsetY(size.height.toInt(), documentSize.height, base)
-                // Bitmap pixels are view-space at zoom=1: screen = v*zoom + off*(1-zoom) + pan
-                val dstX = (offX * (1f - zoom) + panOffset.x).roundToInt()
-                val dstY = (offY * (1f - zoom) + panOffset.y).roundToInt()
-                val dstW = (size.width * zoom).roundToInt().coerceAtLeast(1)
-                val dstH = (size.height * zoom).roundToInt().coerceAtLeast(1)
-                for (layer in layers) {
-                    if (!layer.visible) continue
-                    val bmp = bitmaps[layer.id] ?: continue
-                    drawImage(
-                        image = bmp,
-                        dstOffset = IntOffset(dstX, dstY),
-                        dstSize = IntSize(dstW, dstH),
-                        alpha = layer.opacity.coerceIn(0f, 1f),
-                        blendMode = layer.blendMode.toComposeBlendMode()
-                    )
-                }
-                // Onion skin: the layer below the active one as a translucent ghost on top,
-                // so the user can trace over it while drawing on the active layer
-                if (onionSkinEnabled) {
-                    val ghost = onionGhostLayer(layers, activeLayerId)
-                    val ghostBmp = ghost?.let { bitmaps[it.id] }
-                    if (ghost != null && ghostBmp != null) {
+                withTransform({
+                    translate(left = offX + panOffset.x, top = offY + panOffset.y)
+                    scale(scaleX = base * zoom, scaleY = base * zoom, pivot = Offset.Zero)
+                }) {
+                    for (layer in layers) {
+                        if (!layer.visible) continue
+                        val bmp = bitmaps[layer.id] ?: continue
                         drawImage(
-                            image = ghostBmp,
-                            dstOffset = IntOffset(dstX, dstY),
-                            dstSize = IntSize(dstW, dstH),
-                            alpha = onionSkinOpacity.coerceIn(0.05f, 0.9f)
+                            image = bmp,
+                            dstOffset = IntOffset.Zero,
+                            dstSize = IntSize(documentSize.width, documentSize.height),
+                            alpha = layer.opacity.coerceIn(0f, 1f),
+                            blendMode = layer.blendMode.toComposeBlendMode()
                         )
+                    }
+                    if (onionSkinEnabled) {
+                        val ghost = onionGhostLayer(layers, activeLayerId)
+                        val ghostBmp = ghost?.let { bitmaps[it.id] }
+                        if (ghost != null && ghostBmp != null) {
+                            drawImage(
+                                image = ghostBmp,
+                                dstOffset = IntOffset.Zero,
+                                dstSize = IntSize(documentSize.width, documentSize.height),
+                                alpha = onionSkinOpacity.coerceIn(0.05f, 0.9f)
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // In-progress stroke renders above all layers
-        if (activeStroke != null) {
+        // Keep the final live stroke above the previous cache until its replacement is published.
+        val previewStrokes = listOfNotNull(handoffStroke.value, activeStroke).distinctBy { it.id }
+        if (previewStrokes.isNotEmpty()) {
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
@@ -518,14 +529,13 @@ fun DrawingCanvas(
                     translate(left = offX + panOffset.x, top = offY + panOffset.y)
                     scale(scaleX = base * zoom, scaleY = base * zoom, pivot = Offset.Zero)
                 }) {
-                    // Live symmetry preview: draw all mirrored/rotated variants of the in-progress stroke
-                    for (variant in symmetricStrokeVariants(
-                        activeStroke,
-                        symmetryMode,
-                        documentSize.width / 2f,
-                        documentSize.height / 2f
-                    )) {
-                        drawEvoStroke(context, variant)
+                    for (stroke in previewStrokes) {
+                        for (variant in symmetricStrokeVariants(
+                            stroke, symmetryMode,
+                            documentSize.width / 2f, documentSize.height / 2f
+                        )) {
+                            drawEvoStroke(context, variant)
+                        }
                     }
                 }
             }

@@ -104,7 +104,8 @@ class EvoLayerBitmapCache(
         documentSize: IntSize,
         remainingPixels: Long
     ): Bitmap? {
-        var edge = edgeFor(viewSize, remainingPixels)
+        // Base the raster budget on document dimensions, not the viewport dimensions.
+        var edge = edgeFor(documentSize, remainingPixels)
         repeat(BUDGET_RETRIES) {
             if (edge < MIN_EDGE) return null
             val bitmap = rasterize(context, layer, viewSize, documentSize, edge) ?: return null
@@ -123,13 +124,13 @@ class EvoLayerBitmapCache(
         val height = viewSize.height.coerceAtLeast(1).toDouble()
         val longest = maxOf(width, height)
         val fit = minOf(1.0, maxEdge / longest)
-        if (width * fit * height * fit <= remainingPixels) return maxEdge
+        if (width * fit * height * fit <= remainingPixels) return minOf(maxEdge, longest.toInt())
         return sqrt(remainingPixels * longest * longest / (width * height)).toInt()
             .coerceAtMost(maxEdge)
     }
 
     companion object {
-        const val DEFAULT_MAX_EDGE = 1600
+        const val DEFAULT_MAX_EDGE = 4096
 
         /** Fallback resident budget (~96 MB of ARGB) when no device information is available. */
         const val DEFAULT_PIXEL_BUDGET = 24L * 1024 * 1024
