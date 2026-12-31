@@ -251,7 +251,7 @@ fun EvoDrawWorkspaceChrome(
                             }
                         }
                         if (active != null) {
-                            WSlider("Layer opacity", "${(active.opacity*100).roundToInt()}%", active.opacity, 0f..1f) {
+                            WSlider("Layer opacity", "${(active.opacity*100).roundToInt()}%", active.opacity, .05f..1f) {
                                 viewModel.setLayerOpacity(active.id, it)
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
