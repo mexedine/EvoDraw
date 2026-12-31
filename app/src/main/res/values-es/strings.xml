@@ -257,6 +257,9 @@
     <string name="theme_ember">Brasa</string>
     <string name="theme_aurora">Aurora</string>
     <string name="theme_graphite">Grafito</string>
+    <string name="theme_amber_noir">Ámbar nocturno</string>
+    <string name="hide_ui">Ocultar interfaz</string>
+    <string name="show_ui">Mostrar interfaz</string>
     <string name="layout_and_readability">Diseño y legibilidad</string>
     <string name="large_touch_targets">Botones táctiles grandes</string>
     <string name="larger_toolbar_buttons_and_icons">Botones e iconos de la barra más grandes</string>

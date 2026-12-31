@@ -257,6 +257,9 @@
     <string name="theme_ember">Ember</string>
     <string name="theme_aurora">Aurora</string>
     <string name="theme_graphite">Graphite</string>
+    <string name="theme_amber_noir">Amber Noir</string>
+    <string name="hide_ui">Hide interface</string>
+    <string name="show_ui">Show interface</string>
     <string name="layout_and_readability">Layout &amp; readability</string>
     <string name="large_touch_targets">Large touch targets</string>
     <string name="larger_toolbar_buttons_and_icons">Bigger toolbar buttons and icons</string>
