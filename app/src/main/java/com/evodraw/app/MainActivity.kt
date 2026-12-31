@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModelProvider
 import com.evodraw.app.ui.DrawingScreen
+import com.evodraw.app.ui.ProjectsScreen
 import com.evodraw.app.ui.theme.EvoDrawTheme
 import com.evodraw.app.viewmodel.DrawingViewModel
 
