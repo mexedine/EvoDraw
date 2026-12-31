@@ -339,6 +339,103 @@ fun ProjectsScreen(
 }
 
 @Composable
+private fun CanvasPresetCard(
+    preset: CanvasPreset,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .border(
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                shape = RoundedCornerShape(14.dp)
+            )
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    ) {
+        Row(Modifier.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+            CanvasPaperPreview(preset.width, preset.height)
+            Spacer(Modifier.width(8.dp))
+            Column {
+                Text(
+                    preset.name,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                )
+                Text(
+                    "${preset.width} × ${preset.height}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    preset.note,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CanvasCustomPresetCard(selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                shape = RoundedCornerShape(14.dp)
+            )
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    ) {
+        Row(Modifier.padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Edit, contentDescription = null)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text("Custom size", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Text(
+                    "Set your own width and height",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CanvasPaperPreview(width: Int, height: Int) {
+    val landscape = width > height
+    Box(
+        Modifier
+            .size(46.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier
+                .width(if (landscape) 32.dp else 23.dp)
+                .height(if (landscape) 23.dp else 32.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(Color.White)
+                .border(1.dp, Color(0xFFB8B8B8), RoundedCornerShape(2.dp))
+        )
+    }
+}
+
+@Composable
 private fun ProjectCard(
     meta: ProjectMeta,
     onClick: () -> Unit,
