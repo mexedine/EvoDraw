@@ -549,6 +549,29 @@ fun CustomizeUiSheet(
                             onToggleSnap(it)
                         }
                     )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                    SettingSwitchRow(
+                        title = stringResource(R.string.onion_skin),
+                        subtitle = stringResource(R.string.onion_skin_subtitle),
+                        checked = uiCustomization.onionSkinEnabled,
+                        onCheckedChange = { enabled ->
+                            onHapticTap()
+                            onUpdateUiCustomization { it.copy(onionSkinEnabled = enabled) }
+                        }
+                    )
+                    if (uiCustomization.onionSkinEnabled) {
+                        Text(
+                            stringResource(R.string.onion_skin_opacity, (uiCustomization.onionSkinOpacity * 100).roundToInt()),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Slider(
+                            value = uiCustomization.onionSkinOpacity,
+                            onValueChange = { v ->
+                                onUpdateUiCustomization { it.copy(onionSkinOpacity = v.coerceIn(0.05f, 0.9f)) }
+                            },
+                            valueRange = 0.05f..0.9f
+                        )
+                    }
 
                     // Stroke smoothing + pressure curve card
                     Surface(

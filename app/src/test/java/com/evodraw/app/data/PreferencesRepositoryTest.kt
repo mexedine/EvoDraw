@@ -43,7 +43,9 @@ class PreferencesRepositoryTest {
             compactFloatingBars = true,
             largeTouchTargets = true,
             textScale = 1.1f,
-            guideSpacingPx = 24f
+            guideSpacingPx = 24f,
+            onionSkinEnabled = true,
+            onionSkinOpacity = 0.6f
         )
         repo.saveUiCustomization(custom)
         assertEquals(custom, repo.loadUiCustomization())

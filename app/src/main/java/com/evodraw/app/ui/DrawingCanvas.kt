@@ -51,6 +51,7 @@ import com.evodraw.app.model.Layer
 import com.evodraw.app.model.TouchRippleEvent
 import com.evodraw.app.model.ViewportMath
 import com.evodraw.app.model.SymmetryMode
+import com.evodraw.app.model.onionGhostLayer
 import com.evodraw.app.model.symmetricStrokeVariants
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -98,6 +99,10 @@ fun DrawingCanvas(
     drawMode: DrawMode = DrawMode.DRAW,
     selectionColor: Color = Color(0xFF5B5CE2),
     symmetryMode: SymmetryMode = SymmetryMode.NONE,
+    // Onion skinning: ghost of the layer below the active one, drawn on top at reduced alpha
+    activeLayerId: Long = 1L,
+    onionSkinEnabled: Boolean = false,
+    onionSkinOpacity: Float = 0.35f,
     selectionRect: Bounds? = null,
     selectionBounds: Bounds? = null,
     onSelectionDragStart: (Offset) -> Unit = {},
@@ -458,6 +463,20 @@ fun DrawingCanvas(
                         alpha = layer.opacity.coerceIn(0f, 1f),
                         blendMode = layer.blendMode.toComposeBlendMode()
                     )
+                }
+                // Onion skin: the layer below the active one as a translucent ghost on top,
+                // so the user can trace over it while drawing on the active layer
+                if (onionSkinEnabled) {
+                    val ghost = onionGhostLayer(layers, activeLayerId)
+                    val ghostBmp = ghost?.let { bitmaps[it.id] }
+                    if (ghost != null && ghostBmp != null) {
+                        drawImage(
+                            image = ghostBmp,
+                            dstOffset = IntOffset(dstX, dstY),
+                            dstSize = IntSize(dstW, dstH),
+                            alpha = onionSkinOpacity.coerceIn(0.05f, 0.9f)
+                        )
+                    }
                 }
             }
         }
