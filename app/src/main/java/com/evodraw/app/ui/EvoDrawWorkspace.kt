@@ -80,11 +80,11 @@ fun EvoDrawWorkspaceChrome(
 
     // Touch target sizes respecting largeTouchTargets setting
     val largeTargets = state.uiCustomization.largeTouchTargets
-    val iconTouchSize = if (largeTargets) 48.dp else 44.dp
-    val iconImageSize = if (largeTargets) 24.dp else 22.dp
-    val toolTouchSize = if (largeTargets) 48.dp else 40.dp
-    val toolImageSize = if (largeTargets) 24.dp else 20.dp
-    val bottomBarTouchSize = if (largeTargets) 48.dp else 40.dp
+    val iconTouchSize = if (largeTargets) 48 else 44
+    val iconImageSize = if (largeTargets) 24 else 22
+    val toolTouchSize = if (largeTargets) 48 else 40
+    val toolImageSize = if (largeTargets) 24 else 20
+    val bottomBarTouchSize = if (largeTargets) 48 else 40
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val tablet = maxWidth >= 840.dp
@@ -303,7 +303,7 @@ fun EvoDrawWorkspaceChrome(
                         WIcon(Icons.Rounded.Flip, stringResource(R.string.flip_canvas_view), onFlipCanvas, size = bottomBarTouchSize, imageSize = iconImageSize)
                         WDivider()
                         WIcon(Icons.Rounded.Layers, stringResource(R.string.layers), { panel = if (panel == ChromePanelMode.LAYERS) ChromePanelMode.NONE else ChromePanelMode.LAYERS }, size = bottomBarTouchSize, imageSize = iconImageSize, selected = panel == ChromePanelMode.LAYERS)
-                        Box(Modifier.size(bottomBarTouchSize).clip(RoundedCornerShape(14.dp)).clickable {
+                        Box(Modifier.size(bottomBarTouchSize.dp).clip(RoundedCornerShape(14.dp)).clickable {
                             panel = if (panel == ChromePanelMode.COLOR) ChromePanelMode.NONE else ChromePanelMode.COLOR
                         }, contentAlignment = Alignment.Center) {
                             Box(
