@@ -253,6 +253,17 @@ class DrawingViewModel @JvmOverloads constructor(
         hideHome()
     }
 
+    /** Creates a blank document using the size selected in the New Canvas dialog. */
+    fun newDrawingFromHome(size: IntSize) {
+        if (size.width !in 64..8192 || size.height !in 64..8192) return
+        newDrawingFromHome()
+        _uiState.update {
+            it.copy(documentSize = size, zoom = 1f, panOffset = Offset.Zero)
+        }
+        prefsRepo.saveDocumentSize(size.width, size.height)
+        scheduleAutoSave()
+    }
+
     /** Saves the current canvas into the on-device library with a thumbnail. */
     fun saveCurrentToLibrary(name: String, onSaved: (Boolean) -> Unit = {}) {
         viewModelScope.launch(ioDispatcher) {
