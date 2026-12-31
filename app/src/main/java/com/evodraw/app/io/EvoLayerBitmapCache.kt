@@ -32,6 +32,8 @@ class EvoLayerBitmapCache(
         val layer: Layer,
         val viewSize: IntSize,
         val documentSize: IntSize,
+        /** BrushRegistry.generation at raster time: a brush edit must repaint every layer. */
+        val generation: Int,
         val bitmap: Bitmap
     )
 
@@ -47,6 +49,7 @@ class EvoLayerBitmapCache(
         layers: List<Layer>,
         viewSize: IntSize,
         documentSize: IntSize,
+        generation: Int = 0,
         isCancelled: () -> Boolean = { false }
     ): Map<Long, Bitmap> = synchronized(lock) {
         val result = LinkedHashMap<Long, Bitmap>(layers.size)
@@ -58,12 +61,13 @@ class EvoLayerBitmapCache(
             val reusable = cached != null &&
                 cached.layer === layer &&
                 cached.viewSize == viewSize &&
-                cached.documentSize == documentSize
+                cached.documentSize == documentSize &&
+                cached.generation == generation
             val bitmap = if (reusable) {
                 cached.bitmap
             } else {
                 rasterizeWithinBudget(layer, viewSize, documentSize, pixelBudget - usedPixels)
-                    ?.also { entries[layer.id] = Entry(layer, viewSize, documentSize, it) }
+                    ?.also { entries[layer.id] = Entry(layer, viewSize, documentSize, generation, it) }
                     ?: run {
                         // Hidden or empty layer: forget any stale bitmap we kept for it
                         entries.remove(layer.id)
