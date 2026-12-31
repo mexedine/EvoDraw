@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.ViewModelProvider
 import com.evodraw.app.ui.DrawingScreen
 import com.evodraw.app.ui.ProjectsScreen
@@ -30,8 +31,9 @@ class MainActivity : ComponentActivity() {
                     ProjectsScreen(
                         projects = projects,
                         hasCurrentDrawing = state.hasAnyContent || state.backgroundBitmap != null,
+                        initialCanvasSize = state.documentSize,
                         onContinue = { viewModel.hideHome() },
-                        onNewDrawing = { viewModel.newDrawingFromHome() },
+                        onNewDrawing = { size -> viewModel.newDrawingFromHome(size) },
                         onOpenProject = { viewModel.openLibraryProject(it) },
                         onSaveCurrent = { name -> viewModel.saveCurrentToLibrary(name) },
                         onRename = { meta, name -> viewModel.renameLibraryProject(meta, name) },
