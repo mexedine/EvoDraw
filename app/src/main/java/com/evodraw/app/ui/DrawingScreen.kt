@@ -694,147 +694,6 @@ fun DrawingScreen(
                 }
             }
 
-            // Selection action pill (select mode with an active selection)
-            if (state.drawMode == DrawMode.SELECT && state.hasSelection) {
-                Surface(
-                    color = evoColors.toolbarContainer.copy(alpha = 0.95f),
-                    contentColor = evoColors.toolbarContent,
-                    tonalElevation = 3.dp,
-                    shadowElevation = 4.dp,
-                    shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(bottom = if (state.uiCustomization.compactFloatingBars) 84.dp else 72.dp)
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
-                            RoundedCornerShape(20.dp)
-                        )
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.selected_count, state.selectedStrokeIds.size),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = evoColors.accent,
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        )
-                        IconButton(onClick = { copySelectionToClipboard() }, modifier = Modifier.size(toolbarButtonSize)) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.copy_selection), modifier = Modifier.size(toolbarIconSize))
-                        }
-                        IconButton(onClick = { pasteFromClipboard() }, modifier = Modifier.size(toolbarButtonSize)) {
-                            Icon(Icons.Rounded.ContentPaste, contentDescription = stringResource(R.string.paste), modifier = Modifier.size(toolbarIconSize))
-                        }
-                        IconButton(onClick = { triggerHaptic(); viewModel.flipSelectedStrokes(horizontal = true) }, modifier = Modifier.size(toolbarButtonSize)) {
-                            Icon(Icons.Rounded.Flip, contentDescription = stringResource(R.string.flip_horizontal), modifier = Modifier.size(toolbarIconSize))
-                        }
-                        IconButton(onClick = { triggerHaptic(); viewModel.flipSelectedStrokes(horizontal = false) }, modifier = Modifier.size(toolbarButtonSize)) {
-                            Icon(Icons.Rounded.Flip, contentDescription = stringResource(R.string.flip_vertical), modifier = Modifier.size(toolbarIconSize).graphicsLayer(scaleY = -1f))
-                        }
-                        IconButton(onClick = { triggerHaptic(); viewModel.duplicateSelectedStrokes() }, modifier = Modifier.size(toolbarButtonSize)) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.duplicate_selected), modifier = Modifier.size(toolbarIconSize))
-                        }
-                        IconButton(onClick = { triggerHaptic(strong = true); viewModel.deleteSelectedStrokes() }, modifier = Modifier.size(toolbarButtonSize)) {
-                            Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.delete_selected), modifier = Modifier.size(toolbarIconSize))
-                        }
-                        IconButton(onClick = { triggerHaptic(); viewModel.clearSelection() }, modifier = Modifier.size(toolbarButtonSize)) {
-                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.clear_selection), modifier = Modifier.size(toolbarIconSize))
-                        }
-                    }
-                }
-            }
-
-            // Floating Zoom Control Pill (right side above bottom bar)
-            val isTransformed = state.zoom != 1f || state.panOffset != Offset.Zero
-            Surface(
-                color = evoColors.toolbarContainer.copy(alpha = 0.92f),
-                contentColor = evoColors.toolbarContent,
-                tonalElevation = 3.dp,
-                shadowElevation = 4.dp,
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .navigationBarsPadding()
-                    .padding(end = 12.dp, bottom = if (state.uiCustomization.compactFloatingBars) 84.dp else 72.dp)
-                    .border(
-                        1.dp,
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
-                        RoundedCornerShape(20.dp)
-                    )
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                ) {
-                    IconButton(
-                        onClick = {
-                            triggerHaptic()
-                            viewModel.zoomByFactor(0.8f)
-                        },
-                        enabled = state.zoom > DrawingViewModel.MIN_ZOOM + 0.01f,
-                        modifier = Modifier.size(toolbarButtonSize)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Remove,
-                            contentDescription = stringResource(R.string.zoom_out),
-                            modifier = Modifier.size(toolbarIconSize)
-                        )
-                    }
-
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable(enabled = isTransformed) {
-                                triggerHaptic()
-                                viewModel.resetViewport()
-                            }
-                            .padding(horizontal = 6.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.zoom_percent, (state.zoom * 100).roundToInt()),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (isTransformed) evoColors.accent else evoColors.toolbarContent
-                        )
-                    }
-
-                    IconButton(
-                        onClick = {
-                            triggerHaptic()
-                            viewModel.zoomByFactor(1.25f)
-                        },
-                        enabled = state.zoom < DrawingViewModel.MAX_ZOOM - 0.01f,
-                        modifier = Modifier.size(toolbarButtonSize)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = stringResource(R.string.zoom_in),
-                            modifier = Modifier.size(toolbarIconSize)
-                        )
-                    }
-
-                    AnimatedVisibility(visible = isTransformed) {
-                        IconButton(
-                            onClick = {
-                                triggerHaptic()
-                                viewModel.resetViewport()
-                            },
-                            modifier = Modifier.size(toolbarButtonSize)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CenterFocusWeak,
-                                contentDescription = stringResource(R.string.reset_view),
-                                tint = evoColors.accent,
-                                modifier = Modifier.size(toolbarIconSize)
-                            )
-                        }
-                    }
-                }
-            }
-
             EvoDrawWorkspaceChrome(
                 state = state,
                 viewModel = viewModel,
@@ -844,6 +703,17 @@ fun DrawingScreen(
                 onColorStudio = { showColorSheet = true },
                 onLayersAdvanced = { showLayersSheet = true },
                 onSettings = { showCustomizeSheet = true },
+                onPrint = {
+                    triggerHaptic()
+                    viewModel.soundEngine.playTouchPress()
+                    if (EvoPrintHelper.isPrintSupported()) showPrintDialog = true
+                    else showMessage(context.getString(R.string.printing_is_not_supported_on_this_device))
+                },
+                onClear = {
+                    triggerHaptic(strong = true)
+                    viewModel.soundEngine.playTouchPress()
+                    showClearConfirm = true
+                },
                 onFlipCanvas = { canvasFlippedHorizontally = !canvasFlippedHorizontally },
                 onCopy = { copySelectionToClipboard() },
                 onPaste = { pasteFromClipboard() },
