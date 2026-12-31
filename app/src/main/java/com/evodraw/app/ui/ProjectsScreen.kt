@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,16 +51,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.IntSize
 import com.evodraw.app.R
 import com.evodraw.app.data.ProjectMeta
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +73,23 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+private data class CanvasPreset(
+    val id: String,
+    val name: String,
+    val width: Int,
+    val height: Int,
+    val note: String
+)
+
+private val canvasPresets = listOf(
+    CanvasPreset("portrait", "Portrait", 1080, 1920, "Phone artwork"),
+    CanvasPreset("square", "Square", 2048, 2048, "Social and icons"),
+    CanvasPreset("landscape", "Landscape", 1920, 1080, "Wide illustration"),
+    CanvasPreset("wallpaper", "Wallpaper", 1440, 2560, "Tall backgrounds"),
+    CanvasPreset("comic", "Comic page", 1600, 2400, "Panels and pages"),
+    CanvasPreset("photo", "Photo", 1600, 1200, "4:3 composition")
+)
 
 /**
  * Projects home screen: the on-device library of saved .evodraw projects with thumbnails,
@@ -76,8 +100,9 @@ import java.util.Locale
 fun ProjectsScreen(
     projects: List<ProjectMeta>,
     hasCurrentDrawing: Boolean,
+    initialCanvasSize: IntSize,
     onContinue: () -> Unit,
-    onNewDrawing: () -> Unit,
+    onNewDrawing: (IntSize) -> Unit,
     onOpenProject: (ProjectMeta) -> Unit,
     onSaveCurrent: (String) -> Unit,
     onRename: (ProjectMeta, String) -> Unit,
@@ -85,6 +110,10 @@ fun ProjectsScreen(
 ) {
     val haptic = LocalHapticFeedback.current
     var showSaveDialog by remember { mutableStateOf(false) }
+    var showCanvasDialog by rememberSaveable { mutableStateOf(false) }
+    var selectedCanvasPreset by rememberSaveable { mutableStateOf("portrait") }
+    var customCanvasWidth by rememberSaveable { mutableStateOf(initialCanvasSize.width.toString()) }
+    var customCanvasHeight by rememberSaveable { mutableStateOf(initialCanvasSize.height.toString()) }
     var renameTarget by remember { mutableStateOf<ProjectMeta?>(null) }
     var deleteTarget by remember { mutableStateOf<ProjectMeta?>(null) }
 
@@ -112,7 +141,15 @@ fun ProjectsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove); onNewDrawing() }) {
+                Button(onClick = {
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                    selectedCanvasPreset = canvasPresets.firstOrNull {
+                        it.width == initialCanvasSize.width && it.height == initialCanvasSize.height
+                    }?.id ?: "custom"
+                    customCanvasWidth = initialCanvasSize.width.toString()
+                    customCanvasHeight = initialCanvasSize.height.toString()
+                    showCanvasDialog = true
+                }) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.new_drawing))
@@ -150,6 +187,89 @@ fun ProjectsScreen(
                 }
             }
         }
+    }
+
+    if (showCanvasDialog) {
+        val preset = canvasPresets.firstOrNull { it.id == selectedCanvasPreset }
+        val width = if (selectedCanvasPreset == "custom") customCanvasWidth.toIntOrNull() else preset?.width
+        val height = if (selectedCanvasPreset == "custom") customCanvasHeight.toIntOrNull() else preset?.height
+        val validSize = width != null && height != null && width in 64..8192 && height in 64..8192
+
+        AlertDialog(
+            onDismissRequest = { showCanvasDialog = false },
+            title = { Text("New canvas") },
+            text = {
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Choose a starting size", style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                    canvasPresets.chunked(2).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { item ->
+                                CanvasPresetCard(
+                                    preset = item,
+                                    selected = selectedCanvasPreset == item.id,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { selectedCanvasPreset = item.id }
+                                )
+                            }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+
+                    CanvasCustomPresetCard(
+                        selected = selectedCanvasPreset == "custom",
+                        onClick = { selectedCanvasPreset = "custom" }
+                    )
+
+                    if (selectedCanvasPreset == "custom") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = customCanvasWidth,
+                                onValueChange = { customCanvasWidth = it.filter(Char::isDigit).take(4) },
+                                modifier = Modifier.weight(1f),
+                                label = { Text("Width (px)") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                            OutlinedTextField(
+                                value = customCanvasHeight,
+                                onValueChange = { customCanvasHeight = it.filter(Char::isDigit).take(4) },
+                                modifier = Modifier.weight(1f),
+                                label = { Text("Height (px)") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                        }
+                    } else if (preset != null) {
+                        Text("${preset.width} × ${preset.height} px",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+
+                    Text("Supported dimensions: 64 to 8192 pixels per side.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = validSize,
+                    onClick = {
+                        val w = width ?: return@TextButton
+                        val h = height ?: return@TextButton
+                        onNewDrawing(IntSize(w, h))
+                        showCanvasDialog = false
+                    }
+                ) { Text("Create canvas") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCanvasDialog = false }) { Text("Cancel") }
+            }
+        )
     }
 
     if (showSaveDialog) {
