@@ -38,6 +38,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.evodraw.app.R
 import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.DrawMode
@@ -91,25 +93,31 @@ fun EvoDrawWorkspaceChrome(
                 enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
                 WSurface(Modifier.fillMaxWidth().widthIn(max = 680.dp)) {
                     Row(Modifier.height(52.dp).padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        WIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack, size = iconTouchSize, imageSize = iconImageSize)
+                        WIcon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), onBack, size = iconTouchSize, imageSize = iconImageSize)
                         Column(Modifier.weight(1f).padding(start = 5.dp)) {
-                            Text("EvoDraw", color = WText, fontWeight = FontWeight.SemiBold)
-                            Text("Untitled", color = WMuted, style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.app_name), color = WText, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.untitled), color = WMuted, style = MaterialTheme.typography.labelSmall)
                         }
-                        Text("${(state.zoom * 100).roundToInt()}%", color = WMuted,
-                            style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 7.dp))
-                        WIcon(Icons.AutoMirrored.Rounded.Undo, "Undo", viewModel::undo, enabled = state.canUndo, size = iconTouchSize, imageSize = iconImageSize)
-                        WIcon(Icons.AutoMirrored.Rounded.Redo, "Redo", viewModel::redo, enabled = state.canRedo, size = iconTouchSize, imageSize = iconImageSize)
-                        WIcon(Icons.Rounded.IosShare, "Export", onExport, size = iconTouchSize, imageSize = iconImageSize)
+                        Text(
+                            stringResource(R.string.zoom_percent, (state.zoom * 100).roundToInt()),
+                            color = WMuted,
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier
+                                .padding(horizontal = 7.dp)
+                                .clickable { viewModel.resetViewport() }
+                        )
+                        WIcon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo), viewModel::undo, enabled = state.canUndo, size = iconTouchSize, imageSize = iconImageSize)
+                        WIcon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo), viewModel::redo, enabled = state.canRedo, size = iconTouchSize, imageSize = iconImageSize)
+                        WIcon(Icons.Rounded.IosShare, stringResource(R.string.export), onExport, size = iconTouchSize, imageSize = iconImageSize)
                         Box {
-                            WIcon(Icons.Rounded.MoreVert, "More options", { menu = true }, size = iconTouchSize, imageSize = iconImageSize)
+                            WIcon(Icons.Rounded.MoreVert, stringResource(R.string.more_options), { menu = true }, size = iconTouchSize, imageSize = iconImageSize)
                             DropdownMenu(menu, { menu = false }) {
-                                DropdownMenuItem(text = { Text("Brush Studio") }, onClick = { menu = false; onBrushStudio() })
-                                DropdownMenuItem(text = { Text("Color Studio") }, onClick = { menu = false; onColorStudio() })
-                                DropdownMenuItem(text = { Text("Layers") }, onClick = { menu = false; panel = ChromePanelMode.LAYERS })
-                                DropdownMenuItem(text = { Text("Print") }, onClick = { menu = false; onPrint() })
-                                DropdownMenuItem(text = { Text("Clear canvas") }, onClick = { menu = false; onClear() })
-                                DropdownMenuItem(text = { Text("Customize workspace") }, onClick = { menu = false; onSettings() })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.brush_studio)) }, onClick = { menu = false; onBrushStudio() })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.color_studio)) }, onClick = { menu = false; onColorStudio() })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.layers)) }, onClick = { menu = false; panel = ChromePanelMode.LAYERS })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.print)) }, onClick = { menu = false; onPrint() })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.clear_canvas)) }, onClick = { menu = false; onClear() })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.customize_workspace)) }, onClick = { menu = false; onSettings() })
                             }
                         }
                     }
@@ -121,36 +129,36 @@ fun EvoDrawWorkspaceChrome(
                 WSurface {
                     Column(Modifier.padding(6.dp).verticalScroll(rememberScrollState()),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        WTool(Icons.Rounded.Brush, "Brush", state.drawMode == DrawMode.DRAW && state.selectedBrush != BrushType.ERASER, size = toolTouchSize, imageSize = toolImageSize) {
+                        WTool(Icons.Rounded.Brush, stringResource(R.string.tool_brush), state.drawMode == DrawMode.DRAW && state.selectedBrush != BrushType.ERASER, size = toolTouchSize, imageSize = toolImageSize) {
                             if (state.selectedBrush == BrushType.ERASER) viewModel.selectBrush(state.lastNonEraserBrush)
                             viewModel.setDrawMode(DrawMode.DRAW)
                             panel = if (panel == ChromePanelMode.BRUSH) ChromePanelMode.NONE else ChromePanelMode.BRUSH
                         }
-                        WTool(Icons.Rounded.AutoFixOff, "Eraser", state.drawMode == DrawMode.DRAW && state.selectedBrush == BrushType.ERASER, size = toolTouchSize, imageSize = toolImageSize) {
+                        WTool(Icons.Rounded.AutoFixOff, stringResource(R.string.brush_eraser), state.drawMode == DrawMode.DRAW && state.selectedBrush == BrushType.ERASER, size = toolTouchSize, imageSize = toolImageSize) {
                             if (state.selectedBrush != BrushType.ERASER) viewModel.selectBrush(BrushType.ERASER)
                             viewModel.setDrawMode(DrawMode.DRAW)
                             panel = if (panel == ChromePanelMode.BRUSH) ChromePanelMode.NONE else ChromePanelMode.BRUSH
                         }
-                        WTool(Icons.Rounded.BlurOn, "Smudge (coming soon)", false, false, size = toolTouchSize, imageSize = toolImageSize) {}
-                        WTool(Icons.Rounded.FormatColorFill, "Fill", state.drawMode == DrawMode.FILL, size = toolTouchSize, imageSize = toolImageSize) {
+                        WTool(Icons.Rounded.BlurOn, stringResource(R.string.smudge_coming_soon), false, false, size = toolTouchSize, imageSize = toolImageSize) {}
+                        WTool(Icons.Rounded.FormatColorFill, stringResource(R.string.tool_fill), state.drawMode == DrawMode.FILL, size = toolTouchSize, imageSize = toolImageSize) {
                             viewModel.setDrawMode(if (state.drawMode == DrawMode.FILL) DrawMode.DRAW else DrawMode.FILL); panel = ChromePanelMode.NONE
                         }
-                        WTool(Icons.Rounded.Colorize, "Eyedropper", state.drawMode == DrawMode.EYEDROPPER, size = toolTouchSize, imageSize = toolImageSize) {
+                        WTool(Icons.Rounded.Colorize, stringResource(R.string.tool_eyedropper), state.drawMode == DrawMode.EYEDROPPER, size = toolTouchSize, imageSize = toolImageSize) {
                             viewModel.setDrawMode(if (state.drawMode == DrawMode.EYEDROPPER) DrawMode.DRAW else DrawMode.EYEDROPPER); panel = ChromePanelMode.NONE
                         }
-                        WTool(Icons.Rounded.SelectAll, "Lasso / selection", state.drawMode == DrawMode.SELECT, size = toolTouchSize, imageSize = toolImageSize) {
+                        WTool(Icons.Rounded.SelectAll, stringResource(R.string.lasso_selection), state.drawMode == DrawMode.SELECT, size = toolTouchSize, imageSize = toolImageSize) {
                             viewModel.setDrawMode(if (state.drawMode == DrawMode.SELECT) DrawMode.DRAW else DrawMode.SELECT); panel = ChromePanelMode.NONE
                         }
-                        WTool(Icons.Rounded.TextFields, "Text", state.drawMode == DrawMode.TEXT, size = toolTouchSize, imageSize = toolImageSize) {
+                        WTool(Icons.Rounded.TextFields, stringResource(R.string.tool_text), state.drawMode == DrawMode.TEXT, size = toolTouchSize, imageSize = toolImageSize) {
                             viewModel.setDrawMode(if (state.drawMode == DrawMode.TEXT) DrawMode.DRAW else DrawMode.TEXT); panel = ChromePanelMode.NONE
                         }
-                        WTool(Icons.Rounded.Category, "Shapes", state.selectedShapeTool.name != "FREEHAND" && state.drawMode == DrawMode.DRAW, size = toolTouchSize, imageSize = toolImageSize) {
+                        WTool(Icons.Rounded.Category, stringResource(R.string.tool_shapes), state.selectedShapeTool.name != "FREEHAND" && state.drawMode == DrawMode.DRAW, size = toolTouchSize, imageSize = toolImageSize) {
                             viewModel.setDrawMode(DrawMode.DRAW); panel = ChromePanelMode.NONE; onBrushStudio()
                         }
                         HorizontalDivider(Modifier.padding(vertical = 4.dp), color = WMuted.copy(alpha = .25f))
                         val modes = SymmetryMode.entries
                         val idx = modes.indexOf(state.uiCustomization.symmetryMode).coerceAtLeast(0)
-                        WTool(Icons.Rounded.Flip, "Symmetry: ${state.uiCustomization.symmetryMode.name}",
+                        WTool(Icons.Rounded.Flip, "${stringResource(R.string.symmetry)}: ${stringResource(workspaceSymmetryLabel(state.uiCustomization.symmetryMode))}",
                             state.uiCustomization.symmetryMode != SymmetryMode.NONE, size = toolTouchSize, imageSize = toolImageSize) {
                             viewModel.selectSymmetry(modes[(idx + 1) % modes.size])
                         }
@@ -163,24 +171,24 @@ fun EvoDrawWorkspaceChrome(
                 WSurface(Modifier.width(244.dp)) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(if (state.selectedBrush == BrushType.ERASER) "Eraser" else "Brush settings",
+                            Text(if (state.selectedBrush == BrushType.ERASER) stringResource(R.string.brush_eraser) else stringResource(R.string.brush_settings),
                                 color = WText, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            WIcon(Icons.Rounded.Close, "Close", { panel = ChromePanelMode.NONE }, size = iconTouchSize, imageSize = iconImageSize)
+                            WIcon(Icons.Rounded.Close, stringResource(R.string.close), { panel = ChromePanelMode.NONE }, size = iconTouchSize, imageSize = iconImageSize)
                         }
                         Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.Center) {
                             Box(Modifier.size(state.brushSize.coerceIn(2f, 42f).dp).clip(CircleShape)
                                 .background(Color(state.selectedColorArgb.toInt()).copy(alpha = state.brushAlpha)))
                         }
-                        WSlider("Size", "${state.brushSize.roundToInt()} px", state.brushSize, 2f..96f, viewModel::updateBrushSize)
-                        WSlider("Opacity", "${(state.brushAlpha * 100).roundToInt()}%", state.brushAlpha, .05f..1f, viewModel::updateBrushAlpha)
+                        WSlider(stringResource(R.string.brush_size), "${state.brushSize.roundToInt()} px", state.brushSize, 2f..96f, viewModel::updateBrushSize)
+                        WSlider(stringResource(R.string.opacity), "${(state.brushAlpha * 100).roundToInt()}%", state.brushAlpha, .05f..1f, viewModel::updateBrushAlpha)
                         val smooth = (state.uiCustomization.strokeSmoothing / .95f * 10f).coerceIn(0f, 10f)
-                        WSlider("Stabilizer", smooth.roundToInt().toString(), smooth, 0f..10f) { value ->
+                        WSlider(stringResource(R.string.stabilizer), smooth.roundToInt().toString(), smooth, 0f..10f) { value ->
                             viewModel.updateUiCustomization { customization ->
                                 customization.copy(strokeSmoothing = (value / 10f * .95f).coerceIn(0f, .95f))
                             }
                         }
                         OutlinedButton({ panel = ChromePanelMode.NONE; onBrushStudio() }, Modifier.fillMaxWidth()) {
-                            Text("Open Brush Studio", color = WText)
+                            Text(stringResource(R.string.open_brush_studio), color = WText)
                         }
                     }
                 }
@@ -201,12 +209,12 @@ fun EvoDrawWorkspaceChrome(
                             Spacer(Modifier.width(8.dp))
                             Text(String.format("#%06X", 0xFFFFFF and state.selectedColorArgb.toInt()), color = WText,
                                 fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            WIcon(Icons.Rounded.Close, "Close", { panel = ChromePanelMode.NONE }, size = iconTouchSize, imageSize = iconImageSize)
+                            WIcon(Icons.Rounded.Close, stringResource(R.string.close), { panel = ChromePanelMode.NONE }, size = iconTouchSize, imageSize = iconImageSize)
                         }
-                        WSlider("Hue", hsv[0].roundToInt().toString(), hsv[0], 0f..360f) { viewModel.selectBrushColor(makeColor(it,hsv[1],hsv[2])) }
-                        WSlider("Saturation", "${(hsv[1]*100).roundToInt()}%", hsv[1], 0f..1f) { viewModel.selectBrushColor(makeColor(hsv[0],it,hsv[2])) }
-                        WSlider("Value", "${(hsv[2]*100).roundToInt()}%", hsv[2], 0f..1f) { viewModel.selectBrushColor(makeColor(hsv[0],hsv[1],it)) }
-                        WSlider("Brush opacity", "${(state.brushAlpha*100).roundToInt()}%", state.brushAlpha, .05f..1f, viewModel::updateBrushAlpha)
+                        WSlider(stringResource(R.string.hue), hsv[0].roundToInt().toString(), hsv[0], 0f..360f) { viewModel.selectBrushColor(makeColor(it,hsv[1],hsv[2])) }
+                        WSlider(stringResource(R.string.saturation), "${(hsv[1]*100).roundToInt()}%", hsv[1], 0f..1f) { viewModel.selectBrushColor(makeColor(hsv[0],it,hsv[2])) }
+                        WSlider(stringResource(R.string.value), "${(hsv[2]*100).roundToInt()}%", hsv[2], 0f..1f) { viewModel.selectBrushColor(makeColor(hsv[0],hsv[1],it)) }
+                        WSlider(stringResource(R.string.brush_opacity), "${(state.brushAlpha*100).roundToInt()}%", state.brushAlpha, .05f..1f, viewModel::updateBrushAlpha)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             state.recentColors.take(8).forEach { argb ->
                                 Box(Modifier.size(28.dp).clip(CircleShape).background(Color(argb.toInt()))
@@ -214,7 +222,7 @@ fun EvoDrawWorkspaceChrome(
                             }
                         }
                         OutlinedButton({ panel = ChromePanelMode.NONE; onColorStudio() }, Modifier.fillMaxWidth()) {
-                            Text("Open Color Studio", color = WText)
+                            Text(stringResource(R.string.open_color_studio), color = WText)
                         }
                     }
                 }
@@ -229,7 +237,7 @@ fun EvoDrawWorkspaceChrome(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Layers", color = WText, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             Text(state.layers.size.toString(), color = WMuted)
-                            if (!tablet) WIcon(Icons.Rounded.Close, "Close layers", { panel = ChromePanelMode.NONE }, size = iconTouchSize, imageSize = iconImageSize)
+                            if (!tablet) WIcon(Icons.Rounded.Close, stringResource(R.string.close_layers), { panel = ChromePanelMode.NONE }, size = iconTouchSize, imageSize = iconImageSize)
                         }
                         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -253,23 +261,32 @@ fun EvoDrawWorkspaceChrome(
                                             }
                                         }
                                         WIcon(if (layer.visible) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
-                                            "Toggle visibility", { viewModel.setLayerVisible(layer.id, !layer.visible) }, 34, selected = layer.visible)
+                                            stringResource(R.string.toggle_layer_visibility), { viewModel.setLayerVisible(layer.id, !layer.visible) }, 34, selected = layer.visible)
                                     }
                                 }
                             }
                         }
                         if (active != null) {
-                            WSlider("Layer opacity", "${(active.opacity*100).roundToInt()}%", active.opacity, .05f..1f) {
+                            WSlider(stringResource(R.string.layer_opacity), "${(active.opacity*100).roundToInt()}%", active.opacity, .05f..1f) {
                                 viewModel.setLayerOpacity(active.id, it)
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                OutlinedButton({ viewModel.duplicateLayer(active.id) }, Modifier.weight(1f)) { Text("Duplicate", color = WText) }
-                                OutlinedButton({ viewModel.removeLayer(active.id) }, Modifier.weight(1f), enabled = state.layers.size > 1) { Text("Delete", color = WText) }
+                                OutlinedButton({ viewModel.duplicateLayer(active.id) }, Modifier.weight(1f)) { Text(stringResource(R.string.duplicate_layer), color = WText) }
+                                OutlinedButton({ viewModel.removeLayer(active.id) }, Modifier.weight(1f), enabled = state.layers.size > 1) { Text(stringResource(R.string.delete_generic), color = WText) }
                             }
                         }
                         Button(viewModel::addLayer, Modifier.fillMaxWidth()) { Text("＋  Add layer", color = Color(0xFF111111)) }
                         TextButton(onLayersAdvanced, Modifier.align(Alignment.CenterHorizontally)) {
-                            Text("Advanced layer controls", color = WMuted)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.onion_skin), color = WText, modifier = Modifier.weight(1f))
+                                Switch(
+                                    checked = state.uiCustomization.onionSkinEnabled,
+                                    onCheckedChange = { enabled ->
+                                        viewModel.updateUiCustomization { it.copy(onionSkinEnabled = enabled) }
+                                    }
+                                )
+                            }
+                            Text(stringResource(R.string.advanced_layer_controls), color = WMuted)
                         }
                     }
                 }
@@ -279,13 +296,13 @@ fun EvoDrawWorkspaceChrome(
                 enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
                 WSurface(shape = RoundedCornerShape(28.dp)) {
                     Row(Modifier.padding(horizontal = 5.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        WIcon(Icons.AutoMirrored.Rounded.Undo, "Undo", viewModel::undo, size = bottomBarTouchSize, imageSize = iconImageSize, enabled = state.canUndo)
-                        WIcon(Icons.AutoMirrored.Rounded.Redo, "Redo", viewModel::redo, size = bottomBarTouchSize, imageSize = iconImageSize, enabled = state.canRedo)
+                        WIcon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo), viewModel::undo, size = bottomBarTouchSize, imageSize = iconImageSize, enabled = state.canUndo)
+                        WIcon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo), viewModel::redo, size = bottomBarTouchSize, imageSize = iconImageSize, enabled = state.canRedo)
                         WDivider()
-                        WIcon(Icons.Rounded.FitScreen, "Fit canvas", viewModel::resetViewport, size = bottomBarTouchSize, imageSize = iconImageSize)
-                        WIcon(Icons.Rounded.Flip, "Flip canvas view", onFlipCanvas, size = bottomBarTouchSize, imageSize = iconImageSize)
+                        WIcon(Icons.Rounded.FitScreen, stringResource(R.string.fit_canvas), viewModel::resetViewport, size = bottomBarTouchSize, imageSize = iconImageSize)
+                        WIcon(Icons.Rounded.Flip, stringResource(R.string.flip_canvas_view), onFlipCanvas, size = bottomBarTouchSize, imageSize = iconImageSize)
                         WDivider()
-                        WIcon(Icons.Rounded.Layers, "Layers", { panel = if (panel == ChromePanelMode.LAYERS) ChromePanelMode.NONE else ChromePanelMode.LAYERS }, size = bottomBarTouchSize, imageSize = iconImageSize, selected = panel == ChromePanelMode.LAYERS)
+                        WIcon(Icons.Rounded.Layers, stringResource(R.string.layers), { panel = if (panel == ChromePanelMode.LAYERS) ChromePanelMode.NONE else ChromePanelMode.LAYERS }, size = bottomBarTouchSize, imageSize = iconImageSize, selected = panel == ChromePanelMode.LAYERS)
                         Box(Modifier.size(bottomBarTouchSize).clip(RoundedCornerShape(14.dp)).clickable {
                             panel = if (panel == ChromePanelMode.COLOR) ChromePanelMode.NONE else ChromePanelMode.COLOR
                         }, contentAlignment = Alignment.Center) {
@@ -297,7 +314,7 @@ fun EvoDrawWorkspaceChrome(
                             )
                         }
                         WDivider()
-                        WIcon(Icons.Rounded.CloseFullscreen, "Hide interface", { visible = false }, size = bottomBarTouchSize, imageSize = iconImageSize)
+                        WIcon(Icons.Rounded.CloseFullscreen, stringResource(R.string.hide_interface), { visible = false }, size = bottomBarTouchSize, imageSize = iconImageSize)
                     }
                 }
             }
@@ -309,7 +326,7 @@ fun EvoDrawWorkspaceChrome(
                 WSurface(shape = CircleShape) {
                     Box(Modifier.size(if (largeTargets) 52.dp else 44.dp).clip(CircleShape).clickable { visible = true },
                         contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.FullscreenExit, "Show interface", Modifier.size(if (largeTargets) 26.dp else 22.dp), tint = WAccent)
+                        Icon(Icons.Rounded.FullscreenExit, stringResource(R.string.show_interface), Modifier.size(if (largeTargets) 26.dp else 22.dp), tint = WAccent)
                     }
                 }
             }
@@ -407,4 +424,12 @@ private fun WLayerThumbnail(layer: Layer, documentWidth: Int, documentHeight: In
             }
         }
     }
+}
+
+private fun workspaceSymmetryLabel(mode: SymmetryMode): Int = when (mode) {
+    SymmetryMode.NONE -> R.string.sym_none
+    SymmetryMode.MIRROR_H -> R.string.sym_mirror_h
+    SymmetryMode.MIRROR_V -> R.string.sym_mirror_v
+    SymmetryMode.QUAD -> R.string.sym_quad
+    SymmetryMode.RADIAL -> R.string.sym_radial
 }
