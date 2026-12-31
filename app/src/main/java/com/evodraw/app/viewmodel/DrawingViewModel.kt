@@ -12,6 +12,8 @@ import androidx.lifecycle.viewModelScope
 import com.evodraw.app.R
 import com.evodraw.app.audio.EvoSoundEngine
 import com.evodraw.app.data.AutoSaveRepository
+import com.evodraw.app.data.ProjectStore
+import com.evodraw.app.data.ProjectMeta
 import com.evodraw.app.data.BrushRepository
 import com.evodraw.app.data.PreferencesRepository
 import com.evodraw.app.io.EvoBitmapRenderer
@@ -111,7 +113,9 @@ data class DrawingUiState(
     val selectedStrokeIds: Set<Long> = emptySet(),
     val selectionRect: Bounds? = null,
     // First-run welcome dialog (until dismissed once)
-    val onboardingVisible: Boolean = false
+    val onboardingVisible: Boolean = false,
+    // Projects home screen shown instead of the canvas until the user picks a drawing
+    val homeVisible: Boolean = true
 ) {
     val activeLayer: Layer? get() = layers.firstOrNull { it.id == activeLayerId }
     /** Strokes of the active layer (what the canvas draws/commits into). */
@@ -212,6 +216,87 @@ class DrawingViewModel @JvmOverloads constructor(
     fun dismissOnboarding() {
         prefsRepo.markSeenOnboarding()
         _uiState.update { it.copy(onboardingVisible = false) }
+    }
+
+    // ---- Projects home screen / on-device library ----
+
+    private val _libraryProjects = MutableStateFlow<List<ProjectMeta>>(emptyList())
+    val libraryProjects: StateFlow<List<ProjectMeta>> = _libraryProjects
+
+    fun showHome() {
+        refreshLibrary()
+        _uiState.update { it.copy(homeVisible = true) }
+    }
+
+    fun hideHome() {
+        _uiState.update { it.copy(homeVisible = false) }
+    }
+
+    fun refreshLibrary() {
+        viewModelScope.launch(ioDispatcher) {
+            _libraryProjects.value = ProjectStore.listProjects(ProjectStore.projectsDir(getApplication()))
+        }
+    }
+
+    /** Starts a blank drawing from the home screen (autosave keeps the current one recoverable). */
+    fun newDrawingFromHome() {
+        clearCanvas()
+        hideHome()
+    }
+
+    /** Saves the current canvas into the on-device library with a thumbnail. */
+    fun saveCurrentToLibrary(name: String, onSaved: (Boolean) -> Unit = {}) {
+        viewModelScope.launch(ioDispatcher) {
+            val dir = ProjectStore.projectsDir(getApplication())
+            val project = toProjectData()
+            val thumb = runCatching {
+                EvoBitmapRenderer.renderArtworkBitmap(
+                    context = getApplication(),
+                    width = project.canvasWidth.coerceAtLeast(1),
+                    height = project.canvasHeight.coerceAtLeast(1),
+                    layers = project.layers,
+                    canvasBackgroundArgb = project.canvasBackgroundArgb,
+                    canvasPattern = project.canvasPattern,
+                    backgroundBitmap = null,
+                    backgroundImageAlpha = 1f,
+                    includeBackground = true,
+                    maxEdgePx = 256
+                )
+            }.getOrNull()
+            val ok = runCatching { ProjectStore.saveProject(dir, name, project, thumbnail = thumb) }.isSuccess
+            refreshLibrary()
+            onSaved(ok)
+        }
+    }
+
+    /** Opens a library project, replacing the current canvas. */
+    fun openLibraryProject(meta: ProjectMeta, onResult: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val result = withContext(ioDispatcher) {
+                ProjectStore.loadProject(ProjectStore.projectsDir(getApplication()), meta.id)
+            }
+            result.onSuccess { project ->
+                importProjectData(project, mergeWithExisting = false)
+                hideHome()
+                onResult(true)
+            }.onFailure {
+                onResult(false)
+            }
+        }
+    }
+
+    fun renameLibraryProject(meta: ProjectMeta, newName: String) {
+        viewModelScope.launch(ioDispatcher) {
+            ProjectStore.renameProject(ProjectStore.projectsDir(getApplication()), meta.id, newName)
+            refreshLibrary()
+        }
+    }
+
+    fun deleteLibraryProject(meta: ProjectMeta) {
+        viewModelScope.launch(ioDispatcher) {
+            ProjectStore.deleteProject(ProjectStore.projectsDir(getApplication()), meta.id)
+            refreshLibrary()
+        }
     }
 
     /** One-shot flag: true when this ViewModel restored a previous session's drawing. */

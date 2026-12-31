@@ -24,7 +24,21 @@ class MainActivity : ComponentActivity() {
             val state by viewModel.uiState.collectAsState()
 
             EvoDrawTheme(customization = state.uiCustomization) {
-                DrawingScreen(viewModel = viewModel)
+                val projects by viewModel.libraryProjects.collectAsState()
+                if (state.homeVisible) {
+                    ProjectsScreen(
+                        projects = projects,
+                        hasCurrentDrawing = state.hasAnyContent || state.backgroundBitmap != null,
+                        onContinue = { viewModel.hideHome() },
+                        onNewDrawing = { viewModel.newDrawingFromHome() },
+                        onOpenProject = { viewModel.openLibraryProject(it) },
+                        onSaveCurrent = { name -> viewModel.saveCurrentToLibrary(name) },
+                        onRename = { meta, name -> viewModel.renameLibraryProject(meta, name) },
+                        onDelete = { viewModel.deleteLibraryProject(it) }
+                    )
+                } else {
+                    DrawingScreen(viewModel = viewModel)
+                }
             }
         }
         // Cold start with a shared image or an .evodraw file

@@ -607,6 +607,9 @@ fun DrawingScreen(
                 },
                 layers = state.layers,
                 activeStroke = state.activeStroke,
+                activeLayerId = state.activeLayerId,
+                onionSkinEnabled = state.uiCustomization.onionSkinEnabled,
+                onionSkinOpacity = state.uiCustomization.onionSkinOpacity,
                 canvasBackgroundColor = Color(state.uiCustomization.canvasBackgroundArgb.toInt()),
                 canvasPattern = state.uiCustomization.canvasPattern,
                 guideSpacingPx = state.uiCustomization.guideSpacingPx,
@@ -719,6 +722,14 @@ fun DrawingScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        IconButton(
+                            onClick = {
+                                triggerHaptic()
+                                viewModel.showHome()
+                            }
+                        ) {
+                            Icon(Icons.Rounded.Home, contentDescription = stringResource(R.string.projects_home))
+                        }
                         IconButton(
                             onClick = {
                                 triggerHaptic(strong = true)

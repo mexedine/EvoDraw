@@ -278,4 +278,18 @@
     <string name="hint_export">Top bar: i-export ang PNG/JPEG/SVG/PDF/GIF, i-share, o mag-save ng .evodraw project</string>
     <string name="layer_thumbnail">Preview ng layer %1$s</string>
     <string name="layer_thumbnail_empty">Walang laman ang layer %1$s</string>
+    <string name="projects_home">Mga Proyekto</string>
+    <string name="new_drawing">Bagong drawing</string>
+    <string name="continue_drawing">Ipagpatuloy ang kasalukuyan</string>
+    <string name="save_to_projects">I-save sa Mga Proyekto</string>
+    <string name="project_name_hint">Pangalan ng proyekto</string>
+    <string name="rename_project">I-rename ang proyekto</string>
+    <string name="delete_project">Burahin ang proyekto</string>
+    <string name="delete_project_confirm">Burahin %1$s? Hindi na ito maaayos.</string>
+    <string name="project_options">Mga opsyon ng proyekto</string>
+    <string name="project_thumbnail">Thumbnail ng %1$s</string>
+    <string name="empty_projects">Wala pang naka-save na proyekto. Pindutin ang save icon para itabi ang kasalukuyang drawing dito, o magsimula ng bago.</string>
+    <string name="onion_skin">Onion skin</string>
+    <string name="onion_skin_subtitle">Ipakita ang layer sa bawah ng aktibong layer bilang translucent na gabay habang gumuguhit</string>
+    <string name="onion_skin_opacity">Opacity ng onion skin %1$d%%</string>
 </resources>
