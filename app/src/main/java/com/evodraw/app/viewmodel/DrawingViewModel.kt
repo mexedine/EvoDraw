@@ -115,7 +115,9 @@ data class DrawingUiState(
     // First-run welcome dialog (until dismissed once)
     val onboardingVisible: Boolean = false,
     // Projects home screen shown instead of the canvas until the user picks a drawing
-    val homeVisible: Boolean = true
+    val homeVisible: Boolean = true,
+    // Bumped on system memory pressure; the canvas observes it to drop its render cache
+    val memoryPressureTick: Int = 0
 ) {
     val activeLayer: Layer? get() = layers.firstOrNull { it.id == activeLayerId }
     /** Strokes of the active layer (what the canvas draws/commits into). */
@@ -383,6 +385,16 @@ class DrawingViewModel @JvmOverloads constructor(
     fun flushAutoSave(): Job {
         autoSaveJob?.cancel()
         return viewModelScope.launch { persistAutoSave() }.also { autoSaveJob = it }
+    }
+
+    /**
+     * Hardware/system memory pressure (Activity.onTrimMemory at RUNNING_LOW or worse):
+     * flush the autosave immediately so nothing is lost, and bump [DrawingUiState.memoryPressureTick]
+     * so the canvas drops its cached layer bitmaps (they re-rasterize on demand).
+     */
+    fun onMemoryPressure() {
+        flushAutoSave()
+        _uiState.update { it.copy(memoryPressureTick = it.memoryPressureTick + 1) }
     }
 
     fun updateCanvasSize(size: IntSize) {

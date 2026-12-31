@@ -89,6 +89,9 @@ class EvoLayerBitmapCache(
         result
     }
 
+    /** Drops all cached bitmaps (memory pressure); the next render re-rasterizes from scratch. */
+    fun clear() = synchronized(lock) { entries.clear() }
+
     /** Rasterizes at the highest resolution that fits [remainingPixels], so a tight budget costs
      * sharpness instead of making the upper layers disappear from the canvas. */
     private fun rasterizeWithinBudget(

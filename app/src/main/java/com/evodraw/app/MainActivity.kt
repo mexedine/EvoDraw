@@ -55,6 +55,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // RUNNING_LOW and worse: flush the autosave and let the canvas drop its render cache
+        if (::viewModel.isInitialized && level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            viewModel.onMemoryPressure()
+        }
+    }
+
     override fun onPause() {
         // Best-effort: shrinks the window where the process can die with edits unsaved, but the
         // write is async and is not guaranteed to finish before process death. Pausing fires for

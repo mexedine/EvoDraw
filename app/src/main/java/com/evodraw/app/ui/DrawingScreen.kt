@@ -609,6 +609,7 @@ fun DrawingScreen(
                 layers = state.layers,
                 activeStroke = state.activeStroke,
                 activeLayerId = state.activeLayerId,
+                memoryPressureTick = state.memoryPressureTick,
                 onionSkinEnabled = state.uiCustomization.onionSkinEnabled,
                 onionSkinOpacity = state.uiCustomization.onionSkinOpacity,
                 canvasBackgroundColor = Color(state.uiCustomization.canvasBackgroundArgb.toInt()),

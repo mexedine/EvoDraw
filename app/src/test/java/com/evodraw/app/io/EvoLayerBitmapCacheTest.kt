@@ -186,4 +186,18 @@ class EvoLayerBitmapCacheTest {
         assertTrue(cache.pixelBudget <= EvoLayerBitmapCache.DEFAULT_PIXEL_BUDGET)
         assertEquals(EvoLayerBitmapCache.DEFAULT_MAX_EDGE, cache.maxEdge)
     }
+
+    @Test
+    fun clearDropsCachedBitmapsSoNextRenderReRasterizes() {
+        val layer = Layer(id = 1L, name = "L1")
+        val raster = Rasterizer()
+        val cache = EvoLayerBitmapCache(ctx, pixelBudget = Long.MAX_VALUE) { _, l, _, _, edge -> raster.render(l, edge) }
+        cache.render(listOf(layer), view, doc)
+        assertEquals(1, raster.renders)
+        cache.render(listOf(layer), view, doc)
+        assertEquals("second render must hit the cache", 1, raster.renders)
+        cache.clear()
+        cache.render(listOf(layer), view, doc)
+        assertEquals("after clear the layer is re-rasterized", 2, raster.renders)
+    }
 }
