@@ -1,15 +1,17 @@
 name: Build APK & Create Release
 
 # Publishes a debug APK as a GitHub Release. No signing required.
-# Triggers on tag push (v*), manual dispatch, or hourly watchdog.
+# Triggers on main pushes, tag pushes (v*), manual dispatch, or hourly watchdog.
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to release, e.g. 1.5.0 (empty = use VERSION file)'
+        description: 'Version to release, e.g. 1.6.1 (empty = use VERSION file)'
         required: false
         default: ''
   schedule:
@@ -19,7 +21,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: \${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,14 +36,14 @@ jobs:
       - name: Determine version to release
         id: version
         env:
-          GH_TOKEN: ${{ github.token }}
-          INPUT_VERSION: ${{ inputs.version }}
+          GH_TOKEN: \${{ github.token }}
+          INPUT_VERSION: \${{ inputs.version }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == "push" && "$GITHUB_REF" == refs/tags/* ]]; then
-            VERSION="${GITHUB_REF_NAME#v}"
+            VERSION="\${GITHUB_REF_NAME#v}"
           elif [[ -n "$INPUT_VERSION" ]]; then
-            VERSION="${INPUT_VERSION#v}"
+            VERSION="\${INPUT_VERSION#v}"
           elif [[ -f VERSION ]]; then
             VERSION="$(tr -d '[:space:]' < VERSION | sed 's/^v//')"
           else
@@ -53,11 +55,10 @@ jobs:
             echo "::error::Version '$VERSION' is not MAJOR.MINOR.PATCH"
             exit 1
           fi
-          # For tag pushes, we always want to create the release
-          # For manual/scheduled runs, check if release already exists
-          if [[ "$GITHUB_EVENT_NAME" != "push" ]]; then
-            # For non-push events, check if release already exists using GitHub API
-            if curl -s -H "Authorization: token $GH_TOKEN" \
+          # Tag pushes are explicit release requests. For main pushes,
+          # manual runs, and scheduled runs, avoid duplicate releases.
+          if [[ "$GITHUB_REF" != refs/tags/* ]]; then
+            if curl -fsS -H "Authorization: token $GH_TOKEN" \
               "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" | grep -q '"tag_name"'; then
               echo "skip=true" >> "$GITHUB_OUTPUT"
               echo "v$VERSION is already released; nothing to do."
@@ -93,20 +94,20 @@ jobs:
       - name: Prepare release asset
         if: steps.version.outputs.skip != 'true'
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk "EvoDraw-v${{ steps.version.outputs.version }}-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "EvoDraw-v\${{ steps.version.outputs.version }}-debug.apk"
 
       - name: Create GitHub Release with APK
         if: steps.version.outputs.skip != 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.version.outputs.version }}
-          name: EvoDraw v${{ steps.version.outputs.version }}
+          tag_name: v\${{ steps.version.outputs.version }}
+          name: EvoDraw v\${{ steps.version.outputs.version }}
           body: |
-            ## EvoDraw v${{ steps.version.outputs.version }}
+            ## EvoDraw v\${{ steps.version.outputs.version }}
 
-            Auto-built from commit ${{ github.sha }}.
+            Auto-built from commit \${{ github.sha }}.
 
-            **Asset:** `EvoDraw-v${{ steps.version.outputs.version }}-debug.apk`
+            **Asset:** EvoDraw-v\${{ steps.version.outputs.version }}-debug.apk
 
             > Debug-signed build for sideloading: allow "Install unknown apps"
             > for your browser or file manager before installing.
@@ -115,4 +116,4 @@ jobs:
           make_latest: true
           generate_release_notes: true
           fail_on_unmatched_files: true
-          files: EvoDraw-v${{ steps.version.outputs.version }}-debug.apk
+          files: EvoDraw-v\${{ steps.version.outputs.version }}-debug.apk
