@@ -63,6 +63,21 @@ class EvoLayerBitmapCacheTest {
     }
 
     @Test
+    fun cacheResolutionIsBasedOnDocumentRatherThanViewportSize() {
+        val raster = Rasterizer()
+        val cache = EvoLayerBitmapCache(ctx, maxEdge = 4096, pixelBudget = Long.MAX_VALUE) {
+                _, layer, _, _, edge -> raster.render(layer, edge)
+        }
+        val layer = Layer(id = 1L)
+        val smallViewport = IntSize(360, 640)
+        val largeDocument = IntSize(3000, 3000)
+
+        cache.render(listOf(layer), smallViewport, largeDocument)
+
+        assertEquals(3000, raster.requestedEdges.single())
+    }
+
+    @Test
     fun viewSizeChangeInvalidatesEveryLayer() {
         val raster = Rasterizer()
         val cache = EvoLayerBitmapCache(ctx, pixelBudget = Long.MAX_VALUE) { _, layer, _, _, edge -> raster.render(layer, edge) }
