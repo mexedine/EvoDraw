@@ -198,10 +198,12 @@ fun DrawingCanvas(
                     var isStylus = firstDown.type == PointerType.Stylus || firstDown.type == PointerType.Eraser
                     // Barrel button: holding the stylus secondary button while touching routes
                     // the stroke to the eraser, same as the eraser tip (hardware affordance)
+                    // BUTTON_STYLUS_SECONDARY = 1 shl 14; PointerButtons.isPressed takes the bit index
                     val downButtons = awaitPointerEvent().buttons
+                    val barrelSecondary = android.view.MotionEvent.BUTTON_STYLUS_SECONDARY
                     var eraserTip = eraserTipFor(
                         isEraserContact = firstDown.type == PointerType.Eraser,
-                        barrelSecondaryPressed = isStylus && downButtons.isSecondaryButtonPressed
+                        barrelSecondaryPressed = isStylus && downButtons.isPressed(barrelSecondary.countTrailingZeros())
                     )
 
                     // screen = doc * (baseScale * zoom) + (baseOffset + pan)
@@ -361,7 +363,7 @@ fun DrawingCanvas(
                                     isStylus = true
                                     eraserTip = eraserTipFor(
                                         isEraserContact = pen.type == PointerType.Eraser,
-                                        barrelSecondaryPressed = event.buttons.isSecondaryButtonPressed
+                                        barrelSecondaryPressed = event.buttons.isPressed(barrelSecondary.countTrailingZeros())
                                     )
                                     val pos = screenToCanvas(pen.position)
                                     lastCanvasPos = pos
