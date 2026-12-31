@@ -107,6 +107,8 @@ fun DrawingCanvas(
     onionSkinOpacity: Float = 0.35f,
     // Bumped by the system on memory pressure; clears the layer render cache
     memoryPressureTick: Int = 0,
+    // BrushRegistry.generation: a brush edit must repaint layers already in the cache
+    brushGeneration: Int = 0,
     selectionRect: Bounds? = null,
     selectionBounds: Bounds? = null,
     onSelectionDragStart: (Offset) -> Unit = {},
@@ -143,9 +145,9 @@ fun DrawingCanvas(
     LaunchedEffect(memoryPressureTick) {
         if (memoryPressureTick > 0) layerCache.clear()
     }
-    LaunchedEffect(layers, viewSize, documentSize) {
+    LaunchedEffect(layers, viewSize, documentSize, brushGeneration) {
         layerBitmaps.value = withContext(Dispatchers.Default) {
-            layerCache.render(layers, viewSize, documentSize) { !isActive }
+            layerCache.render(layers, viewSize, documentSize, brushGeneration) { !isActive }
                 .mapValues { (_, bmp) -> bmp.asImageBitmap() }
         }
     }

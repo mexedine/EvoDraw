@@ -200,4 +200,21 @@ class EvoLayerBitmapCacheTest {
         cache.render(listOf(layer), view, doc)
         assertEquals("after clear the layer is re-rasterized", 2, raster.renders)
     }
+
+    @Test
+    fun brushGenerationChangeRerasterizesCachedLayers() {
+        val raster = Rasterizer()
+        val cache = EvoLayerBitmapCache(RuntimeEnvironment.getApplication(), pixelBudget = Long.MAX_VALUE) {
+                _, layer, _, _, edge -> raster.render(layer, edge)
+        }
+        val layer = Layer(id = 1L, name = "Painted")
+
+        val before = cache.render(listOf(layer), view, doc, generation = 3).getValue(1L)
+        val reused = cache.render(listOf(layer), view, doc, generation = 3).getValue(1L)
+        assertSame("same brush generation must reuse the bitmap", before, reused)
+
+        // Editing a brush bumps the generation: every layer has to repaint from the new spec
+        val after = cache.render(listOf(layer), view, doc, generation = 4).getValue(1L)
+        assertNotSame("a brush edit must not reuse the stale bitmap", before, after)
+    }
 }

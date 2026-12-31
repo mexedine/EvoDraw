@@ -20,6 +20,7 @@ import com.evodraw.app.io.EvoBitmapRenderer
 import com.evodraw.app.io.EvoFileManager
 import com.evodraw.app.io.EvoProjectSerializer
 import com.evodraw.app.model.BrushType
+import com.evodraw.app.model.brush.BrushRegistry
 import com.evodraw.app.model.brush.BrushSpec
 import com.evodraw.app.model.CanvasHistory
 import com.evodraw.app.model.CanvasPattern
@@ -89,6 +90,9 @@ data class DrawingUiState(
     val selectedBrush: BrushType = BrushType.PEN,
     // v5 library brush; when set, new strokes carry it and the stamp engine draws them
     val selectedBrushId: String? = null,
+    // BrushRegistry.generation: bumps whenever a brush definition changes, so the canvas can
+    // invalidate its cached layer bitmaps
+    val brushGeneration: Int = 0,
     val lastNonEraserBrush: BrushType = BrushType.PEN,
     val selectedShapeTool: ShapeTool = ShapeTool.FREEHAND,
     val selectedColorArgb: Long = 0xFF111827L,
@@ -135,7 +139,9 @@ data class DrawingUiState(
 class DrawingViewModel @JvmOverloads constructor(
     application: Application,
     // Injected so unit tests can keep autosave on the test dispatcher
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    // Injectable so tests can exercise the eviction path with a handful of points
+    private val maxDocumentPoints: Int = DEFAULT_MAX_DOCUMENT_POINTS
 ) : AndroidViewModel(application) {
     private val prefsRepo = PreferencesRepository(application)
     private val autoSaveRepo = AutoSaveRepository(application)
@@ -199,6 +205,7 @@ class DrawingViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             // Built-in presets are data (assets/brushes/catalog.json), loaded off the main thread
             brushRepository.ensureLoaded()
+            refreshBrushGeneration()
         }
         restoreAutoSave()
         // Don't greet users who came back to an existing drawing
@@ -320,12 +327,11 @@ class DrawingViewModel @JvmOverloads constructor(
             // The autosave carries the document size its strokes were drawn on, so the drawing
             // is adopted as-is. Rescaling here used to distort art whenever the preference
             // (which restore reads before the file) disagreed with the saved document.
-            val layers = project.layers.map { layer ->
-                layer.copy(
-                    strokes = layer.strokes.map { it.copy(id = strokeIdGen.getAndIncrement()) },
-                    texts = layer.texts.map { it.copy(id = textIdGen.getAndIncrement()) }
-                )
-            }.ifEmpty { listOf(Layer(id = layerIdGen.getAndIncrement(), name = "Layer 1")) }
+            // Ids are adopted as-is: BrushStamper seeds every jitter/scatter/texture sample from
+            // the stroke id, so re-minting them would repaint brush strokes on every launch
+            val layers = project.layers.ifEmpty {
+                listOf(Layer(id = layerIdGen.getAndIncrement(), name = "Layer 1"))
+            }
             val updatedUi = state.uiCustomization.copy(
                 canvasBackgroundArgb = project.canvasBackgroundArgb,
                 canvasPattern = project.canvasPattern
@@ -359,12 +365,45 @@ class DrawingViewModel @JvmOverloads constructor(
         restoredSession = _uiState.value.hasAnyContent || restoredBackground != null
         // Restored layers keep their original ids — move the generator past them so
         // addLayer() can never mint a duplicate layer id
-        bumpLayerIdGen(_uiState.value.layers)
+        bumpIdGens(_uiState.value.layers)
+        refreshBrushGeneration()
     }
 
     private fun bumpLayerIdGen(layers: List<Layer>) {
-        val maxId = layers.maxOfOrNull { it.id } ?: 0L
-        while (layerIdGen.get() <= maxId) layerIdGen.incrementAndGet()
+        bumpPast(layerIdGen, layers.maxOfOrNull { it.id } ?: 0L)
+    }
+
+    /** Moves every id generator past the ids in [layers] so new content cannot collide. */
+    private fun bumpIdGens(layers: List<Layer>) {
+        bumpLayerIdGen(layers)
+        bumpPast(strokeIdGen, layers.flatMap { it.strokes }.maxOfOrNull { it.id } ?: 0L)
+        bumpPast(textIdGen, layers.flatMap { it.texts }.maxOfOrNull { it.id } ?: 0L)
+    }
+
+    private fun bumpPast(gen: AtomicLong, maxId: Long) {
+        while (gen.get() <= maxId) gen.incrementAndGet()
+    }
+
+    private fun freshStrokeId(taken: MutableSet<Long>): Long {
+        var id = strokeIdGen.getAndIncrement()
+        while (!taken.add(id)) id = strokeIdGen.getAndIncrement()
+        return id
+    }
+
+    private fun freshTextId(taken: MutableSet<Long>): Long {
+        var id = textIdGen.getAndIncrement()
+        while (!taken.add(id)) id = textIdGen.getAndIncrement()
+        return id
+    }
+
+    /**
+     * Mirrors BrushRegistry.generation into the UI state so the canvas can key its layer bitmap
+     * cache on brush definitions: editing a brush, or the built-in catalog arriving after the
+     * first frame, must repaint strokes that already exist.
+     */
+    private fun refreshBrushGeneration() {
+        val generation = BrushRegistry.generation
+        _uiState.update { if (it.brushGeneration == generation) it else it.copy(brushGeneration = generation) }
     }
 
     /** Debounced write of the whole session; cancelled and rescheduled on each change. */
@@ -490,14 +529,18 @@ class DrawingViewModel @JvmOverloads constructor(
             state.documentSize.height / 2f,
             idAllocator = { strokeIdGen.getAndIncrement() }
         )
+        // The pre-stroke snapshot is already on the history stack, so trimming older strokes
+        // here stays undoable as the same step
+        val nextLayers = state.layers.map { layer ->
+            if (layer.id == state.activeLayerId) layer.copy(strokes = layer.strokes + variants) else layer
+        }
+        val budgeted = enforceDocumentPointBudget(nextLayers, maxDocumentPoints)
+        if (budgeted !== nextLayers) {
+            _uiEvents.tryEmit(getApplication<Application>().getString(R.string.memory_budget_trimmed))
+        }
         _uiState.update {
             it.copy(
-                // Commit into the active layer; toList() because the point buffer may be shared/mutable
-                layers = it.layers.map { layer ->
-                    if (layer.id == it.activeLayerId) {
-                        layer.copy(strokes = layer.strokes + variants)
-                    } else layer
-                },
+                layers = budgeted,
                 activeStroke = null,
                 canUndo = history.canUndo,
                 canRedo = history.canRedo
@@ -580,6 +623,7 @@ class DrawingViewModel @JvmOverloads constructor(
     fun saveCustomBrush(spec: BrushSpec) {
         viewModelScope.launch {
             val result = brushRepository.save(spec)
+            refreshBrushGeneration()
             result.onSuccess { _uiEvents.emit("Brush saved") }
                 .onFailure { error -> _uiEvents.emit(error.message ?: "Could not save brush") }
         }
@@ -588,6 +632,7 @@ class DrawingViewModel @JvmOverloads constructor(
     fun deleteCustomBrush(id: String) {
         viewModelScope.launch {
             brushRepository.delete(id)
+            refreshBrushGeneration()
             if (_uiState.value.selectedBrushId == id) selectLibraryBrush(null)
         }
     }
@@ -822,27 +867,41 @@ class DrawingViewModel @JvmOverloads constructor(
         history.push(snapshotOf(state))
         // Projects know the document size they were drawn on; rescale so they land
         // correctly on the current document instead of clipping/misaligning
+        // Stroke and text ids are kept so imported brush strokes keep their stamp seeds (see
+        // BrushStamper.seedAt); only ids already taken by the merged document get re-minted.
+        // Layer ids are always fresh because they are the merge key.
+        val keptLayers = if (mergeWithExisting) state.layers else emptyList()
+        val takenStrokes = keptLayers.flatMap { it.strokes }.mapTo(HashSet()) { it.id }
+        val takenTexts = keptLayers.flatMap { it.texts }.mapTo(HashSet()) { it.id }
         val importedLayers = project.layers.map { layer ->
             val strokes = rescaleStrokes(
                 layer.strokes,
                 project.canvasWidth, project.canvasHeight,
                 state.documentSize.width, state.documentSize.height
-            )
+            ).map { stroke ->
+                if (takenStrokes.add(stroke.id)) stroke else stroke.copy(id = freshStrokeId(takenStrokes))
+            }
             layer.copy(
                 id = layerIdGen.getAndIncrement(),
-                strokes = strokes.map { it.copy(id = strokeIdGen.getAndIncrement()) },
+                strokes = strokes,
                 texts = rescaleTexts(
                     layer.texts,
                     project.canvasWidth, project.canvasHeight,
                     state.documentSize.width, state.documentSize.height
-                ).map { it.copy(id = textIdGen.getAndIncrement()) }
+                ).map { text ->
+                    if (takenTexts.add(text.id)) text else text.copy(id = freshTextId(takenTexts))
+                }
             )
         }.ifEmpty { listOf(Layer(id = layerIdGen.getAndIncrement(), name = "Layer 1")) }
-        val newLayers = if (mergeWithExisting) {
+        val merged = if (mergeWithExisting) {
             state.layers + importedLayers
         } else {
             importedLayers
         }
+        // Opening a huge file must not blow the point budget; the pre-import snapshot is already
+        // on the history stack, so any trimming is undoable
+        val newLayers = enforceDocumentPointBudget(merged, maxDocumentPoints)
+        bumpIdGens(newLayers)
         val updatedUi = state.uiCustomization.copy(
             canvasBackgroundArgb = project.canvasBackgroundArgb,
             canvasPattern = project.canvasPattern

@@ -250,6 +250,7 @@
     <string name="brush_library_legacy">Klasiko</string>
     <string name="brush_maker_new">Bagong brush…</string>
     <string name="brush_maker_edit">I-edit ang brush…</string>
+    <string name="memory_budget_trimmed">Pinasimple ang lumang mga stroke para manatili sa limitasyon ng memorya</string>
     <string name="theme_ocean">Dagat</string>
     <string name="theme_lavender">Lavender</string>
     <string name="theme_mono">Mono</string>
