@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -829,6 +831,36 @@ fun CustomizeUiSheet(
             }
             TextButton(onClick = { onHapticTap(); onShowOnboarding() }) {
                 Text(stringResource(R.string.how_to_use))
+            }
+            var showAbout by remember { mutableStateOf(false) }
+            TextButton(onClick = { onHapticTap(); showAbout = true }) {
+                Text(stringResource(R.string.about_evodraw))
+            }
+            if (showAbout) {
+                AlertDialog(
+                    onDismissRequest = { showAbout = false },
+                    title = { Text(stringResource(R.string.about_evodraw)) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.app_version, appVersion))
+                            Text(stringResource(R.string.about_body))
+                            Text(
+                                stringResource(R.string.about_source),
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                stringResource(R.string.about_credits),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showAbout = false }) { Text(stringResource(R.string.ok)) }
+                    }
+                )
             }
         }
         Spacer(Modifier.height(24.dp))

@@ -292,4 +292,8 @@
     <string name="onion_skin">Onion skin</string>
     <string name="onion_skin_subtitle">Ipakita ang layer sa bawah ng aktibong layer bilang translucent na gabay habang gumuguhit</string>
     <string name="onion_skin_opacity">Opacity ng onion skin %1$d%%</string>
+    <string name="about_evodraw">Tungkol sa EvoDraw</string>
+    <string name="about_body">Magaan na offline na app sa pagguhit para sa stylus at daliri: 7 brush, layers, shapes, text, flood fill, at PNG/JPEG/SVG/PDF/GIF export.</string>
+    <string name="about_source">github.com/mexedine/EvoDraw</string>
+    <string name="about_credits">Ginawa gamit ang Jetpack Compose. Libre at open source.</string>
 </resources>

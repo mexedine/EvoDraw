@@ -292,4 +292,8 @@
     <string name="onion_skin">Piel de cebolla</string>
     <string name="onion_skin_subtitle">Muestra la capa inferior a la activa como guía translúcida al dibujar</string>
     <string name="onion_skin_opacity">Opacidad de la piel de cebolla %1$d%%</string>
+    <string name="about_evodraw">Acerca de EvoDraw</string>
+    <string name="about_body">Una app de dibujo ligera y sin conexión para lápiz y dedo: 7 pinceles, capas, formas, texto, relleno y exportación a PNG/JPEG/SVG/PDF/GIF.</string>
+    <string name="about_source">github.com/mexedine/EvoDraw</string>
+    <string name="about_credits">Hecha con Jetpack Compose. Gratis y de código abierto.</string>
 </resources>

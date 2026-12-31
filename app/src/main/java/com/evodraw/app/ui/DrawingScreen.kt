@@ -1388,6 +1388,7 @@ fun DrawingScreen(
             layers = state.layers,
             activeLayerId = state.activeLayerId,
             documentSize = state.documentSize,
+            touchTargetSize = toolbarButtonSize,
             onSelectLayer = { viewModel.selectLayer(it) },
             onToggleVisible = { id, visible -> viewModel.setLayerVisible(id, visible) },
             onSetOpacity = { id, opacity -> viewModel.setLayerOpacity(id, opacity) },
