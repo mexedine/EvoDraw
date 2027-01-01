@@ -1,10 +1,10 @@
 # EvoDraw
 
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![CI](https://github.com/mexedine/EvoDraw/actions/workflows/build-debug-apk.yml/badge.svg) ![Platform](https://img.shields.io/badge/platform-Android-green.svg) ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF.svg) ![Version](https://img.shields.io/badge/version-2.0.0--alpha.3-orange.svg)
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![CI](https://github.com/mexedine/EvoDraw/actions/workflows/build-debug-apk.yml/badge.svg) ![Platform](https://img.shields.io/badge/platform-Android-green.svg) ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF.svg) ![Version](https://img.shields.io/badge/version-2.0.0--alpha.4-orange.svg)
 
 A customizable drawing app for Android, built entirely with Jetpack Compose. Sketch with expressive brushes, shape tools, and patterned canvases — then export, share, print, or save your work as an editable project.
 
-**Current version:** 2.0.0-alpha.3 · **Package:** `com.evodraw.app`
+**Current version:** 2.0.0-alpha.4 · **Package:** `com.evodraw.app`
 
 ---
 
