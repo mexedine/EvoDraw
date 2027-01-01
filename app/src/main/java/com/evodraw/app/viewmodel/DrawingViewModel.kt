@@ -179,11 +179,13 @@ class DrawingViewModel @JvmOverloads constructor(
         soundEngine.settings = it
     }
     private val initialColors = prefsRepo.loadRecentColors()
+    private val initialRecentBrushes = prefsRepo.loadRecentBrushes()
     private val initialDocSize = prefsRepo.loadDocumentSize()
 
     private val _uiState = MutableStateFlow(
         DrawingUiState(
             recentColors = initialColors,
+            recentBrushIds = initialRecentBrushes,
             selectedColorArgb = initialColors.firstOrNull() ?: 0xFF111827L,
             uiCustomization = initialUi,
             soundSettings = initialSound,
@@ -257,11 +259,31 @@ class DrawingViewModel @JvmOverloads constructor(
     /** Creates a blank document using the size selected in the New Canvas dialog. */
     fun newDrawingFromHome(size: IntSize) {
         if (size.width !in 64..8192 || size.height !in 64..8192) return
-        newDrawingFromHome()
+        val state = _uiState.value
+        if (state.hasAnyContent || state.backgroundBitmap != null) {
+            history.push(snapshotOf(state))
+        }
+        soundEngine.playClear()
+        val layerOpacity = state.uiCustomization.layerOpacity.coerceIn(0f, 1f)
         _uiState.update {
-            it.copy(documentSize = size, zoom = 1f, panOffset = Offset.Zero)
+            it.copy(
+                layers = it.layers.map { layer ->
+                    layer.copy(strokes = emptyList(), texts = emptyList(), opacity = layerOpacity)
+                },
+                activeLayerId = it.layers.lastOrNull()?.id ?: it.activeLayerId,
+                activeStroke = null,
+                selectedStrokeIds = emptySet(),
+                selectionRect = null,
+                backgroundBitmap = null,
+                documentSize = size,
+                zoom = 1f,
+                panOffset = Offset.Zero,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
         }
         prefsRepo.saveDocumentSize(size.width, size.height)
+        hideHome()
         scheduleAutoSave()
     }
 
@@ -615,9 +637,10 @@ class DrawingViewModel @JvmOverloads constructor(
         _uiState.update {
             it.copy(
                 layers = it.layers.map { layer ->
-                    layer.copy(strokes = emptyList(), texts = emptyList())
+                    layer.copy(strokes = emptyList(), texts = emptyList(), opacity = it.uiCustomization.layerOpacity)
                 },
                 activeStroke = null,
+                activeLayerId = it.layers.lastOrNull()?.id ?: it.activeLayerId,
                 selectedStrokeIds = emptySet(),
                 backgroundBitmap = null,
                 canUndo = history.canUndo,
@@ -924,7 +947,7 @@ class DrawingViewModel @JvmOverloads constructor(
         // on the history stack, so any trimming is undoable
         val newLayers = enforceDocumentPointBudget(merged, maxDocumentPoints)
         bumpIdGens(newLayers)
-        val updatedUi = state.uiCustomization.copy(
+        val updatedUi = if (mergeWithExisting) state.uiCustomization else state.uiCustomization.copy(
             canvasBackgroundArgb = project.canvasBackgroundArgb,
             canvasPattern = project.canvasPattern
         )
@@ -1076,7 +1099,11 @@ class DrawingViewModel @JvmOverloads constructor(
         val id = layerIdGen.getAndIncrement()
         _uiState.update {
             it.copy(
-                layers = it.layers + Layer(id = id, name = "Layer ${it.layers.size + 1}"),
+                layers = it.layers + Layer(
+                    id = id,
+                    name = "Layer ${it.layers.size + 1}",
+                    opacity = it.uiCustomization.layerOpacity.coerceIn(0f, 1f)
+                ),
                 activeLayerId = id,
                 canUndo = history.canUndo,
                 canRedo = history.canRedo
@@ -1152,8 +1179,14 @@ class DrawingViewModel @JvmOverloads constructor(
     }
 
     fun setLayerOpacity(layerId: Long, opacity: Float) {
+        val clamped = opacity.coerceIn(0f, 1f)
         _uiState.update { state ->
-            state.copy(layers = state.layers.map { if (it.id == layerId) it.copy(opacity = opacity.coerceIn(0.05f, 1f)) else it })
+            val ui = state.uiCustomization.copy(layerOpacity = clamped)
+            prefsRepo.saveUiCustomization(ui)
+            state.copy(
+                uiCustomization = ui,
+                layers = state.layers.map { if (it.id == layerId) it.copy(opacity = clamped) else it }
+            )
         }
         scheduleAutoSave()
     }
@@ -1385,16 +1418,22 @@ class DrawingViewModel @JvmOverloads constructor(
         _uiState.update { st ->
             st.copy(
                 layers = st.layers.map { layer ->
-                    layer.copy(strokes = layer.strokes.map { s ->
-                        if (s.id in selected) {
-                            val pts = if (horizontal) {
-                                s.points.map { it.copy(x = 2f * cx - it.x) }
-                            } else {
-                                s.points.map { it.copy(y = 2f * cy - it.y) }
-                            }
-                            s.copy(points = pts)
-                        } else s
-                    })
+                    layer.copy(
+                        strokes = layer.strokes.map { s ->
+                            if (s.id in selected) {
+                                val pts = if (horizontal) {
+                                    s.points.map { it.copy(x = 2f * cx - it.x) }
+                                } else {
+                                    s.points.map { it.copy(y = 2f * cy - it.y) }
+                                }
+                                s.copy(points = pts)
+                            } else s
+                        },
+                        texts = layer.texts.map { t ->
+                            if (horizontal) t.copy(x = 2f * cx - t.x)
+                            else t.copy(y = 2f * cy - t.y)
+                        }
+                    )
                 },
                 canUndo = history.canUndo,
                 canRedo = history.canRedo

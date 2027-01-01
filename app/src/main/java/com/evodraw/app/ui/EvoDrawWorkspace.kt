@@ -104,6 +104,8 @@ fun EvoDrawWorkspaceChrome(
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier
                                 .padding(horizontal = 7.dp)
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
                                 .clickable { viewModel.resetViewport() }
                         )
                         WIcon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo), viewModel::undo, enabled = state.canUndo, size = iconTouchSize, imageSize = iconImageSize)
@@ -235,7 +237,7 @@ fun EvoDrawWorkspaceChrome(
                 WSurface(Modifier.width(292.dp).fillMaxHeight(.86f)) {
                     Column(Modifier.padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Layers", color = WText, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Text(stringResource(R.string.layers), color = WText, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             Text(state.layers.size.toString(), color = WMuted)
                             if (!tablet) WIcon(Icons.Rounded.Close, stringResource(R.string.close_layers), { panel = ChromePanelMode.NONE }, size = iconTouchSize, imageSize = iconImageSize)
                         }
@@ -250,7 +252,7 @@ fun EvoDrawWorkspaceChrome(
                                         Column(Modifier.weight(1f).padding(start = 8.dp)) {
                                             Text(layer.name, color = WText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             Box {
-                                                Text("${layer.blendMode.name} · ${(layer.opacity*100).roundToInt()}%",
+                                                Text(stringResource(R.string.layer_blend_opacity, layer.blendMode.name, (layer.opacity*100).roundToInt()),
                                                     color = WMuted, style = MaterialTheme.typography.labelSmall,
                                                     modifier = Modifier.clickable { blendMenu = true })
                                                 DropdownMenu(blendMenu, { blendMenu = false }) {
@@ -267,7 +269,7 @@ fun EvoDrawWorkspaceChrome(
                             }
                         }
                         if (active != null) {
-                            WSlider(stringResource(R.string.layer_opacity), "${(active.opacity*100).roundToInt()}%", active.opacity, .05f..1f) {
+                            WSlider(stringResource(R.string.layer_opacity), "${(active.opacity*100).roundToInt()}%", active.opacity, 0f..1f) {
                                 viewModel.setLayerOpacity(active.id, it)
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -275,17 +277,17 @@ fun EvoDrawWorkspaceChrome(
                                 OutlinedButton({ viewModel.removeLayer(active.id) }, Modifier.weight(1f), enabled = state.layers.size > 1) { Text(stringResource(R.string.delete_generic), color = WText) }
                             }
                         }
-                        Button(viewModel::addLayer, Modifier.fillMaxWidth()) { Text("＋  Add layer", color = Color(0xFF111111)) }
+                        Button(viewModel::addLayer, Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_layer), color = Color(0xFF111111)) }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.onion_skin), color = WText, modifier = Modifier.weight(1f))
+                            Switch(
+                                checked = state.uiCustomization.onionSkinEnabled,
+                                onCheckedChange = { enabled ->
+                                    viewModel.updateUiCustomization { it.copy(onionSkinEnabled = enabled) }
+                                }
+                            )
+                        }
                         TextButton(onLayersAdvanced, Modifier.align(Alignment.CenterHorizontally)) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.onion_skin), color = WText, modifier = Modifier.weight(1f))
-                                Switch(
-                                    checked = state.uiCustomization.onionSkinEnabled,
-                                    onCheckedChange = { enabled ->
-                                        viewModel.updateUiCustomization { it.copy(onionSkinEnabled = enabled) }
-                                    }
-                                )
-                            }
                             Text(stringResource(R.string.advanced_layer_controls), color = WMuted)
                         }
                     }
