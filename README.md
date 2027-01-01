@@ -1,18 +1,25 @@
 # EvoDraw
 
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![CI](https://github.com/mexedine/EvoDraw/actions/workflows/build-debug-apk.yml/badge.svg) ![Platform](https://img.shields.io/badge/platform-Android-green.svg) ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF.svg) ![Version](https://img.shields.io/badge/version-2.0.0--alpha.1-orange.svg)
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![CI](https://github.com/mexedine/EvoDraw/actions/workflows/build-debug-apk.yml/badge.svg) ![Platform](https://img.shields.io/badge/platform-Android-green.svg) ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF.svg) ![Version](https://img.shields.io/badge/version-2.0.0--alpha.2-orange.svg)
 
 A customizable drawing app for Android, built entirely with Jetpack Compose. Sketch with expressive brushes, shape tools, and patterned canvases — then export, share, print, or save your work as an editable project.
 
-**Current version:** 2.0.0-alpha.1 · **Package:** `com.evodraw.app`
+**Current version:** 2.0.0-alpha.2 · **Package:** `com.evodraw.app`
+
+---
+
+## ⚠️ Important: Alpha Release Notes
+
+**This is an alpha build.** Expect bugs, missing features, and potential data loss.
+
+- **Builds are debug-signed** — not production-signed. You cannot update from Play Store or previous release APKs; you must uninstall first.
+- **Export your drawings before reinstalling/upgrading.** `.evodraw` project files, PNG/SVG/PDF exports — save them to a safe location (cloud, PC, external storage). The internal autosave *may not survive* an uninstall or major version bump.
+- **File format is evolving.** `.evodraw` v4 is current; v5 is planned for beta. Older files open, but new features may not round-trip perfectly.
+- **Report issues on GitHub** — include device, Android version, steps to reproduce, and a sample `.evodraw` file if possible.
+
+---
 
 ## Screenshots
-
-<!-- Drop screenshots/GIFs into docs/screenshots/ and uncomment the table below.
-| Canvas | Brushes | Customize |
-|---|---|---|
-| ![](docs/screenshots/canvas.png) | ![](docs/screenshots/brushes.png) | ![](docs/screenshots/customize.png) |
--->
 
 *Coming soon.*
 
@@ -107,7 +114,7 @@ cd EvoDraw
 # Run unit tests
 ./gradlew testDebugUnitTest
 
-# Build the debug APK
+# Build the debug APK (debug-signed)
 ./gradlew assembleDebug
 # Output: app/build/outputs/apk/debug/app-debug.apk
 
