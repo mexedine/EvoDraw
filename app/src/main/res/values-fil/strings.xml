@@ -330,4 +330,19 @@
     <string name="hue">Hue</string>
     <string name="saturation">Saturation</string>
     <string name="value">Value</string>
+    <string name="new_canvas">Bagong canvas</string>
+    <string name="choose_a_starting_size">Pumili ng panimulang laki</string>
+    <string name="width_px">Lapad (px)</string>
+    <string name="height_px">Taas (px)</string>
+    <string name="supported_dimensions">Suportadong sukat: 64 hanggang 8192 pixel bawat gilid.</string>
+    <string name="create_canvas">Gumawa ng canvas</string>
+    <string name="custom_size">Pasadyang laki</string>
+    <string name="brush_maker_title">Gumagawa ng brush</string>
+    <string name="brush_maker_name">Pangalan</string>
+    <string name="brush_maker_save">I-save</string>
+    <string name="brush_maker_reset">I-reset</string>
+    <string name="no_pressure">Walang presyon</string>
+    <string name="soft_pressure">Malambot na presyon</string>
+    <string name="pressure">Presyon</string>
+    <string name="layer_blend_opacity">%1$s · %2$d%%</string>
 </resources>

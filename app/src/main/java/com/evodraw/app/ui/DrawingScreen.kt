@@ -756,7 +756,7 @@ fun DrawingScreen(
             selectedColorArgb = state.selectedColorArgb,
             gradientColorArgb = state.gradientColorArgb,
             recentColors = state.recentColors,
-            recentBrushIds = state.recentBrushIds ?: emptyList(),
+            recentBrushIds = state.recentBrushIds,
             onAddRecentBrush = { viewModel.addRecentBrush(it) },
             canvasBgColor = Color(state.uiCustomization.canvasBackgroundArgb.toInt()),
             canvasPattern = state.uiCustomization.canvasPattern,
