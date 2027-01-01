@@ -81,8 +81,18 @@ android {
         unitTests.isReturnDefaultValues = true
         // Required for Robolectric (real Android resources/SharedPreferences in unit tests)
         unitTests.isIncludeAndroidResources = true
-        // Compose renders whole screens in headless UI tests; the default heap OOMs
-        unitTests.all { it.maxHeapSize = "2g" }
+        unitTests.all {
+            // Compose renders whole screens in headless UI tests; the default heap OOMs
+            it.maxHeapSize = "2g"
+            // Robolectric downloads its android-all jar at test time. repo1.maven.org rate-limits
+            // CI runners (HTTP 429) when several jobs fetch it in parallel, which fails every
+            // Robolectric test with MavenArtifactFetcher; the Google mirror serves it reliably.
+            it.systemProperty(
+                "robolectric.dependency.repo.url",
+                "https://maven-central.storage-download.googleapis.com/maven2"
+            )
+            it.systemProperty("robolectric.dependency.repo.id", "google-maven-central")
+        }
     }
 }
 

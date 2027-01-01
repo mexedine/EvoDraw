@@ -21,6 +21,10 @@ change as done while that suite is red.
   assertions on the screen underneath.
 - Never mutate a list held in `DrawingUiState` in place: `MutableStateFlow` conflates equal values,
   so an in-place append never emits and the live preview freezes.
+- Robolectric fetches its `android-all` jar at test time. `repo1.maven.org` returns HTTP 429 for CI
+  runners when several jobs fetch it at once and every Robolectric test then fails inside
+  `MavenArtifactFetcher`, so `app/build.gradle.kts` points `robolectric.dependency.repo.url` at the
+  Google Maven Central mirror. Keep that in place.
 - `captureToImage()` does not work under Robolectric (it waits for a window redraw that never
   happens). Use `printToString()` for the pixel bounds of the whole semantics tree when debugging a
   layout, and assert **bounds**, not just presence, for anything size related.
