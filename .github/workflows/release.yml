@@ -51,8 +51,8 @@ jobs:
             echo "No VERSION file and no version input; nothing to release."
             exit 0
           fi
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Version '$VERSION' is not MAJOR.MINOR.PATCH"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Version '$VERSION' is not valid SemVer (MAJOR.MINOR.PATCH[-prerelease][+build])"
             exit 1
           fi
           # Tag pushes are explicit release requests. For main pushes,
