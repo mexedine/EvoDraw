@@ -39,7 +39,7 @@ android {
     // release secrets and always builds the release variant.
     signingConfigs {
         create("release") {
-            System.getenv("EVODRAW_KEYSTORE_FILE")?.let { keystorePath ->
+            System.getenv("EVODRAW_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }?.let { keystorePath ->
                 storeFile = file(keystorePath)
                 storePassword = System.getenv("EVODRAW_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("EVODRAW_KEY_ALIAS")
@@ -56,7 +56,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = if (System.getenv("EVODRAW_KEYSTORE_FILE") != null) {
+            signingConfig = if (!System.getenv("EVODRAW_KEYSTORE_FILE").isNullOrBlank()) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
