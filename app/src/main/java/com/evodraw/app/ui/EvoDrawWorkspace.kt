@@ -158,7 +158,7 @@ fun EvoDrawWorkspaceChrome(
                             viewModel.setDrawMode(DrawMode.DRAW); panel = ChromePanelMode.NONE; onBrushStudio()
                         }
                         // Fixed width: fillMaxWidth() here would stretch the wrap-content rail to the full screen
-                        HorizontalDivider(Modifier.width(toolTouchSize.dp).padding(vertical = 4.dp), color = WMuted.copy(alpha = .25f))
+                        HorizontalDivider(Modifier.width(22.dp).padding(vertical = 4.dp), color = WMuted.copy(alpha = .25f))
                         val modes = SymmetryMode.entries
                         val idx = modes.indexOf(state.uiCustomization.symmetryMode).coerceAtLeast(0)
                         WTool(Icons.Rounded.Flip, "${stringResource(R.string.symmetry)}: ${stringResource(workspaceSymmetryLabel(state.uiCustomization.symmetryMode))}",
