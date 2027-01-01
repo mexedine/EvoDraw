@@ -381,7 +381,10 @@ fun DrawingCanvas(
                                     )
                                     val pos = screenToCanvas(pen.position)
                                     lastCanvasPos = pos
-                                    if (currentDrawMode == DrawMode.DRAW) {
+                                    if (selecting) {
+                                        onSelectionDragEnd(lastCanvasPos)
+                                        onSelectionDragStart(pos)
+                                    } else if (currentDrawMode == DrawMode.DRAW) {
                                         onStrokeStart(pos, pen.pressure, eraserTip)
                                     }
                                     pen.consume()
@@ -395,6 +398,13 @@ fun DrawingCanvas(
                                 else if (currentDrawMode == DrawMode.DRAW) onStrokeEnd()
                                 break
                             } else {
+                                if (currentDrawMode == DrawMode.DRAW) {
+                                    // Barrel button may be pressed/released mid-stroke
+                                    eraserTip = eraserTipFor(
+                                        isEraserContact = tracked.type == PointerType.Eraser,
+                                        barrelSecondaryPressed = isStylus && event.buttons.isPressed(14)
+                                    )
+                                }
                                 val nextCanvasPos = screenToCanvas(tracked.position)
                                 if (selecting) {
                                     onSelectionDragMove(nextCanvasPos)
