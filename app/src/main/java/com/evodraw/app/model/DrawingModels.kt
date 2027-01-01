@@ -146,7 +146,9 @@ data class UiCustomization(
     val pressureCurveExponent: Float = 1f,
     // Onion skinning: ghost of the layer below the active one while drawing
     val onionSkinEnabled: Boolean = false,
-    val onionSkinOpacity: Float = 0.35f
+    val onionSkinOpacity: Float = 0.35f,
+    /** Opacity for newly created layers (0 = fully transparent). */
+    val layerOpacity: Float = 1f
 )
 
 data class SoundAndTouchSettings(

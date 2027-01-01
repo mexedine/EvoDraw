@@ -38,6 +38,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.evodraw.app.R
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.StrokePoint
@@ -87,7 +89,7 @@ fun BrushMakerSheet(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("Brush maker", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.brush_maker_title), style = MaterialTheme.typography.titleLarge)
 
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -126,7 +128,7 @@ fun BrushMakerSheet(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Name") },
+                label = { Text(stringResource(R.string.brush_maker_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -214,11 +216,11 @@ fun BrushMakerSheet(
                         onSave(draft.copy(id = id, name = name.ifBlank { "Custom brush" }))
                     },
                     modifier = Modifier.weight(1f)
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.brush_maker_save)) }
                 if (initial.id.startsWith("user.")) {
-                    TextButton(onClick = { onDelete(initial.id) }) { Text("Delete") }
+                    TextButton(onClick = { onDelete(initial.id) }) { Text(stringResource(R.string.delete_generic)) }
                 }
-                TextButton(onClick = { draft = initial.copy(); name = initial.name }) { Text("Reset") }
+                TextButton(onClick = { draft = initial.copy(); name = initial.name }) { Text(stringResource(R.string.brush_maker_reset)) }
             }
         }
     }
@@ -288,18 +290,18 @@ private fun DynamicEditor(label: String, dynamic: DynamicSpec, onChange: (Dynami
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistChip(
                 onClick = { onChange(dynamic.copy(pressure = null)) },
-                label = { Text("No pressure") }
+                label = { Text(stringResource(R.string.no_pressure)) }
             )
             AssistChip(
                 onClick = { onChange(dynamic.copy(pressure = Curve(listOf(0.35f, 1f)))) },
-                label = { Text("Soft pressure") }
+                label = { Text(stringResource(R.string.soft_pressure)) }
             )
             AssistChip(
                 onClick = {
                     val low = pressure?.values?.firstOrNull() ?: 0.6f
                     onChange(dynamic.copy(pressure = Curve(listOf(low, 1f))))
                 },
-                label = { Text("Pressure") }
+                label = { Text(stringResource(R.string.pressure)) }
             )
         }
     }
