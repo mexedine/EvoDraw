@@ -115,6 +115,7 @@ import com.evodraw.app.io.AppRelease
 import com.evodraw.app.io.EvoGifEncoder
 import com.evodraw.app.io.EvoGifExport
 import com.evodraw.app.io.EvoPdfExporter
+import com.evodraw.app.io.EvoPsdExporter
 import com.evodraw.app.io.EvoPrintHelper
 import com.evodraw.app.io.SvgExporter
 import com.evodraw.app.model.BrushType
@@ -461,6 +462,30 @@ fun DrawingScreen(
                             showMessage(context.getString(R.string.exported_pdf_successfully))
                         }.onFailure { showMessage(context.getString(R.string.pdf_export_failed, it.message)) }
                     }
+                }
+            }
+        }
+    }
+
+    val exportPsdLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("image/vnd.adobe.photoshop")
+    ) { uri ->
+        if (uri != null) {
+            val layers = state.layers
+            val docW = state.documentSize.width
+            val docH = state.documentSize.height
+            val background = state.uiCustomization.canvasBackgroundArgb
+            val pattern = state.uiCustomization.canvasPattern
+            val guideSpacing = state.uiCustomization.guideSpacingPx
+            scope.launch(Dispatchers.IO) {
+                val result = EvoPsdExporter.writePsdToUri(
+                    context, uri, layers, docW, docH, background, pattern, guideSpacing
+                )
+                withContext(Dispatchers.Main) {
+                    result.onSuccess {
+                        viewModel.soundEngine.playSuccessChime()
+                        showMessage(context.getString(R.string.exported_psd_successfully))
+                    }.onFailure { showMessage(context.getString(R.string.psd_export_failed, it.message)) }
                 }
             }
         }
@@ -979,6 +1004,10 @@ fun DrawingScreen(
             onExportPdf = {
                 showExportImportSheet = false
                 exportPdfLauncher.launch(EvoFileManager.timestampName("EvoDraw", "pdf"))
+            },
+            onExportPsd = {
+                showExportImportSheet = false
+                exportPsdLauncher.launch(EvoFileManager.timestampName("EvoDraw", "psd"))
             },
             onExportGif = {
                 showExportImportSheet = false
