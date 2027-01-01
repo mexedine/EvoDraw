@@ -345,4 +345,8 @@
     <string name="soft_pressure">Soft pressure</string>
     <string name="pressure">Pressure</string>
     <string name="layer_blend_opacity">%1$s · %2$d%%</string>
+    <string name="psd_document">Layered PSD (Photoshop)</string>
+    <string name="psd_document_subtitle">Keeps every layer for editing in Photoshop-compatible apps</string>
+    <string name="exported_psd_successfully">Exported layered PSD successfully</string>
+    <string name="psd_export_failed">PSD export failed: %1$s</string>
 </resources>

@@ -73,6 +73,7 @@ fun ExportImportSheet(
     onExportJpegAs: () -> Unit,
     onExportSvg: () -> Unit,
     onExportPdf: () -> Unit,
+    onExportPsd: () -> Unit,
     onExportGif: () -> Unit,
     onExportProjectJson: () -> Unit,
     onShareProject: () -> Unit,
@@ -189,6 +190,19 @@ fun ExportImportSheet(
                             onClick = {
                                 onHapticTap()
                                 onExportPdf()
+                            }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                        )
+                        SheetActionRow(
+                            icon = Icons.Rounded.SaveAlt,
+                            title = stringResource(R.string.psd_document),
+                            subtitle = stringResource(R.string.psd_document_subtitle),
+                            onClick = {
+                                onHapticTap()
+                                onExportPsd()
                             }
                         )
                         HorizontalDivider(
