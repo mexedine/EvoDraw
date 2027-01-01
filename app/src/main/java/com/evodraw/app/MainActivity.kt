@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.ViewModelProvider
 import com.evodraw.app.ui.DrawingScreen
 import com.evodraw.app.ui.ProjectsScreen
-import com.evodraw.app.ui.theme.EvoDrawTheme
+import com.evodraw.app.ui.theme.EvoTheme
 import com.evodraw.app.viewmodel.DrawingViewModel
 
 class MainActivity : ComponentActivity() {
@@ -25,7 +25,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             val state by viewModel.uiState.collectAsState()
 
-            EvoDrawTheme(customization = state.uiCustomization) {
+            val ui = state.uiCustomization
+            EvoTheme(
+                preset = ui.themePreset,
+                accent = if (ui.useCustomAccent) androidx.compose.ui.graphics.Color(ui.customAccentArgb.toInt()) else com.evodraw.app.ui.theme.presetDefaultAccent(ui.themePreset),
+                fontOption = ui.fontOption,
+                textScale = ui.textScale
+            ) {
                 val projects by viewModel.libraryProjects.collectAsState()
                 if (state.homeVisible) {
                     ProjectsScreen(

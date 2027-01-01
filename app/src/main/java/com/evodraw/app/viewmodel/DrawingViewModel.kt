@@ -637,7 +637,7 @@ class DrawingViewModel @JvmOverloads constructor(
         prefsRepo.addRecentBrush(brushId)
         _uiState.update {
             val current = it.recentBrushIds
-            val updated = (brushId + current.filter { it != brushId }).take(5)
+            val updated = (listOf(brushId) + current.filter { it != brushId }).take(5)
             it.copy(recentBrushIds = updated)
         }
     }
