@@ -6,6 +6,7 @@ import com.evodraw.app.io.EvoProjectSerializer
 import com.evodraw.app.model.EvoProjectData
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
@@ -26,7 +27,7 @@ class AutoSaveRepository(context: Context) {
         // fsync the temp file, then replace atomically: a crash mid-save must never leave the
         // previous autosave deleted or a half-written file in its place
         FileOutputStream(tmpFile).use { out ->
-            out.write(json.toByteArray(Charsets.UTF_8))
+            out.write(json.toByteArray(StandardCharsets.UTF_8))
             out.fd.sync()
         }
         Files.move(
@@ -39,7 +40,7 @@ class AutoSaveRepository(context: Context) {
 
     fun load(): EvoProjectData? = runCatching {
         if (!file.exists() || file.length() > EvoFileManager.MAX_PROJECT_FILE_BYTES) return null
-        val text = file.readText(Charsets.UTF_8)
+        val text = file.readText(StandardCharsets.UTF_8)
         EvoProjectSerializer.deserialize(text).getOrThrow()
     }.getOrNull()
 
