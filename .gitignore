@@ -26,3 +26,4 @@ local.properties
 .openhands/
 .agents_tmp/
 >>>>>>> origin/main
+.kotlin/

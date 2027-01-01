@@ -65,6 +65,14 @@ jobs:
               exit 0
             fi
           fi
+          # SemVer pre-releases (2.0.0-alpha.3) must not claim "Latest"
+          if [[ "$VERSION" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+            echo "make_latest=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+            echo "make_latest=true" >> "$GITHUB_OUTPUT"
+          fi
           echo "skip=false" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
@@ -112,8 +120,8 @@ jobs:
             > Debug-signed build for sideloading: allow "Install unknown apps"
             > for your browser or file manager before installing.
           draft: false
-          prerelease: false
-          make_latest: true
+          prerelease: ${{ steps.version.outputs.prerelease }}
+          make_latest: ${{ steps.version.outputs.make_latest }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: EvoDraw-v${{ steps.version.outputs.version }}-debug.apk
