@@ -112,8 +112,8 @@ fun ProjectsScreen(
     var showSaveDialog by remember { mutableStateOf(false) }
     var showCanvasDialog by rememberSaveable { mutableStateOf(false) }
     var selectedCanvasPreset by rememberSaveable { mutableStateOf("portrait") }
-    var customCanvasWidth by rememberSaveable { mutableStateOf(initialCanvasSize.width.toString()) }
-    var customCanvasHeight by rememberSaveable { mutableStateOf(initialCanvasSize.height.toString()) }
+    var customCanvasWidth by remember(initialCanvasSize) { mutableStateOf(initialCanvasSize.width.toString()) }
+    var customCanvasHeight by remember(initialCanvasSize) { mutableStateOf(initialCanvasSize.height.toString()) }
     var renameTarget by remember { mutableStateOf<ProjectMeta?>(null) }
     var deleteTarget by remember { mutableStateOf<ProjectMeta?>(null) }
 
@@ -197,13 +197,13 @@ fun ProjectsScreen(
 
         AlertDialog(
             onDismissRequest = { showCanvasDialog = false },
-            title = { Text("New canvas") },
+            title = { Text(stringResource(R.string.new_canvas)) },
             text = {
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Choose a starting size", style = MaterialTheme.typography.labelLarge,
+                    Text(stringResource(R.string.choose_a_starting_size), style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                     canvasPresets.chunked(2).forEach { row ->
@@ -231,7 +231,7 @@ fun ProjectsScreen(
                                 value = customCanvasWidth,
                                 onValueChange = { customCanvasWidth = it.filter { char -> char.isDigit() }.take(4) },
                                 modifier = Modifier.weight(1f),
-                                label = { Text("Width (px)") },
+                                label = { Text(stringResource(R.string.width_px)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                             )
@@ -239,7 +239,7 @@ fun ProjectsScreen(
                                 value = customCanvasHeight,
                                 onValueChange = { customCanvasHeight = it.filter { char -> char.isDigit() }.take(4) },
                                 modifier = Modifier.weight(1f),
-                                label = { Text("Height (px)") },
+                                label = { Text(stringResource(R.string.height_px)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                             )
@@ -250,7 +250,7 @@ fun ProjectsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
 
-                    Text("Supported dimensions: 64 to 8192 pixels per side.",
+                    Text(stringResource(R.string.supported_dimensions),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -266,10 +266,10 @@ fun ProjectsScreen(
                             showCanvasDialog = false
                         }
                     }
-                ) { Text("Create canvas") }
+                ) { Text(stringResource(R.string.create_canvas)) }
             },
             dismissButton = {
-                TextButton(onClick = { showCanvasDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showCanvasDialog = false }) { Text(stringResource(R.string.cancel)) }
             }
         )
     }
@@ -403,7 +403,7 @@ private fun CanvasCustomPresetCard(selected: Boolean, onClick: () -> Unit) {
             Icon(Icons.Rounded.Edit, contentDescription = null)
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("Custom size", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Text(stringResource(R.string.custom_size), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                 Text(
                     "Set your own width and height",
                     style = MaterialTheme.typography.labelSmall,
