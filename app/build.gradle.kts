@@ -81,6 +81,8 @@ android {
         unitTests.isReturnDefaultValues = true
         // Required for Robolectric (real Android resources/SharedPreferences in unit tests)
         unitTests.isIncludeAndroidResources = true
+        // Compose renders whole screens in headless UI tests; the default heap OOMs
+        unitTests.all { it.maxHeapSize = "2g" }
     }
 }
 
@@ -103,6 +105,11 @@ dependencies {
     testImplementation(libs.org.json)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+
+    // Headless Compose UI tests run on Robolectric in the unit-test source set
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.androidx.ui.test.manifest)
 
     // The compose BOM must also be on the androidTest classpath, otherwise
     // ui-test-junit4 resolves without a version and lintDebug fails
