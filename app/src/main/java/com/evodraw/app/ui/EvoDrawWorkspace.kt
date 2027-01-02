@@ -108,6 +108,32 @@ fun EvoDrawWorkspaceChrome(
                                 .clip(RoundedCornerShape(12.dp))
                                 .clickable { viewModel.resetViewport() }
                         )
+                        if (kotlin.math.abs(state.rotationDegrees) >= 0.5f) {
+                            Surface(
+                                color = WSelected,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.padding(horizontal = 3.dp).clip(RoundedCornerShape(12.dp))
+                                    .clickable { viewModel.resetCanvasRotation() }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Refresh,
+                                        contentDescription = stringResource(R.string.reset_canvas_rotation),
+                                        modifier = Modifier.size(16.dp),
+                                        tint = WAccent
+                                    )
+                                    Text(
+                                        stringResource(R.string.canvas_rotation_degrees, state.rotationDegrees.roundToInt()),
+                                        color = WText,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            }
+                        }
                         WIcon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo), viewModel::undo, enabled = state.canUndo, size = iconTouchSize, imageSize = iconImageSize)
                         WIcon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo), viewModel::redo, enabled = state.canRedo, size = iconTouchSize, imageSize = iconImageSize)
                         WIcon(Icons.Rounded.IosShare, stringResource(R.string.export), onExport, size = iconTouchSize, imageSize = iconImageSize)

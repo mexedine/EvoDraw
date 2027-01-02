@@ -900,6 +900,12 @@ class DrawingViewModel @JvmOverloads constructor(
         _uiState.update { it.copy(zoom = 1f, panOffset = Offset.Zero, rotationDegrees = 0f) }
     }
 
+    /** Levels the canvas without changing its zoom or pan position. */
+    fun resetCanvasRotation() {
+        soundEngine.playTouchPress()
+        _uiState.update { it.copy(rotationDegrees = 0f) }
+    }
+
     fun setImportedBackgroundBitmap(bitmap: Bitmap?) {
         soundEngine.playSuccessChime()
         _uiState.update { it.copy(backgroundBitmap = bitmap) }
