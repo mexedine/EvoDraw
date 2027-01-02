@@ -6,6 +6,7 @@ import com.evodraw.app.model.BlendMode
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerType
@@ -40,8 +42,10 @@ import androidx.compose.ui.input.pointer.isPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import com.evodraw.app.io.EvoLayerBitmapCache
 import com.evodraw.app.model.Bounds
 import com.evodraw.app.model.CanvasPattern
@@ -81,6 +85,7 @@ fun DrawingCanvas(
     layers: List<Layer>,
     activeStroke: DrawStroke?,
     canvasBackgroundColor: Color,
+    workspaceBackgroundColor: Color = Color(0xFFE7E9EE),
     canvasPattern: CanvasPattern,
     guideSpacingPx: Float = 48f,
     backgroundBitmap: Bitmap?,
@@ -194,6 +199,7 @@ fun DrawingCanvas(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .background(workspaceBackgroundColor)
             .clipToBounds()
             .onSizeChanged { onCanvasSizeChanged(it) }
             .pointerInput(Unit) {
@@ -451,13 +457,13 @@ fun DrawingCanvas(
                 patternBitmap.value?.let { pb ->
                     drawImage(
                         image = pb,
-                        dstOffset = IntOffset(-48, -48),
-                        dstSize = IntSize((docW + 96f).roundToInt(), (docH + 96f).roundToInt())
+                        dstOffset = IntOffset.Zero,
+                        dstSize = IntSize(documentSize.width, documentSize.height)
                     )
                 } ?: drawRect(
                     color = canvasBackgroundColor,
-                    topLeft = Offset(-48f, -48f),
-                    size = Size(docW + 96f, docH + 96f)
+                    topLeft = Offset.Zero,
+                    size = Size(docW, docH)
                 )
 
                 if (imageBitmap != null) {
@@ -635,5 +641,45 @@ fun DrawingCanvas(
                 )
             }
         }
+        // Document frame: rendered in the same document-space transform as the paper and
+        // artwork, so it remains aligned during viewport navigation and never affects exports.
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("document-boundary")
+        ) {
+            val base = ViewportMath.fitScale(
+                size.width.toInt(), size.height.toInt(),
+                documentSize.width, documentSize.height
+            )
+            val offX = ViewportMath.centerOffsetX(size.width.toInt(), documentSize.width, base)
+            val offY = ViewportMath.centerOffsetY(size.height.toInt(), documentSize.height, base)
+            val totalScale = (base * zoom).coerceAtLeast(0.0001f)
+            val edgeColor = if (canvasBackgroundColor.luminance() > 0.5f) {
+                Color.Black.copy(alpha = 0.52f)
+            } else {
+                Color.White.copy(alpha = 0.72f)
+            }
+
+            withTransform({
+                translate(left = offX + panOffset.x, top = offY + panOffset.y)
+                scale(scaleX = totalScale, scaleY = totalScale, pivot = Offset.Zero)
+            }) {
+                val documentBounds = Size(documentSize.width.toFloat(), documentSize.height.toFloat())
+                // A soft outer edge separates the sheet from the surrounding workspace.
+                drawRect(
+                    color = Color.Black.copy(alpha = 0.16f),
+                    size = documentBounds,
+                    style = Stroke(width = 2.5.dp.toPx() / totalScale)
+                )
+                // The crisp inner edge remains visible on both light and dark paper.
+                drawRect(
+                    color = edgeColor,
+                    size = documentBounds,
+                    style = Stroke(width = 0.9.dp.toPx() / totalScale)
+                )
+            }
+        }
+
     }
 }

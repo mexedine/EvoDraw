@@ -641,6 +641,7 @@ fun DrawingScreen(
                 onionSkinEnabled = state.uiCustomization.onionSkinEnabled,
                 onionSkinOpacity = state.uiCustomization.onionSkinOpacity,
                 canvasBackgroundColor = Color(state.uiCustomization.canvasBackgroundArgb.toInt()),
+                workspaceBackgroundColor = MaterialTheme.colorScheme.surfaceVariant,
                 canvasPattern = state.uiCustomization.canvasPattern,
                 guideSpacingPx = state.uiCustomization.guideSpacingPx,
                 backgroundBitmap = state.backgroundBitmap,
