@@ -3,6 +3,7 @@ package com.evodraw.app.io
 import com.evodraw.app.model.BlendMode
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.CanvasPattern
+import com.evodraw.app.model.ImageTransform
 import com.evodraw.app.model.CanvasText
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.EvoProjectData
@@ -662,5 +663,42 @@ class EvoProjectSerializerTest {
         assertEquals(0xFFFFFFFFL, strokes[0].gradientColorArgb)
         assertEquals(BrushType.PEN, strokes[1].brushType)
         assertEquals(null, strokes[1].gradientColorArgb)
+    }
+
+    @Test
+    fun referenceTransformRoundTripsAndIsOmittedWhenIdentity() {
+        val base = EvoProjectData(
+            version = EvoProjectSerializer.CURRENT_VERSION,
+            canvasBackgroundArgb = 0xFFFFFFFFL,
+            canvasPattern = CanvasPattern.SOLID,
+            layers = listOf(Layer(id = 1L))
+        )
+        val identityJson = EvoProjectSerializer.serialize(base)
+        assertTrue(!identityJson.contains("backgroundTransform"))
+        assertEquals(
+            ImageTransform.IDENTITY,
+            EvoProjectSerializer.deserialize(identityJson).getOrThrow().imageTransform
+        )
+
+        val moved = base.copy(
+            imageTransform = ImageTransform(offsetX = 84.5f, offsetY = -42f, scale = 1.6f, rotationDeg = 12f)
+        )
+        val json = EvoProjectSerializer.serialize(moved)
+        assertTrue(json.contains("backgroundTransform"))
+        val decoded = EvoProjectSerializer.deserialize(json).getOrThrow()
+        assertEquals(84.5f, decoded.imageTransform.offsetX, 0.001f)
+        assertEquals(-42f, decoded.imageTransform.offsetY, 0.001f)
+        assertEquals(1.6f, decoded.imageTransform.scale, 0.001f)
+        assertEquals(12f, decoded.imageTransform.rotationDeg, 0.001f)
+    }
+
+
+    @Test
+    fun v6TransformSurvivesOutOfRangeValues() {
+        val raw = """{"format":"evodraw","version":6,"layers":[],"backgroundTransform":{"offsetX":999999.0,"offsetY":0.0,"scale":99.0,"rotationDeg":725.0}}"""
+        val decoded = EvoProjectSerializer.deserialize(raw).getOrThrow()
+        assertEquals(ImageTransform.MAX_OFFSET, decoded.imageTransform.offsetX, 0.001f)
+        assertEquals(ImageTransform.MAX_SCALE, decoded.imageTransform.scale, 0.001f)
+        assertEquals(5f, decoded.imageTransform.rotationDeg, 0.001f)
     }
 }

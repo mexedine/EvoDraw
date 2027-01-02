@@ -20,6 +20,69 @@ data class ZoomPan(
  * Screen position of a canvas point c is: screen = c * zoom + pan.
  */
 object ViewportMath {
+    /**
+     * Rotates ([x], [y]) around ([cx], [cy]) by [degrees] (clockwise on screen, y down).
+     * Purely numeric so the canvas transform and its inverse can be unit-tested together.
+     */
+    fun rotateAround(x: Float, y: Float, cx: Float, cy: Float, degrees: Float): Pair<Float, Float> {
+        if (degrees % 360f == 0f) return x to y
+        val rad = Math.toRadians(degrees.toDouble())
+        val cos = kotlin.math.cos(rad).toFloat()
+        val sin = kotlin.math.sin(rad).toFloat()
+        val dx = x - cx
+        val dy = y - cy
+        return (cx + dx * cos - dy * sin) to (cy + dx * sin + dy * cos)
+    }
+
+    /** Inverse of [rotateAround]: undoes the same rotation. */
+    fun unrotateAround(x: Float, y: Float, cx: Float, cy: Float, degrees: Float): Pair<Float, Float> =
+        rotateAround(x, y, cx, cy, -degrees)
+
+    /**
+     * Document point to screen point for a given zoom, pan and view rotation.
+     * Order: scale/zoom, pan, then rotate the whole canvas around the view center, so the
+     * rotation looks like the paper turning under a fixed pen.
+     */
+    fun docToScreen(
+        docX: Float,
+        docY: Float,
+        viewW: Int,
+        viewH: Int,
+        docW: Int,
+        docH: Int,
+        zoom: Float,
+        panX: Float,
+        panY: Float,
+        rotationDeg: Float
+    ): Pair<Float, Float> {
+        val base = fitScale(viewW, viewH, docW, docH)
+        val total = base * zoom
+        val sx = docX * total + centerOffsetX(viewW, docW, base) + panX
+        val sy = docY * total + centerOffsetY(viewH, docH, base) + panY
+        return rotateAround(sx, sy, viewW / 2f, viewH / 2f, rotationDeg)
+    }
+
+    /** Inverse of [docToScreen]: screen point back to document coordinates. */
+    fun screenToDoc(
+        screenX: Float,
+        screenY: Float,
+        viewW: Int,
+        viewH: Int,
+        docW: Int,
+        docH: Int,
+        zoom: Float,
+        panX: Float,
+        panY: Float,
+        rotationDeg: Float
+    ): Pair<Float, Float> {
+        val (rx, ry) = unrotateAround(screenX, screenY, viewW / 2f, viewH / 2f, rotationDeg)
+        val base = fitScale(viewW, viewH, docW, docH)
+        val total = base * zoom
+        if (total == 0f) return 0f to 0f
+        return ((rx - centerOffsetX(viewW, docW, base) - panX) / total) to
+            ((ry - centerOffsetY(viewH, docH, base) - panY) / total)
+    }
+
 
     /**
      * Scale that fits a document of [docW]×[docH] inside a view of [viewW]×[viewH]

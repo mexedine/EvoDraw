@@ -263,6 +263,7 @@ fun DrawingScreen(
             guideSpacingPx = state.uiCustomization.guideSpacingPx,
             backgroundBitmap = state.backgroundBitmap,
             backgroundImageAlpha = state.backgroundImageAlpha,
+            imageTransform = state.referenceTransform,
             includeBackground = includeBackground,
             context = context,
             maxEdgePx = cap
@@ -646,6 +647,7 @@ fun DrawingScreen(
                 guideSpacingPx = state.uiCustomization.guideSpacingPx,
                 backgroundBitmap = state.backgroundBitmap,
                 backgroundImageAlpha = state.backgroundImageAlpha,
+                imageTransform = state.referenceTransform,
                 zoom = state.zoom,
                 panOffset = state.panOffset,
                 rotationDegrees = state.rotationDegrees,

@@ -139,7 +139,8 @@ class BrushEngineBackendTest {
         val json = EvoProjectSerializer.serialize(project)
         val parsed = EvoProjectSerializer.deserialize(json).getOrThrow()
 
-        assertEquals(EvoProjectSerializer.CURRENT_VERSION, 5)
+        // v6 added the reference-image placement (backgroundTransform)
+        assertEquals(EvoProjectSerializer.CURRENT_VERSION, 6)
         assertEquals(spec.id, parsed.layers.single().strokes.single().brushId)
         assertEquals(spec.id, parsed.brushes.single().id)
 

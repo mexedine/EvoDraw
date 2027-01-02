@@ -8,6 +8,7 @@ import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.CanvasText
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.EvoProjectData
+import com.evodraw.app.model.ImageTransform
 import com.evodraw.app.model.Layer
 import com.evodraw.app.model.ShapeTool
 import com.evodraw.app.model.StrokePoint
@@ -15,7 +16,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object EvoProjectSerializer {
-    const val CURRENT_VERSION = 5
+    const val CURRENT_VERSION = 6
 
     fun serialize(project: EvoProjectData): String {
         val root = JSONObject()
@@ -27,6 +28,16 @@ object EvoProjectSerializer {
         root.put("canvasHeight", project.canvasHeight)
         if (project.backgroundImageBase64 != null) {
             root.put("backgroundImage", project.backgroundImageBase64)
+        }
+        // v6: reference-image placement; identity is omitted so old files stay byte-identical
+        val transform = project.imageTransform.sanitized()
+        if (!transform.isIdentity) {
+            root.put("backgroundTransform", JSONObject().apply {
+                put("offsetX", transform.offsetX.toDouble())
+                put("offsetY", transform.offsetY.toDouble())
+                put("scale", transform.scale.toDouble())
+                put("rotationDeg", transform.rotationDeg.toDouble())
+            })
         }
 
         val layersArray = JSONArray()
@@ -199,7 +210,15 @@ object EvoProjectSerializer {
                 canvasWidth = root.optInt("canvasWidth", 0).coerceAtLeast(0),
                 canvasHeight = root.optInt("canvasHeight", 0).coerceAtLeast(0),
                 backgroundImageBase64 = if (root.isNull("backgroundImage")) null else root.optString("backgroundImage", null),
-                brushes = brushes
+                brushes = brushes,
+                imageTransform = root.optJSONObject("backgroundTransform")?.let { t ->
+                    ImageTransform(
+                        offsetX = t.optDouble("offsetX", 0.0).toFloat(),
+                        offsetY = t.optDouble("offsetY", 0.0).toFloat(),
+                        scale = t.optDouble("scale", 1.0).toFloat(),
+                        rotationDeg = t.optDouble("rotationDeg", 0.0).toFloat()
+                    ).sanitized()
+                } ?: ImageTransform.IDENTITY
             )
         }
     }
