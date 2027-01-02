@@ -83,6 +83,7 @@ data class WorkspaceChromeState(
 
 private enum class ChromePanelMode { NONE, BRUSH, COLOR, LAYERS }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EvoDrawWorkspaceChrome(
     state: WorkspaceChromeState,
