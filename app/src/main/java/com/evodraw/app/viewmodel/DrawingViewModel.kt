@@ -21,7 +21,6 @@ import com.evodraw.app.io.EvoFileManager
 import com.evodraw.app.io.EvoProjectSerializer
 import com.evodraw.app.data.ColorBrand
 import com.evodraw.app.data.ColorBrandStore
-import com.evodraw.app.model.CanvasAnglePreset
 import com.evodraw.app.model.ImagePalette
 import com.evodraw.app.model.ImagePlacement
 import com.evodraw.app.model.ImageTransform
@@ -137,8 +136,6 @@ data class DrawingUiState(
     val referenceTransform: ImageTransform = ImageTransform.IDENTITY,
     // True while fingers grab the reference image instead of drawing on it
     val referenceEditing: Boolean = false,
-    // View-only paper tilt; strokes and exports stay axis-aligned
-    val canvasAngleDeg: Float = 0f,
     // User-saved colour bundles, usable app-wide
     val colorBrands: List<ColorBrand> = emptyList()
 ) {
@@ -1834,13 +1831,16 @@ class DrawingViewModel @JvmOverloads constructor(
     }
 
     // ---- Canvas angle (view-only paper tilt) ----
+    // Unified with the live viewport rotation: two-finger gestures, tilt presets, the
+    // angle chip and resetCanvasRotation all read/write the single `rotationDegrees`
+    // state, so presets and gestures can never drift apart again.
 
     fun setCanvasAngle(degrees: Float) {
-        _uiState.update { it.copy(canvasAngleDeg = CanvasAnglePreset.normalize(degrees)) }
+        _uiState.update { it.copy(rotationDegrees = ViewportMath.normalizeRotation(degrees)) }
     }
 
     fun rotateCanvasBy(deltaDegrees: Float) {
-        setCanvasAngle(_uiState.value.canvasAngleDeg + deltaDegrees)
+        setCanvasAngle(_uiState.value.rotationDegrees + deltaDegrees)
     }
 
     fun resetCanvasAngle() = setCanvasAngle(0f)
