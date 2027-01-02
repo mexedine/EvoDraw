@@ -1,5 +1,6 @@
 package com.evodraw.app.ui
 import com.evodraw.app.ui.theme.EvoTheme
+import com.evodraw.app.model.SymmetryMode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -24,5 +25,11 @@ class WorkspaceFocusDockTest {
         composeRule.onNodeWithContentDescription("Redo").assertIsDisplayed().assertIsNotEnabled()
         composeRule.onNodeWithContentDescription("Show interface").assertIsDisplayed().performClick()
         composeRule.runOnIdle { assertEquals(1, undoCount); assertEquals(0, redoCount); assertEquals(1, restoreCount) }
+    }
+    @Test
+    fun symmetryButtonTogglesOnAndOff() {
+        assertEquals(SymmetryMode.MIRROR_H, toggleWorkspaceSymmetry(SymmetryMode.NONE))
+        assertEquals(SymmetryMode.NONE, toggleWorkspaceSymmetry(SymmetryMode.MIRROR_H))
+        assertEquals(SymmetryMode.NONE, toggleWorkspaceSymmetry(SymmetryMode.RADIAL))
     }
 }

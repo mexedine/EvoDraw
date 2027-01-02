@@ -164,15 +164,7 @@ fun EvoDrawWorkspaceChrome(
                         WIcon(Icons.Rounded.IosShare, stringResource(R.string.export), onExport, size = iconTouchSize, imageSize = iconImageSize)
                         Box {
                             WIcon(Icons.Rounded.MoreVert, stringResource(R.string.more_options), { menu = true }, size = iconTouchSize, imageSize = iconImageSize)
-                            DropdownMenu(menu, { menu = false }) {
-                                DropdownMenuItem(text = { Text(stringResource(R.string.brush_studio)) }, onClick = { menu = false; onBrushStudio() })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.color_studio)) }, onClick = { menu = false; onColorStudio() })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.layers)) }, onClick = { menu = false; panel = ChromePanelMode.LAYERS })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.print)) }, onClick = { menu = false; onPrint() })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.clear_canvas)) }, onClick = { menu = false; onClear() })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.customize_workspace)) }, onClick = { menu = false; onSettings() })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.hide_interface)) }, onClick = { menu = false; visible = false })
-                            }
+
                         }
                     }
                 }
@@ -211,11 +203,14 @@ fun EvoDrawWorkspaceChrome(
                         }
                         // Fixed width: fillMaxWidth() here would stretch the wrap-content rail to the full screen
                         HorizontalDivider(Modifier.width(22.dp).padding(vertical = 4.dp), color = panelMuted.copy(alpha = .35f))
-                        val modes = SymmetryMode.entries
-                        val idx = modes.indexOf(state.uiCustomization.symmetryMode).coerceAtLeast(0)
-                        WTool(Icons.Rounded.Flip, "${stringResource(R.string.symmetry)}: ${stringResource(workspaceSymmetryLabel(state.uiCustomization.symmetryMode))}",
-                            state.uiCustomization.symmetryMode != SymmetryMode.NONE, size = toolTouchSize, imageSize = toolImageSize) {
-                            viewModel.selectSymmetry(modes[(idx + 1) % modes.size])
+                        WTool(
+                            Icons.Rounded.Flip,
+                            "${stringResource(R.string.symmetry)}: ${stringResource(workspaceSymmetryLabel(state.uiCustomization.symmetryMode))}",
+                            state.uiCustomization.symmetryMode != SymmetryMode.NONE,
+                            size = toolTouchSize,
+                            imageSize = toolImageSize
+                        ) {
+                            viewModel.selectSymmetry(toggleWorkspaceSymmetry(state.uiCustomization.symmetryMode))
                         }
                     }
                 }
@@ -480,7 +475,77 @@ fun EvoDrawWorkspaceChrome(
             )
         }
     }
+
+    if (menu) {
+        ModalBottomSheet(
+            onDismissRequest = { menu = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.customize_workspace), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    WorkspaceMenuTile(Icons.Rounded.Brush, stringResource(R.string.brush_studio), Modifier.weight(1f)) { menu = false; onBrushStudio() }
+                    WorkspaceMenuTile(Icons.Rounded.Palette, stringResource(R.string.color_studio), Modifier.weight(1f)) { menu = false; onColorStudio() }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    WorkspaceMenuTile(Icons.Rounded.Layers, stringResource(R.string.layers), Modifier.weight(1f)) { menu = false; panel = ChromePanelMode.LAYERS }
+                    WorkspaceMenuTile(Icons.Rounded.Print, stringResource(R.string.print), Modifier.weight(1f)) { menu = false; onPrint() }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    WorkspaceMenuTile(Icons.Rounded.Tune, stringResource(R.string.customize_workspace), Modifier.weight(1f)) { menu = false; onSettings() }
+                    WorkspaceMenuTile(Icons.Rounded.DeleteSweep, stringResource(R.string.clear_canvas), Modifier.weight(1f), destructive = true) { menu = false; onClear() }
+                }
+                WorkspaceMenuTile(Icons.Rounded.CloseFullscreen, stringResource(R.string.hide_interface), Modifier.fillMaxWidth()) {
+                    menu = false
+                    visible = false
+                }
+            }
+        }
+    }
 }
+
+@Composable
+private fun WorkspaceMenuTile(
+    icon: ImageVector,
+    title: String,
+    modifier: Modifier = Modifier,
+    destructive: Boolean = false,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(18.dp)
+    val container = if (destructive) MaterialTheme.colorScheme.errorContainer
+        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f)
+    val content = if (destructive) MaterialTheme.colorScheme.onErrorContainer
+        else MaterialTheme.colorScheme.onSurface
+    Surface(
+        modifier = modifier.heightIn(min = 66.dp).clip(shape).clickable(onClick = onClick),
+        shape = shape,
+        color = container,
+        tonalElevation = 1.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(shape = RoundedCornerShape(12.dp), color = content.copy(alpha = 0.08f), modifier = Modifier.size(38.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+                }
+            }
+            Text(title, color = content, style = MaterialTheme.typography.labelLarge, maxLines = 2)
+        }
+    }
+}
+
+internal fun toggleWorkspaceSymmetry(current: SymmetryMode): SymmetryMode =
+    if (current == SymmetryMode.NONE) SymmetryMode.MIRROR_H else SymmetryMode.NONE
 
 @Composable
 internal fun WorkspaceFocusDock(
