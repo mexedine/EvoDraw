@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.Base64
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -133,7 +134,9 @@ object StampGeometry {
 }
 
 /** Caches decoded texture mask bitmaps (alpha-only) keyed by maskId. Uses weak refs so the GC
- * can reclaim them under memory pressure. Assets live in assets/brushes/masks/{maskId}.png. */
+ * can reclaim them under memory pressure. Assets live in assets/brushes/masks/{maskId}.png.
+ * Supports both raw binary PNGs and base64-encoded PNG text files (common when assets are
+ * checked in as text). */
 object TextureMaskCache {
     private val cache = ConcurrentHashMap<String, WeakReference<Bitmap>>()
 
@@ -145,7 +148,18 @@ object TextureMaskCache {
         val assetPath = "brushes/masks/$cleanId.png"
         val bitmap = try {
             context.assets.open(assetPath).use { stream ->
-                BitmapFactory.decodeStream(stream)
+                val bytes = stream.readBytes()
+                // Detect base64 text assets (start with "iVBOR" which is base64 for PNG signature)
+                val decoded = if (bytes.size > 8 && bytes[0] == 'i'.code.toByte() && bytes[1] == 'V'.code.toByte()) {
+                    try {
+                        android.util.Base64.decode(bytes, android.util.Base64.DEFAULT)
+                    } catch (_: Exception) {
+                        bytes
+                    }
+                } else {
+                    bytes
+                }
+                BitmapFactory.decodeByteArray(decoded, 0, decoded.size)
             }
         } catch (e: Exception) {
             // Missing or corrupt asset: fall back to null (caller will use plain tip)

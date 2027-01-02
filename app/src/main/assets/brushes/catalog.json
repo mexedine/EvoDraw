@@ -1,4355 +1,4688 @@
 {
- "format": "evobrush-catalog",
- "version": 1,
- "brushes": [
-  {
-   "id": "builtin.ink.fine",
-   "name": "Ink Fine",
-   "version": 1,
-   "category": "INK",
-   "tags": [
-    "ink",
-    "fine"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 1.0,
-    "alpha": 1.0
-   },
-   "path": {
-    "spacing": 0.09,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.0,
-    "taperOut": 0.0,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.45,
-      0.85,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.ink.soft",
-   "name": "Ink Soft",
-   "version": 1,
-   "category": "INK",
-   "tags": [
-    "ink",
-    "soft"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.88,
-    "alpha": 1.0
-   },
-   "path": {
-    "spacing": 0.12,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.0,
-    "taperOut": 0.0,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.45,
-      0.85,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.ink.bold",
-   "name": "Ink Bold",
-   "version": 1,
-   "category": "INK",
-   "tags": [
-    "ink",
-    "bold"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.76,
-    "alpha": 1.0
-   },
-   "path": {
-    "spacing": 0.15,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.0,
-    "taperOut": 0.0,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.45,
-      0.85,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.ink.dry",
-   "name": "Ink Dry",
-   "version": 1,
-   "category": "INK",
-   "tags": [
-    "ink",
-    "dry"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.64,
-    "alpha": 1.0
-   },
-   "path": {
-    "spacing": 0.18,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.0,
-    "taperOut": 0.0,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.45,
-      0.85,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.ink.wet",
-   "name": "Ink Wet",
-   "version": 1,
-   "category": "INK",
-   "tags": [
-    "ink",
-    "wet"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.52,
-    "alpha": 1.0
-   },
-   "path": {
-    "spacing": 0.21,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.0,
-    "taperOut": 0.0,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.45,
-      0.85,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.ink.chisel",
-   "name": "Ink Chisel",
-   "version": 1,
-   "category": "INK",
-   "tags": [
-    "ink",
-    "chisel"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.4,
-    "alpha": 1.0
-   },
-   "path": {
-    "spacing": 0.24,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.0,
-    "taperOut": 0.0,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.45,
-      0.85,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.ink.tapered",
-   "name": "Ink Tapered",
-   "version": 1,
-   "category": "INK",
-   "tags": [
-    "ink",
-    "tapered"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.28,
-    "alpha": 1.0
-   },
-   "path": {
-    "spacing": 0.27,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.05,
-    "taperOut": 0.18,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.45,
-      0.85,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.ink.jitter",
-   "name": "Ink Jitter",
-   "version": 1,
-   "category": "INK",
-   "tags": [
-    "ink",
-    "jitter"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.16000000000000003,
-    "alpha": 1.0
-   },
-   "path": {
-    "spacing": 0.3,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.0,
-    "taperOut": 0.0,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.45,
-      0.85,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.pencil.fine",
-   "name": "Pencil Fine",
-   "version": 1,
-   "category": "PENCIL",
-   "tags": [
-    "pencil",
-    "fine"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 0.9,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.35,
-    "alpha": 0.92
-   },
-   "path": {
-    "spacing": 0.12,
-    "minSpacingPx": 0.7,
-    "taperIn": 0.0,
-    "taperOut": 0.12,
-    "scatterRadius": 0.05,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.9,
-     "pressure": [
-      0.5,
-      0.8,
-      1.0
-     ],
-     "velocity": [
-      1.0,
-      0.8,
-      0.6
-     ],
-     "random": 0.08
-    },
-    "flow": {
-     "base": 0.85,
-     "pressure": [
-      0.6,
-      0.9,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.pencil.soft",
-   "name": "Pencil Soft",
-   "version": 1,
-   "category": "PENCIL",
-   "tags": [
-    "pencil",
-    "soft"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 0.9,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.39999999999999997,
-    "alpha": 0.92
-   },
-   "path": {
-    "spacing": 0.13999999999999999,
-    "minSpacingPx": 0.7,
-    "taperIn": 0.0,
-    "taperOut": 0.12,
-    "scatterRadius": 0.05,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.9,
-     "pressure": [
-      0.5,
-      0.8,
-      1.0
-     ],
-     "velocity": [
-      1.0,
-      0.8,
-      0.6
-     ],
-     "random": 0.08
-    },
-    "flow": {
-     "base": 0.85,
-     "pressure": [
-      0.6,
-      0.9,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.pencil.bold",
-   "name": "Pencil Bold",
-   "version": 1,
-   "category": "PENCIL",
-   "tags": [
-    "pencil",
-    "bold"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 0.9,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.44999999999999996,
-    "alpha": 0.92
-   },
-   "path": {
-    "spacing": 0.16,
-    "minSpacingPx": 0.7,
-    "taperIn": 0.0,
-    "taperOut": 0.12,
-    "scatterRadius": 0.05,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.9,
-     "pressure": [
-      0.5,
-      0.8,
-      1.0
-     ],
-     "velocity": [
-      1.0,
-      0.8,
-      0.6
-     ],
-     "random": 0.08
-    },
-    "flow": {
-     "base": 0.85,
-     "pressure": [
-      0.6,
-      0.9,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.pencil.dry",
-   "name": "Pencil Dry",
-   "version": 1,
-   "category": "PENCIL",
-   "tags": [
-    "pencil",
-    "dry"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 0.9,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.5,
-    "alpha": 0.92
-   },
-   "path": {
-    "spacing": 0.18,
-    "minSpacingPx": 0.7,
-    "taperIn": 0.0,
-    "taperOut": 0.12,
-    "scatterRadius": 0.05,
-    "scatterCount": 2,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.9,
-     "pressure": [
-      0.5,
-      0.8,
-      1.0
-     ],
-     "velocity": [
-      1.0,
-      0.8,
-      0.6
-     ],
-     "random": 0.18
-    },
-    "flow": {
-     "base": 0.85,
-     "pressure": [
-      0.6,
-      0.9,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.pencil.wet",
-   "name": "Pencil Wet",
-   "version": 1,
-   "category": "PENCIL",
-   "tags": [
-    "pencil",
-    "wet"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 0.9,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.55,
-    "alpha": 0.92
-   },
-   "path": {
-    "spacing": 0.2,
-    "minSpacingPx": 0.7,
-    "taperIn": 0.0,
-    "taperOut": 0.12,
-    "scatterRadius": 0.05,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.9,
-     "pressure": [
-      0.5,
-      0.8,
-      1.0
-     ],
-     "velocity": [
-      1.0,
-      0.8,
-      0.6
-     ],
-     "random": 0.08
-    },
-    "flow": {
-     "base": 0.85,
-     "pressure": [
-      0.6,
-      0.9,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.pencil.chisel",
-   "name": "Pencil Chisel",
-   "version": 1,
-   "category": "PENCIL",
-   "tags": [
-    "pencil",
-    "chisel"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 0.9,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.6,
-    "alpha": 0.92
-   },
-   "path": {
-    "spacing": 0.22,
-    "minSpacingPx": 0.7,
-    "taperIn": 0.0,
-    "taperOut": 0.12,
-    "scatterRadius": 0.05,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.9,
-     "pressure": [
-      0.5,
-      0.8,
-      1.0
-     ],
-     "velocity": [
-      1.0,
-      0.8,
-      0.6
-     ],
-     "random": 0.08
-    },
-    "flow": {
-     "base": 0.85,
-     "pressure": [
-      0.6,
-      0.9,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.pencil.tapered",
-   "name": "Pencil Tapered",
-   "version": 1,
-   "category": "PENCIL",
-   "tags": [
-    "pencil",
-    "tapered"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 0.9,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.65,
-    "alpha": 0.92
-   },
-   "path": {
-    "spacing": 0.24,
-    "minSpacingPx": 0.7,
-    "taperIn": 0.0,
-    "taperOut": 0.12,
-    "scatterRadius": 0.05,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.9,
-     "pressure": [
-      0.5,
-      0.8,
-      1.0
-     ],
-     "velocity": [
-      1.0,
-      0.8,
-      0.6
-     ],
-     "random": 0.08
-    },
-    "flow": {
-     "base": 0.85,
-     "pressure": [
-      0.6,
-      0.9,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.pencil.jitter",
-   "name": "Pencil Jitter",
-   "version": 1,
-   "category": "PENCIL",
-   "tags": [
-    "pencil",
-    "jitter"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 0.9,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.7,
-    "alpha": 0.92
-   },
-   "path": {
-    "spacing": 0.26,
-    "minSpacingPx": 0.7,
-    "taperIn": 0.0,
-    "taperOut": 0.12,
-    "scatterRadius": 0.05,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.9,
-     "pressure": [
-      0.5,
-      0.8,
-      1.0
-     ],
-     "velocity": [
-      1.0,
-      0.8,
-      0.6
-     ],
-     "random": 0.08
-    },
-    "flow": {
-     "base": 0.85,
-     "pressure": [
-      0.6,
-      0.9,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.marker.fine",
-   "name": "Marker Fine",
-   "version": 1,
-   "category": "MARKER",
-   "tags": [
-    "marker",
-    "fine"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.05,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.9,
-    "alpha": 0.85
-   },
-   "path": {
-    "spacing": 0.06,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.05,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.92,
-      0.97,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 0.9
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.marker.soft",
-   "name": "Marker Soft",
-   "version": 1,
-   "category": "MARKER",
-   "tags": [
-    "marker",
-    "soft"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.05,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.85,
-    "alpha": 0.85
-   },
-   "path": {
-    "spacing": 0.06,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.05,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.92,
-      0.97,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 0.9
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.marker.bold",
-   "name": "Marker Bold",
-   "version": 1,
-   "category": "MARKER",
-   "tags": [
-    "marker",
-    "bold"
-   ],
-   "tip": {
-    "shape": "ROUNDED_RECT",
-    "size": 1.05,
-    "aspect": 2.4,
-    "angle": 38.0,
-    "roundness": 0.15,
-    "hardness": 0.8,
-    "alpha": 0.85
-   },
-   "path": {
-    "spacing": 0.06,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.05,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.92,
-      0.97,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 0.9
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.marker.dry",
-   "name": "Marker Dry",
-   "version": 1,
-   "category": "MARKER",
-   "tags": [
-    "marker",
-    "dry"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.05,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.75,
-    "alpha": 0.85
-   },
-   "path": {
-    "spacing": 0.06,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.05,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.92,
-      0.97,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 0.9
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.marker.wet",
-   "name": "Marker Wet",
-   "version": 1,
-   "category": "MARKER",
-   "tags": [
-    "marker",
-    "wet"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.05,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.7,
-    "alpha": 0.85
-   },
-   "path": {
-    "spacing": 0.06,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.05,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.92,
-      0.97,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 0.9
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.marker.chisel",
-   "name": "Marker Chisel",
-   "version": 1,
-   "category": "MARKER",
-   "tags": [
-    "marker",
-    "chisel"
-   ],
-   "tip": {
-    "shape": "ROUNDED_RECT",
-    "size": 1.05,
-    "aspect": 2.4,
-    "angle": 38.0,
-    "roundness": 0.15,
-    "hardness": 0.65,
-    "alpha": 0.85
-   },
-   "path": {
-    "spacing": 0.06,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.05,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.92,
-      0.97,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 0.9
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.marker.tapered",
-   "name": "Marker Tapered",
-   "version": 1,
-   "category": "MARKER",
-   "tags": [
-    "marker",
-    "tapered"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.05,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.6,
-    "alpha": 0.85
-   },
-   "path": {
-    "spacing": 0.06,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.05,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.92,
-      0.97,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 0.9
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.marker.jitter",
-   "name": "Marker Jitter",
-   "version": 1,
-   "category": "MARKER",
-   "tags": [
-    "marker",
-    "jitter"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.05,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.55,
-    "alpha": 0.85
-   },
-   "path": {
-    "spacing": 0.06,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.05,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.92,
-      0.97,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 0.9
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.paint.fine",
-   "name": "Paint Fine",
-   "version": 1,
-   "category": "PAINT",
-   "tags": [
-    "paint",
-    "fine"
-   ],
-   "tip": {
-    "shape": "ELLIPSE",
-    "size": 1.25,
-    "aspect": 1.7,
-    "angle": -25.0,
-    "roundness": 1.0,
-    "hardness": 0.45,
-    "alpha": 0.8
-   },
-   "path": {
-    "spacing": 0.11,
-    "minSpacingPx": 0.8,
-    "taperIn": 0.04,
-    "taperOut": 0.1,
-    "scatterRadius": 0.12,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.2,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.75,
-      0.95,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "flow": {
-     "base": 0.7,
-     "random": 0.15
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 0.85,
-    "buildup": true
-   }
-  },
-  {
-   "id": "builtin.paint.soft",
-   "name": "Paint Soft",
-   "version": 1,
-   "category": "PAINT",
-   "tags": [
-    "paint",
-    "soft"
-   ],
-   "tip": {
-    "shape": "ELLIPSE",
-    "size": 1.25,
-    "aspect": 1.7,
-    "angle": -19.0,
-    "roundness": 1.0,
-    "hardness": 0.5,
-    "alpha": 0.8
-   },
-   "path": {
-    "spacing": 0.11,
-    "minSpacingPx": 0.8,
-    "taperIn": 0.04,
-    "taperOut": 0.1,
-    "scatterRadius": 0.12,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.2,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.75,
-      0.95,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "flow": {
-     "base": 0.7,
-     "random": 0.15
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 0.85,
-    "buildup": true
-   }
-  },
-  {
-   "id": "builtin.paint.bold",
-   "name": "Paint Bold",
-   "version": 1,
-   "category": "PAINT",
-   "tags": [
-    "paint",
-    "bold"
-   ],
-   "tip": {
-    "shape": "ELLIPSE",
-    "size": 1.25,
-    "aspect": 1.7,
-    "angle": -13.0,
-    "roundness": 1.0,
-    "hardness": 0.55,
-    "alpha": 0.8
-   },
-   "path": {
-    "spacing": 0.11,
-    "minSpacingPx": 0.8,
-    "taperIn": 0.04,
-    "taperOut": 0.1,
-    "scatterRadius": 0.12,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.2,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.75,
-      0.95,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "flow": {
-     "base": 0.7,
-     "random": 0.15
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 0.85,
-    "buildup": true
-   }
-  },
-  {
-   "id": "builtin.paint.dry",
-   "name": "Paint Dry",
-   "version": 1,
-   "category": "PAINT",
-   "tags": [
-    "paint",
-    "dry"
-   ],
-   "tip": {
-    "shape": "ELLIPSE",
-    "size": 1.25,
-    "aspect": 1.7,
-    "angle": -7.0,
-    "roundness": 1.0,
-    "hardness": 0.6000000000000001,
-    "alpha": 0.8
-   },
-   "path": {
-    "spacing": 0.11,
-    "minSpacingPx": 0.8,
-    "taperIn": 0.04,
-    "taperOut": 0.1,
-    "scatterRadius": 0.12,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.2,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.75,
-      0.95,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "flow": {
-     "base": 0.7,
-     "random": 0.15
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 0.85,
-    "buildup": true
-   }
-  },
-  {
-   "id": "builtin.paint.wet",
-   "name": "Paint Wet",
-   "version": 1,
-   "category": "PAINT",
-   "tags": [
-    "paint",
-    "wet"
-   ],
-   "tip": {
-    "shape": "ELLIPSE",
-    "size": 1.25,
-    "aspect": 1.7,
-    "angle": -1.0,
-    "roundness": 1.0,
-    "hardness": 0.65,
-    "alpha": 0.8
-   },
-   "path": {
-    "spacing": 0.11,
-    "minSpacingPx": 0.8,
-    "taperIn": 0.04,
-    "taperOut": 0.1,
-    "scatterRadius": 0.12,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.2,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.75,
-      0.95,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "flow": {
-     "base": 0.7,
-     "random": 0.15
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "MULTIPLY",
-    "flow": 0.85,
-    "buildup": true
-   }
-  },
-  {
-   "id": "builtin.paint.chisel",
-   "name": "Paint Chisel",
-   "version": 1,
-   "category": "PAINT",
-   "tags": [
-    "paint",
-    "chisel"
-   ],
-   "tip": {
-    "shape": "ELLIPSE",
-    "size": 1.25,
-    "aspect": 1.7,
-    "angle": 5.0,
-    "roundness": 1.0,
-    "hardness": 0.7,
-    "alpha": 0.8
-   },
-   "path": {
-    "spacing": 0.11,
-    "minSpacingPx": 0.8,
-    "taperIn": 0.04,
-    "taperOut": 0.1,
-    "scatterRadius": 0.12,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.2,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.75,
-      0.95,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "flow": {
-     "base": 0.7,
-     "random": 0.15
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 0.85,
-    "buildup": true
-   }
-  },
-  {
-   "id": "builtin.paint.tapered",
-   "name": "Paint Tapered",
-   "version": 1,
-   "category": "PAINT",
-   "tags": [
-    "paint",
-    "tapered"
-   ],
-   "tip": {
-    "shape": "ELLIPSE",
-    "size": 1.25,
-    "aspect": 1.7,
-    "angle": 11.0,
-    "roundness": 1.0,
-    "hardness": 0.75,
-    "alpha": 0.8
-   },
-   "path": {
-    "spacing": 0.11,
-    "minSpacingPx": 0.8,
-    "taperIn": 0.04,
-    "taperOut": 0.1,
-    "scatterRadius": 0.12,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.2,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.75,
-      0.95,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "flow": {
-     "base": 0.7,
-     "random": 0.15
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 0.85,
-    "buildup": true
-   }
-  },
-  {
-   "id": "builtin.paint.jitter",
-   "name": "Paint Jitter",
-   "version": 1,
-   "category": "PAINT",
-   "tags": [
-    "paint",
-    "jitter"
-   ],
-   "tip": {
-    "shape": "ELLIPSE",
-    "size": 1.25,
-    "aspect": 1.7,
-    "angle": 17.0,
-    "roundness": 1.0,
-    "hardness": 0.8,
-    "alpha": 0.8
-   },
-   "path": {
-    "spacing": 0.11,
-    "minSpacingPx": 0.8,
-    "taperIn": 0.04,
-    "taperOut": 0.1,
-    "scatterRadius": 0.12,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.2,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.75,
-      0.95,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "flow": {
-     "base": 0.7,
-     "random": 0.15
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 0.85,
-    "buildup": true
-   }
-  },
-  {
-   "id": "builtin.airbrush.fine",
-   "name": "Airbrush Fine",
-   "version": 1,
-   "category": "AIRBRUSH",
-   "tags": [
-    "airbrush",
-    "fine"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.4,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.05,
-    "alpha": 0.35
-   },
-   "path": {
-    "spacing": 0.045,
-    "minSpacingPx": 0.5,
-    "taperIn": 0.08,
-    "taperOut": 0.2,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.8,
-      0.95,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "flow": {
-     "base": 0.55,
-     "pressure": [
-      0.7,
-      0.9,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.airbrush.soft",
-   "name": "Airbrush Soft",
-   "version": 1,
-   "category": "AIRBRUSH",
-   "tags": [
-    "airbrush",
-    "soft"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.5,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.05,
-    "alpha": 0.35
-   },
-   "path": {
-    "spacing": 0.045,
-    "minSpacingPx": 0.5,
-    "taperIn": 0.08,
-    "taperOut": 0.2,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.8,
-      0.95,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "flow": {
-     "base": 0.55,
-     "pressure": [
-      0.7,
-      0.9,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.airbrush.bold",
-   "name": "Airbrush Bold",
-   "version": 1,
-   "category": "AIRBRUSH",
-   "tags": [
-    "airbrush",
-    "bold"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.5999999999999999,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.05,
-    "alpha": 0.35
-   },
-   "path": {
-    "spacing": 0.045,
-    "minSpacingPx": 0.5,
-    "taperIn": 0.08,
-    "taperOut": 0.2,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.8,
-      0.95,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "flow": {
-     "base": 0.55,
-     "pressure": [
-      0.7,
-      0.9,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.airbrush.dry",
-   "name": "Airbrush Dry",
-   "version": 1,
-   "category": "AIRBRUSH",
-   "tags": [
-    "airbrush",
-    "dry"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.7,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.05,
-    "alpha": 0.35
-   },
-   "path": {
-    "spacing": 0.045,
-    "minSpacingPx": 0.5,
-    "taperIn": 0.08,
-    "taperOut": 0.2,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.8,
-      0.95,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "flow": {
-     "base": 0.55,
-     "pressure": [
-      0.7,
-      0.9,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.airbrush.wet",
-   "name": "Airbrush Wet",
-   "version": 1,
-   "category": "AIRBRUSH",
-   "tags": [
-    "airbrush",
-    "wet"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.7999999999999998,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.05,
-    "alpha": 0.35
-   },
-   "path": {
-    "spacing": 0.045,
-    "minSpacingPx": 0.5,
-    "taperIn": 0.08,
-    "taperOut": 0.2,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.8,
-      0.95,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "flow": {
-     "base": 0.55,
-     "pressure": [
-      0.7,
-      0.9,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.airbrush.chisel",
-   "name": "Airbrush Chisel",
-   "version": 1,
-   "category": "AIRBRUSH",
-   "tags": [
-    "airbrush",
-    "chisel"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.9,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.05,
-    "alpha": 0.35
-   },
-   "path": {
-    "spacing": 0.045,
-    "minSpacingPx": 0.5,
-    "taperIn": 0.08,
-    "taperOut": 0.2,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.8,
-      0.95,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "flow": {
-     "base": 0.55,
-     "pressure": [
-      0.7,
-      0.9,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.airbrush.tapered",
-   "name": "Airbrush Tapered",
-   "version": 1,
-   "category": "AIRBRUSH",
-   "tags": [
-    "airbrush",
-    "tapered"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 2.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.05,
-    "alpha": 0.35
-   },
-   "path": {
-    "spacing": 0.045,
-    "minSpacingPx": 0.5,
-    "taperIn": 0.08,
-    "taperOut": 0.2,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.8,
-      0.95,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "flow": {
-     "base": 0.55,
-     "pressure": [
-      0.7,
-      0.9,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.airbrush.jitter",
-   "name": "Airbrush Jitter",
-   "version": 1,
-   "category": "AIRBRUSH",
-   "tags": [
-    "airbrush",
-    "jitter"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 2.1,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.05,
-    "alpha": 0.35
-   },
-   "path": {
-    "spacing": 0.045,
-    "minSpacingPx": 0.5,
-    "taperIn": 0.08,
-    "taperOut": 0.2,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.8,
-      0.95,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "flow": {
-     "base": 0.55,
-     "pressure": [
-      0.7,
-      0.9,
-      1.0
-     ],
-     "random": 0.05
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.charcoal.fine",
-   "name": "Charcoal Fine",
-   "version": 1,
-   "category": "CHARCOAL",
-   "tags": [
-    "charcoal",
-    "fine"
-   ],
-   "tip": {
-    "shape": "POLYGON",
-    "size": 1.1,
-    "aspect": 1.2,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.25,
-    "alpha": 0.75,
-    "sides": 5
-   },
-   "path": {
-    "spacing": 0.14,
-    "minSpacingPx": 0.9,
-    "taperIn": 0.0,
-    "taperOut": 0.15,
-    "scatterRadius": 0.22,
-    "scatterCount": 2,
-    "jitterAlongPath": 0.35,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "pressure": [
-      0.6,
-      0.85,
-      1.0
-     ],
-     "random": 0.22
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 0.9
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.charcoal.soft",
-   "name": "Charcoal Soft",
-   "version": 1,
-   "category": "CHARCOAL",
-   "tags": [
-    "charcoal",
-    "soft"
-   ],
-   "tip": {
-    "shape": "POLYGON",
-    "size": 1.1,
-    "aspect": 1.2,
-    "angle": 12.0,
-    "roundness": 1.0,
-    "hardness": 0.25,
-    "alpha": 0.75,
-    "sides": 6
-   },
-   "path": {
-    "spacing": 0.14,
-    "minSpacingPx": 0.9,
-    "taperIn": 0.0,
-    "taperOut": 0.15,
-    "scatterRadius": 0.22,
-    "scatterCount": 2,
-    "jitterAlongPath": 0.35,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "pressure": [
-      0.6,
-      0.85,
-      1.0
-     ],
-     "random": 0.22
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 0.9
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.charcoal.bold",
-   "name": "Charcoal Bold",
-   "version": 1,
-   "category": "CHARCOAL",
-   "tags": [
-    "charcoal",
-    "bold"
-   ],
-   "tip": {
-    "shape": "POLYGON",
-    "size": 1.1,
-    "aspect": 1.2,
-    "angle": 24.0,
-    "roundness": 1.0,
-    "hardness": 0.25,
-    "alpha": 0.75,
-    "sides": 7
-   },
-   "path": {
-    "spacing": 0.14,
-    "minSpacingPx": 0.9,
-    "taperIn": 0.0,
-    "taperOut": 0.15,
-    "scatterRadius": 0.22,
-    "scatterCount": 2,
-    "jitterAlongPath": 0.35,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "pressure": [
-      0.6,
-      0.85,
-      1.0
-     ],
-     "random": 0.22
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 0.9
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.charcoal.dry",
-   "name": "Charcoal Dry",
-   "version": 1,
-   "category": "CHARCOAL",
-   "tags": [
-    "charcoal",
-    "dry"
-   ],
-   "tip": {
-    "shape": "POLYGON",
-    "size": 1.1,
-    "aspect": 1.2,
-    "angle": 36.0,
-    "roundness": 1.0,
-    "hardness": 0.25,
-    "alpha": 0.75,
-    "sides": 8
-   },
-   "path": {
-    "spacing": 0.14,
-    "minSpacingPx": 0.9,
-    "taperIn": 0.0,
-    "taperOut": 0.15,
-    "scatterRadius": 0.22,
-    "scatterCount": 2,
-    "jitterAlongPath": 0.35,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "pressure": [
-      0.6,
-      0.85,
-      1.0
-     ],
-     "random": 0.22
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 0.9
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.charcoal.wet",
-   "name": "Charcoal Wet",
-   "version": 1,
-   "category": "CHARCOAL",
-   "tags": [
-    "charcoal",
-    "wet"
-   ],
-   "tip": {
-    "shape": "POLYGON",
-    "size": 1.1,
-    "aspect": 1.2,
-    "angle": 48.0,
-    "roundness": 1.0,
-    "hardness": 0.25,
-    "alpha": 0.75,
-    "sides": 5
-   },
-   "path": {
-    "spacing": 0.14,
-    "minSpacingPx": 0.9,
-    "taperIn": 0.0,
-    "taperOut": 0.15,
-    "scatterRadius": 0.22,
-    "scatterCount": 2,
-    "jitterAlongPath": 0.35,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "pressure": [
-      0.6,
-      0.85,
-      1.0
-     ],
-     "random": 0.22
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 0.9
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.charcoal.chisel",
-   "name": "Charcoal Chisel",
-   "version": 1,
-   "category": "CHARCOAL",
-   "tags": [
-    "charcoal",
-    "chisel"
-   ],
-   "tip": {
-    "shape": "POLYGON",
-    "size": 1.1,
-    "aspect": 1.2,
-    "angle": 60.0,
-    "roundness": 1.0,
-    "hardness": 0.25,
-    "alpha": 0.75,
-    "sides": 6
-   },
-   "path": {
-    "spacing": 0.14,
-    "minSpacingPx": 0.9,
-    "taperIn": 0.0,
-    "taperOut": 0.15,
-    "scatterRadius": 0.22,
-    "scatterCount": 2,
-    "jitterAlongPath": 0.35,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "pressure": [
-      0.6,
-      0.85,
-      1.0
-     ],
-     "random": 0.22
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 0.9
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.charcoal.tapered",
-   "name": "Charcoal Tapered",
-   "version": 1,
-   "category": "CHARCOAL",
-   "tags": [
-    "charcoal",
-    "tapered"
-   ],
-   "tip": {
-    "shape": "POLYGON",
-    "size": 1.1,
-    "aspect": 1.2,
-    "angle": 72.0,
-    "roundness": 1.0,
-    "hardness": 0.25,
-    "alpha": 0.75,
-    "sides": 7
-   },
-   "path": {
-    "spacing": 0.14,
-    "minSpacingPx": 0.9,
-    "taperIn": 0.0,
-    "taperOut": 0.15,
-    "scatterRadius": 0.22,
-    "scatterCount": 2,
-    "jitterAlongPath": 0.35,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "pressure": [
-      0.6,
-      0.85,
-      1.0
-     ],
-     "random": 0.22
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 0.9
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.charcoal.jitter",
-   "name": "Charcoal Jitter",
-   "version": 1,
-   "category": "CHARCOAL",
-   "tags": [
-    "charcoal",
-    "jitter"
-   ],
-   "tip": {
-    "shape": "POLYGON",
-    "size": 1.1,
-    "aspect": 1.2,
-    "angle": 84.0,
-    "roundness": 1.0,
-    "hardness": 0.25,
-    "alpha": 0.75,
-    "sides": 8
-   },
-   "path": {
-    "spacing": 0.14,
-    "minSpacingPx": 0.9,
-    "taperIn": 0.0,
-    "taperOut": 0.15,
-    "scatterRadius": 0.22,
-    "scatterCount": 2,
-    "jitterAlongPath": 0.35,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "pressure": [
-      0.6,
-      0.85,
-      1.0
-     ],
-     "random": 0.22
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 0.9
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.texture.fine",
-   "name": "Texture Fine",
-   "version": 1,
-   "category": "TEXTURE",
-   "tags": [
-    "texture",
-    "fine"
-   ],
-   "tip": {
-    "shape": "RECT",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 0.2,
-    "hardness": 0.85,
-    "alpha": 0.7
-   },
-   "path": {
-    "spacing": 0.22,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.1,
-    "scatterRadius": 0.3,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.4,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "random": 0.25
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 1.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.texture.soft",
-   "name": "Texture Soft",
-   "version": 1,
-   "category": "TEXTURE",
-   "tags": [
-    "texture",
-    "soft"
-   ],
-   "tip": {
-    "shape": "RECT",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 0.2,
-    "hardness": 0.85,
-    "alpha": 0.7
-   },
-   "path": {
-    "spacing": 0.22,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.1,
-    "scatterRadius": 0.3,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.4,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "random": 0.25
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 1.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.texture.bold",
-   "name": "Texture Bold",
-   "version": 1,
-   "category": "TEXTURE",
-   "tags": [
-    "texture",
-    "bold"
-   ],
-   "tip": {
-    "shape": "RECT",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 0.2,
-    "hardness": 0.85,
-    "alpha": 0.7
-   },
-   "path": {
-    "spacing": 0.22,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.1,
-    "scatterRadius": 0.3,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.4,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "random": 0.25
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 1.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.texture.dry",
-   "name": "Texture Dry",
-   "version": 1,
-   "category": "TEXTURE",
-   "tags": [
-    "texture",
-    "dry"
-   ],
-   "tip": {
-    "shape": "STAR",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 0.55,
-    "hardness": 0.85,
-    "alpha": 0.7,
-    "points": 7
-   },
-   "path": {
-    "spacing": 0.22,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.1,
-    "scatterRadius": 0.3,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.4,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "random": 0.25
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 1.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.texture.wet",
-   "name": "Texture Wet",
-   "version": 1,
-   "category": "TEXTURE",
-   "tags": [
-    "texture",
-    "wet"
-   ],
-   "tip": {
-    "shape": "RECT",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 0.2,
-    "hardness": 0.85,
-    "alpha": 0.7
-   },
-   "path": {
-    "spacing": 0.22,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.1,
-    "scatterRadius": 0.3,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.4,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "random": 0.25
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 1.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.texture.chisel",
-   "name": "Texture Chisel",
-   "version": 1,
-   "category": "TEXTURE",
-   "tags": [
-    "texture",
-    "chisel"
-   ],
-   "tip": {
-    "shape": "RECT",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 0.2,
-    "hardness": 0.85,
-    "alpha": 0.7
-   },
-   "path": {
-    "spacing": 0.22,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.1,
-    "scatterRadius": 0.3,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.4,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "random": 0.25
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 1.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.texture.tapered",
-   "name": "Texture Tapered",
-   "version": 1,
-   "category": "TEXTURE",
-   "tags": [
-    "texture",
-    "tapered"
-   ],
-   "tip": {
-    "shape": "RECT",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 0.2,
-    "hardness": 0.85,
-    "alpha": 0.7
-   },
-   "path": {
-    "spacing": 0.22,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.1,
-    "scatterRadius": 0.3,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.4,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "random": 0.25
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 1.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.texture.jitter",
-   "name": "Texture Jitter",
-   "version": 1,
-   "category": "TEXTURE",
-   "tags": [
-    "texture",
-    "jitter"
-   ],
-   "tip": {
-    "shape": "STAR",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 0.55,
-    "hardness": 0.85,
-    "alpha": 0.7,
-    "points": 6
-   },
-   "path": {
-    "spacing": 0.22,
-    "minSpacingPx": 1.0,
-    "taperIn": 0.0,
-    "taperOut": 0.1,
-    "scatterRadius": 0.3,
-    "scatterCount": 3,
-    "jitterAlongPath": 0.4,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 0.95,
-     "random": 0.25
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0,
-     "random": 1.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.fx.fine",
-   "name": "FX Fine",
-   "version": 1,
-   "category": "FX",
-   "tags": [
-    "fx",
-    "fine"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.6,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.02,
-    "alpha": 0.3
-   },
-   "path": {
-    "spacing": 0.07,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.1,
-    "taperOut": 0.25,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.85,
-      1.0
-     ],
-     "random": 0.08
-    },
-    "flow": {
-     "base": 0.6,
-     "pressure": [
-      0.8,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {
-    "hueJitter": 0.0,
-    "valueJitter": 0.05
-   },
-   "texture": {},
-   "composite": {
-    "blend": "ADD",
-    "flow": 0.9
-   }
-  },
-  {
-   "id": "builtin.fx.soft",
-   "name": "FX Soft",
-   "version": 1,
-   "category": "FX",
-   "tags": [
-    "fx",
-    "soft"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.6,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.02,
-    "alpha": 0.3
-   },
-   "path": {
-    "spacing": 0.07,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.1,
-    "taperOut": 0.25,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.85,
-      1.0
-     ],
-     "random": 0.08
-    },
-    "flow": {
-     "base": 0.6,
-     "pressure": [
-      0.8,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {
-    "hueJitter": 0.08,
-    "valueJitter": 0.05
-   },
-   "texture": {},
-   "composite": {
-    "blend": "SCREEN",
-    "flow": 0.9
-   }
-  },
-  {
-   "id": "builtin.fx.bold",
-   "name": "FX Bold",
-   "version": 1,
-   "category": "FX",
-   "tags": [
-    "fx",
-    "bold"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.6,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.02,
-    "alpha": 0.3
-   },
-   "path": {
-    "spacing": 0.07,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.1,
-    "taperOut": 0.25,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.85,
-      1.0
-     ],
-     "random": 0.08
-    },
-    "flow": {
-     "base": 0.6,
-     "pressure": [
-      0.8,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {
-    "hueJitter": 0.16,
-    "valueJitter": 0.05
-   },
-   "texture": {},
-   "composite": {
-    "blend": "ADD",
-    "flow": 0.9
-   }
-  },
-  {
-   "id": "builtin.fx.dry",
-   "name": "FX Dry",
-   "version": 1,
-   "category": "FX",
-   "tags": [
-    "fx",
-    "dry"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.6,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.02,
-    "alpha": 0.3
-   },
-   "path": {
-    "spacing": 0.07,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.1,
-    "taperOut": 0.25,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.85,
-      1.0
-     ],
-     "random": 0.08
-    },
-    "flow": {
-     "base": 0.6,
-     "pressure": [
-      0.8,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {
-    "hueJitter": 0.24,
-    "valueJitter": 0.05
-   },
-   "texture": {},
-   "composite": {
-    "blend": "SCREEN",
-    "flow": 0.9
-   }
-  },
-  {
-   "id": "builtin.fx.wet",
-   "name": "FX Wet",
-   "version": 1,
-   "category": "FX",
-   "tags": [
-    "fx",
-    "wet"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.6,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.02,
-    "alpha": 0.3
-   },
-   "path": {
-    "spacing": 0.07,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.1,
-    "taperOut": 0.25,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.85,
-      1.0
-     ],
-     "random": 0.08
-    },
-    "flow": {
-     "base": 0.6,
-     "pressure": [
-      0.8,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {
-    "hueJitter": 0.32,
-    "valueJitter": 0.05
-   },
-   "texture": {},
-   "composite": {
-    "blend": "ADD",
-    "flow": 0.9
-   }
-  },
-  {
-   "id": "builtin.fx.chisel",
-   "name": "FX Chisel",
-   "version": 1,
-   "category": "FX",
-   "tags": [
-    "fx",
-    "chisel"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.6,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.02,
-    "alpha": 0.3
-   },
-   "path": {
-    "spacing": 0.07,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.1,
-    "taperOut": 0.25,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.85,
-      1.0
-     ],
-     "random": 0.08
-    },
-    "flow": {
-     "base": 0.6,
-     "pressure": [
-      0.8,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {
-    "hueJitter": 0.4,
-    "valueJitter": 0.05
-   },
-   "texture": {},
-   "composite": {
-    "blend": "SCREEN",
-    "flow": 0.9
-   }
-  },
-  {
-   "id": "builtin.fx.tapered",
-   "name": "FX Tapered",
-   "version": 1,
-   "category": "FX",
-   "tags": [
-    "fx",
-    "tapered"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.6,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.02,
-    "alpha": 0.3
-   },
-   "path": {
-    "spacing": 0.07,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.1,
-    "taperOut": 0.25,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.85,
-      1.0
-     ],
-     "random": 0.08
-    },
-    "flow": {
-     "base": 0.6,
-     "pressure": [
-      0.8,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {
-    "hueJitter": 0.48,
-    "valueJitter": 0.05
-   },
-   "texture": {},
-   "composite": {
-    "blend": "ADD",
-    "flow": 0.9
-   }
-  },
-  {
-   "id": "builtin.fx.jitter",
-   "name": "FX Jitter",
-   "version": 1,
-   "category": "FX",
-   "tags": [
-    "fx",
-    "jitter"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.6,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.02,
-    "alpha": 0.3
-   },
-   "path": {
-    "spacing": 0.07,
-    "minSpacingPx": 0.6,
-    "taperIn": 0.1,
-    "taperOut": 0.25,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.85,
-      1.0
-     ],
-     "random": 0.08
-    },
-    "flow": {
-     "base": 0.6,
-     "pressure": [
-      0.8,
-      1.0
-     ],
-     "random": 0.1
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {
-    "hueJitter": 0.56,
-    "valueJitter": 0.05
-   },
-   "texture": {},
-   "composite": {
-    "blend": "SCREEN",
-    "flow": 0.9
-   }
-  },
-  {
-   "id": "builtin.legacy.pen",
-   "name": "Pen (legacy)",
-   "version": 1,
-   "category": "INK",
-   "tags": [
-    "legacy",
-    "pen"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 1.0,
-    "alpha": 1.0
-   },
-   "path": {
-    "spacing": 0.18,
-    "minSpacingPx": 0.75,
-    "taperIn": 0.0,
-    "taperOut": 0.0,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.55,
-      0.9,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.legacy.marker",
-   "name": "Marker (legacy)",
-   "version": 1,
-   "category": "MARKER",
-   "tags": [
-    "legacy",
-    "marker"
-   ],
-   "tip": {
-    "shape": "ROUNDED_RECT",
-    "size": 1.05,
-    "aspect": 1.6,
-    "angle": 30.0,
-    "roundness": 0.2,
-    "hardness": 0.9,
-    "alpha": 0.9
-   },
-   "path": {
-    "spacing": 0.1,
-    "minSpacingPx": 0.75,
-    "taperIn": 0.0,
-    "taperOut": 0.0,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.55,
-      0.9,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.legacy.calligraphy",
-   "name": "Calligraphy (legacy)",
-   "version": 1,
-   "category": "INK",
-   "tags": [
-    "legacy",
-    "calligraphy"
-   ],
-   "tip": {
-    "shape": "ROUNDED_RECT",
-    "size": 1.1,
-    "aspect": 3.0,
-    "angle": 42.0,
-    "roundness": 0.1,
-    "hardness": 0.95,
-    "alpha": 1.0
-   },
-   "path": {
-    "spacing": 0.05,
-    "minSpacingPx": 0.75,
-    "taperIn": 0.0,
-    "taperOut": 0.0,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.55,
-      0.9,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.legacy.spray",
-   "name": "Spray (legacy)",
-   "version": 1,
-   "category": "AIRBRUSH",
-   "tags": [
-    "legacy",
-    "spray"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 0.35,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.4,
-    "alpha": 0.7
-   },
-   "path": {
-    "spacing": 0.12,
-    "minSpacingPx": 0.5,
-    "taperIn": 0.0,
-    "taperOut": 0.0,
-    "scatterRadius": 0.9,
-    "scatterCount": 6,
-    "jitterAlongPath": 0.6,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.55,
-      0.9,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.legacy.glow",
-   "name": "Glow (legacy)",
-   "version": 1,
-   "category": "FX",
-   "tags": [
-    "legacy",
-    "glow"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.5,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.03,
-    "alpha": 0.35
-   },
-   "path": {
-    "spacing": 0.08,
-    "minSpacingPx": 0.75,
-    "taperIn": 0.0,
-    "taperOut": 0.0,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.55,
-      0.9,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.legacy.gradient",
-   "name": "Gradient (legacy)",
-   "version": 1,
-   "category": "PAINT",
-   "tags": [
-    "legacy",
-    "gradient"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.6,
-    "alpha": 1.0
-   },
-   "path": {
-    "spacing": 0.12,
-    "minSpacingPx": 0.75,
-    "taperIn": 0.0,
-    "taperOut": 0.0,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.55,
-      0.9,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {
-    "gradientEndArgb": 4292552567
-   },
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.legacy.dashed",
-   "name": "Dashed (legacy)",
-   "version": 1,
-   "category": "INK",
-   "tags": [
-    "legacy",
-    "dashed"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 0.85,
-    "alpha": 1.0
-   },
-   "path": {
-    "spacing": 0.9,
-    "minSpacingPx": 0.75,
-    "taperIn": 0.0,
-    "taperOut": 0.0,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.55,
-      0.9,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   }
-  },
-  {
-   "id": "builtin.legacy.eraser",
-   "name": "Eraser (legacy)",
-   "version": 1,
-   "category": "INK",
-   "tags": [
-    "legacy",
-    "eraser"
-   ],
-   "tip": {
-    "shape": "CIRCLE",
-    "size": 1.0,
-    "aspect": 1.0,
-    "angle": 0.0,
-    "roundness": 1.0,
-    "hardness": 1.0,
-    "alpha": 1.0
-   },
-   "path": {
-    "spacing": 0.18,
-    "minSpacingPx": 0.75,
-    "taperIn": 0.0,
-    "taperOut": 0.0,
-    "scatterRadius": 0.0,
-    "scatterCount": 1,
-    "jitterAlongPath": 0.0,
-    "rotateToStroke": true
-   },
-   "dynamics": {
-    "size": {
-     "base": 1.0,
-     "pressure": [
-      0.55,
-      0.9,
-      1.0
-     ]
-    },
-    "flow": {
-     "base": 1.0
-    },
-    "opacity": {
-     "base": 1.0
-    },
-    "angle": {
-     "base": 0.0
-    },
-    "scatter": {
-     "base": 1.0
-    }
-   },
-   "color": {},
-   "texture": {},
-   "composite": {
-    "blend": "NORMAL",
-    "flow": 1.0
-   },
-   "eraser": true
-  }
- ]
+  "format": "evobrush-catalog",
+  "version": 1,
+  "brushes": [
+    {
+      "id": "builtin.ink.fine",
+      "name": "Ink Fine",
+      "version": 1,
+      "category": "INK",
+      "tags": [
+        "ink",
+        "fine"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 1.0,
+        "alpha": 1.0
+      },
+      "path": {
+        "spacing": 0.09,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.0,
+        "taperOut": 0.0,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.45,
+            0.85,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.ink.soft",
+      "name": "Ink Soft",
+      "version": 1,
+      "category": "INK",
+      "tags": [
+        "ink",
+        "soft"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.88,
+        "alpha": 1.0
+      },
+      "path": {
+        "spacing": 0.12,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.0,
+        "taperOut": 0.0,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.45,
+            0.85,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.ink.bold",
+      "name": "Ink Bold",
+      "version": 1,
+      "category": "INK",
+      "tags": [
+        "ink",
+        "bold"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.76,
+        "alpha": 1.0
+      },
+      "path": {
+        "spacing": 0.15,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.0,
+        "taperOut": 0.0,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.45,
+            0.85,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.ink.dry",
+      "name": "Ink Dry",
+      "version": 1,
+      "category": "INK",
+      "tags": [
+        "ink",
+        "dry"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.64,
+        "alpha": 1.0
+      },
+      "path": {
+        "spacing": 0.18,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.0,
+        "taperOut": 0.0,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.45,
+            0.85,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.ink.wet",
+      "name": "Ink Wet",
+      "version": 1,
+      "category": "INK",
+      "tags": [
+        "ink",
+        "wet"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.52,
+        "alpha": 1.0
+      },
+      "path": {
+        "spacing": 0.21,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.0,
+        "taperOut": 0.0,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.45,
+            0.85,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.ink.chisel",
+      "name": "Ink Chisel",
+      "version": 1,
+      "category": "INK",
+      "tags": [
+        "ink",
+        "chisel"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.4,
+        "alpha": 1.0
+      },
+      "path": {
+        "spacing": 0.24,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.0,
+        "taperOut": 0.0,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.45,
+            0.85,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.ink.tapered",
+      "name": "Ink Tapered",
+      "version": 1,
+      "category": "INK",
+      "tags": [
+        "ink",
+        "tapered"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.28,
+        "alpha": 1.0
+      },
+      "path": {
+        "spacing": 0.27,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.05,
+        "taperOut": 0.18,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.45,
+            0.85,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.ink.jitter",
+      "name": "Ink Jitter",
+      "version": 1,
+      "category": "INK",
+      "tags": [
+        "ink",
+        "jitter"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.16000000000000003,
+        "alpha": 1.0
+      },
+      "path": {
+        "spacing": 0.3,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.0,
+        "taperOut": 0.0,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.45,
+            0.85,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.pencil.fine",
+      "name": "Pencil Fine",
+      "version": 1,
+      "category": "PENCIL",
+      "tags": [
+        "pencil",
+        "fine"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 0.9,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.35,
+        "alpha": 0.92
+      },
+      "path": {
+        "spacing": 0.12,
+        "minSpacingPx": 0.7,
+        "taperIn": 0.0,
+        "taperOut": 0.12,
+        "scatterRadius": 0.05,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.9,
+          "pressure": [
+            0.5,
+            0.8,
+            1.0
+          ],
+          "velocity": [
+            1.0,
+            0.8,
+            0.6
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.85,
+          "pressure": [
+            0.6,
+            0.9,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.pencil.soft",
+      "name": "Pencil Soft",
+      "version": 1,
+      "category": "PENCIL",
+      "tags": [
+        "pencil",
+        "soft"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 0.9,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.39999999999999997,
+        "alpha": 0.92
+      },
+      "path": {
+        "spacing": 0.13999999999999999,
+        "minSpacingPx": 0.7,
+        "taperIn": 0.0,
+        "taperOut": 0.12,
+        "scatterRadius": 0.05,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.9,
+          "pressure": [
+            0.5,
+            0.8,
+            1.0
+          ],
+          "velocity": [
+            1.0,
+            0.8,
+            0.6
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.85,
+          "pressure": [
+            0.6,
+            0.9,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.pencil.bold",
+      "name": "Pencil Bold",
+      "version": 1,
+      "category": "PENCIL",
+      "tags": [
+        "pencil",
+        "bold"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 0.9,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.44999999999999996,
+        "alpha": 0.92
+      },
+      "path": {
+        "spacing": 0.16,
+        "minSpacingPx": 0.7,
+        "taperIn": 0.0,
+        "taperOut": 0.12,
+        "scatterRadius": 0.05,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.9,
+          "pressure": [
+            0.5,
+            0.8,
+            1.0
+          ],
+          "velocity": [
+            1.0,
+            0.8,
+            0.6
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.85,
+          "pressure": [
+            0.6,
+            0.9,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.pencil.dry",
+      "name": "Pencil Dry",
+      "version": 1,
+      "category": "PENCIL",
+      "tags": [
+        "pencil",
+        "dry"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 0.9,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.5,
+        "alpha": 0.92
+      },
+      "path": {
+        "spacing": 0.18,
+        "minSpacingPx": 0.7,
+        "taperIn": 0.0,
+        "taperOut": 0.12,
+        "scatterRadius": 0.05,
+        "scatterCount": 2,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.9,
+          "pressure": [
+            0.5,
+            0.8,
+            1.0
+          ],
+          "velocity": [
+            1.0,
+            0.8,
+            0.6
+          ],
+          "random": 0.18
+        },
+        "flow": {
+          "base": 0.85,
+          "pressure": [
+            0.6,
+            0.9,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.pencil.wet",
+      "name": "Pencil Wet",
+      "version": 1,
+      "category": "PENCIL",
+      "tags": [
+        "pencil",
+        "wet"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 0.9,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.55,
+        "alpha": 0.92
+      },
+      "path": {
+        "spacing": 0.2,
+        "minSpacingPx": 0.7,
+        "taperIn": 0.0,
+        "taperOut": 0.12,
+        "scatterRadius": 0.05,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.9,
+          "pressure": [
+            0.5,
+            0.8,
+            1.0
+          ],
+          "velocity": [
+            1.0,
+            0.8,
+            0.6
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.85,
+          "pressure": [
+            0.6,
+            0.9,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.pencil.chisel",
+      "name": "Pencil Chisel",
+      "version": 1,
+      "category": "PENCIL",
+      "tags": [
+        "pencil",
+        "chisel"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 0.9,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.6,
+        "alpha": 0.92
+      },
+      "path": {
+        "spacing": 0.22,
+        "minSpacingPx": 0.7,
+        "taperIn": 0.0,
+        "taperOut": 0.12,
+        "scatterRadius": 0.05,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.9,
+          "pressure": [
+            0.5,
+            0.8,
+            1.0
+          ],
+          "velocity": [
+            1.0,
+            0.8,
+            0.6
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.85,
+          "pressure": [
+            0.6,
+            0.9,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.pencil.tapered",
+      "name": "Pencil Tapered",
+      "version": 1,
+      "category": "PENCIL",
+      "tags": [
+        "pencil",
+        "tapered"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 0.9,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.65,
+        "alpha": 0.92
+      },
+      "path": {
+        "spacing": 0.24,
+        "minSpacingPx": 0.7,
+        "taperIn": 0.0,
+        "taperOut": 0.12,
+        "scatterRadius": 0.05,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.9,
+          "pressure": [
+            0.5,
+            0.8,
+            1.0
+          ],
+          "velocity": [
+            1.0,
+            0.8,
+            0.6
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.85,
+          "pressure": [
+            0.6,
+            0.9,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.pencil.jitter",
+      "name": "Pencil Jitter",
+      "version": 1,
+      "category": "PENCIL",
+      "tags": [
+        "pencil",
+        "jitter"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 0.9,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.7,
+        "alpha": 0.92
+      },
+      "path": {
+        "spacing": 0.26,
+        "minSpacingPx": 0.7,
+        "taperIn": 0.0,
+        "taperOut": 0.12,
+        "scatterRadius": 0.05,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.9,
+          "pressure": [
+            0.5,
+            0.8,
+            1.0
+          ],
+          "velocity": [
+            1.0,
+            0.8,
+            0.6
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.85,
+          "pressure": [
+            0.6,
+            0.9,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.marker.fine",
+      "name": "Marker Fine",
+      "version": 1,
+      "category": "MARKER",
+      "tags": [
+        "marker",
+        "fine"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.05,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.9,
+        "alpha": 0.85
+      },
+      "path": {
+        "spacing": 0.06,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.05,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.92,
+            0.97,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 0.9
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.marker.soft",
+      "name": "Marker Soft",
+      "version": 1,
+      "category": "MARKER",
+      "tags": [
+        "marker",
+        "soft"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.05,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.85,
+        "alpha": 0.85
+      },
+      "path": {
+        "spacing": 0.06,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.05,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.92,
+            0.97,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 0.9
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.marker.bold",
+      "name": "Marker Bold",
+      "version": 1,
+      "category": "MARKER",
+      "tags": [
+        "marker",
+        "bold"
+      ],
+      "tip": {
+        "shape": "ROUNDED_RECT",
+        "size": 1.05,
+        "aspect": 2.4,
+        "angle": 38.0,
+        "roundness": 0.15,
+        "hardness": 0.8,
+        "alpha": 0.85
+      },
+      "path": {
+        "spacing": 0.06,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.05,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.92,
+            0.97,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 0.9
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.marker.dry",
+      "name": "Marker Dry",
+      "version": 1,
+      "category": "MARKER",
+      "tags": [
+        "marker",
+        "dry"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.05,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.75,
+        "alpha": 0.85
+      },
+      "path": {
+        "spacing": 0.06,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.05,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.92,
+            0.97,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 0.9
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.marker.wet",
+      "name": "Marker Wet",
+      "version": 1,
+      "category": "MARKER",
+      "tags": [
+        "marker",
+        "wet"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.05,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.7,
+        "alpha": 0.85
+      },
+      "path": {
+        "spacing": 0.06,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.05,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.92,
+            0.97,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 0.9
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.marker.chisel",
+      "name": "Marker Chisel",
+      "version": 1,
+      "category": "MARKER",
+      "tags": [
+        "marker",
+        "chisel"
+      ],
+      "tip": {
+        "shape": "ROUNDED_RECT",
+        "size": 1.05,
+        "aspect": 2.4,
+        "angle": 38.0,
+        "roundness": 0.15,
+        "hardness": 0.65,
+        "alpha": 0.85
+      },
+      "path": {
+        "spacing": 0.06,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.05,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.92,
+            0.97,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 0.9
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.marker.tapered",
+      "name": "Marker Tapered",
+      "version": 1,
+      "category": "MARKER",
+      "tags": [
+        "marker",
+        "tapered"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.05,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.6,
+        "alpha": 0.85
+      },
+      "path": {
+        "spacing": 0.06,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.05,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.92,
+            0.97,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 0.9
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.marker.jitter",
+      "name": "Marker Jitter",
+      "version": 1,
+      "category": "MARKER",
+      "tags": [
+        "marker",
+        "jitter"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.05,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.55,
+        "alpha": 0.85
+      },
+      "path": {
+        "spacing": 0.06,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.05,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.92,
+            0.97,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 0.9
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.paint.fine",
+      "name": "Paint Fine",
+      "version": 1,
+      "category": "PAINT",
+      "tags": [
+        "paint",
+        "fine"
+      ],
+      "tip": {
+        "shape": "ELLIPSE",
+        "size": 1.25,
+        "aspect": 1.7,
+        "angle": -25.0,
+        "roundness": 1.0,
+        "hardness": 0.45,
+        "alpha": 0.8
+      },
+      "path": {
+        "spacing": 0.11,
+        "minSpacingPx": 0.8,
+        "taperIn": 0.04,
+        "taperOut": 0.1,
+        "scatterRadius": 0.12,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.2,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.75,
+            0.95,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "flow": {
+          "base": 0.7,
+          "random": 0.15
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 0.85,
+        "buildup": true
+      }
+    },
+    {
+      "id": "builtin.paint.soft",
+      "name": "Paint Soft",
+      "version": 1,
+      "category": "PAINT",
+      "tags": [
+        "paint",
+        "soft"
+      ],
+      "tip": {
+        "shape": "ELLIPSE",
+        "size": 1.25,
+        "aspect": 1.7,
+        "angle": -19.0,
+        "roundness": 1.0,
+        "hardness": 0.5,
+        "alpha": 0.8
+      },
+      "path": {
+        "spacing": 0.11,
+        "minSpacingPx": 0.8,
+        "taperIn": 0.04,
+        "taperOut": 0.1,
+        "scatterRadius": 0.12,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.2,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.75,
+            0.95,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "flow": {
+          "base": 0.7,
+          "random": 0.15
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 0.85,
+        "buildup": true
+      }
+    },
+    {
+      "id": "builtin.paint.bold",
+      "name": "Paint Bold",
+      "version": 1,
+      "category": "PAINT",
+      "tags": [
+        "paint",
+        "bold"
+      ],
+      "tip": {
+        "shape": "ELLIPSE",
+        "size": 1.25,
+        "aspect": 1.7,
+        "angle": -13.0,
+        "roundness": 1.0,
+        "hardness": 0.55,
+        "alpha": 0.8
+      },
+      "path": {
+        "spacing": 0.11,
+        "minSpacingPx": 0.8,
+        "taperIn": 0.04,
+        "taperOut": 0.1,
+        "scatterRadius": 0.12,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.2,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.75,
+            0.95,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "flow": {
+          "base": 0.7,
+          "random": 0.15
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 0.85,
+        "buildup": true
+      }
+    },
+    {
+      "id": "builtin.paint.dry",
+      "name": "Paint Dry",
+      "version": 1,
+      "category": "PAINT",
+      "tags": [
+        "paint",
+        "dry"
+      ],
+      "tip": {
+        "shape": "ELLIPSE",
+        "size": 1.25,
+        "aspect": 1.7,
+        "angle": -7.0,
+        "roundness": 1.0,
+        "hardness": 0.6000000000000001,
+        "alpha": 0.8
+      },
+      "path": {
+        "spacing": 0.11,
+        "minSpacingPx": 0.8,
+        "taperIn": 0.04,
+        "taperOut": 0.1,
+        "scatterRadius": 0.12,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.2,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.75,
+            0.95,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "flow": {
+          "base": 0.7,
+          "random": 0.15
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 0.85,
+        "buildup": true
+      }
+    },
+    {
+      "id": "builtin.paint.wet",
+      "name": "Paint Wet",
+      "version": 1,
+      "category": "PAINT",
+      "tags": [
+        "paint",
+        "wet"
+      ],
+      "tip": {
+        "shape": "ELLIPSE",
+        "size": 1.25,
+        "aspect": 1.7,
+        "angle": -1.0,
+        "roundness": 1.0,
+        "hardness": 0.65,
+        "alpha": 0.8
+      },
+      "path": {
+        "spacing": 0.11,
+        "minSpacingPx": 0.8,
+        "taperIn": 0.04,
+        "taperOut": 0.1,
+        "scatterRadius": 0.12,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.2,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.75,
+            0.95,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "flow": {
+          "base": 0.7,
+          "random": 0.15
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "MULTIPLY",
+        "flow": 0.85,
+        "buildup": true
+      }
+    },
+    {
+      "id": "builtin.paint.chisel",
+      "name": "Paint Chisel",
+      "version": 1,
+      "category": "PAINT",
+      "tags": [
+        "paint",
+        "chisel"
+      ],
+      "tip": {
+        "shape": "ELLIPSE",
+        "size": 1.25,
+        "aspect": 1.7,
+        "angle": 5.0,
+        "roundness": 1.0,
+        "hardness": 0.7,
+        "alpha": 0.8
+      },
+      "path": {
+        "spacing": 0.11,
+        "minSpacingPx": 0.8,
+        "taperIn": 0.04,
+        "taperOut": 0.1,
+        "scatterRadius": 0.12,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.2,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.75,
+            0.95,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "flow": {
+          "base": 0.7,
+          "random": 0.15
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 0.85,
+        "buildup": true
+      }
+    },
+    {
+      "id": "builtin.paint.tapered",
+      "name": "Paint Tapered",
+      "version": 1,
+      "category": "PAINT",
+      "tags": [
+        "paint",
+        "tapered"
+      ],
+      "tip": {
+        "shape": "ELLIPSE",
+        "size": 1.25,
+        "aspect": 1.7,
+        "angle": 11.0,
+        "roundness": 1.0,
+        "hardness": 0.75,
+        "alpha": 0.8
+      },
+      "path": {
+        "spacing": 0.11,
+        "minSpacingPx": 0.8,
+        "taperIn": 0.04,
+        "taperOut": 0.1,
+        "scatterRadius": 0.12,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.2,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.75,
+            0.95,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "flow": {
+          "base": 0.7,
+          "random": 0.15
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 0.85,
+        "buildup": true
+      }
+    },
+    {
+      "id": "builtin.paint.jitter",
+      "name": "Paint Jitter",
+      "version": 1,
+      "category": "PAINT",
+      "tags": [
+        "paint",
+        "jitter"
+      ],
+      "tip": {
+        "shape": "ELLIPSE",
+        "size": 1.25,
+        "aspect": 1.7,
+        "angle": 17.0,
+        "roundness": 1.0,
+        "hardness": 0.8,
+        "alpha": 0.8
+      },
+      "path": {
+        "spacing": 0.11,
+        "minSpacingPx": 0.8,
+        "taperIn": 0.04,
+        "taperOut": 0.1,
+        "scatterRadius": 0.12,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.2,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.75,
+            0.95,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "flow": {
+          "base": 0.7,
+          "random": 0.15
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 0.85,
+        "buildup": true
+      }
+    },
+    {
+      "id": "builtin.airbrush.fine",
+      "name": "Airbrush Fine",
+      "version": 1,
+      "category": "AIRBRUSH",
+      "tags": [
+        "airbrush",
+        "fine"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.4,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.05,
+        "alpha": 0.35
+      },
+      "path": {
+        "spacing": 0.045,
+        "minSpacingPx": 0.5,
+        "taperIn": 0.08,
+        "taperOut": 0.2,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.8,
+            0.95,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "flow": {
+          "base": 0.55,
+          "pressure": [
+            0.7,
+            0.9,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.airbrush.soft",
+      "name": "Airbrush Soft",
+      "version": 1,
+      "category": "AIRBRUSH",
+      "tags": [
+        "airbrush",
+        "soft"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.5,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.05,
+        "alpha": 0.35
+      },
+      "path": {
+        "spacing": 0.045,
+        "minSpacingPx": 0.5,
+        "taperIn": 0.08,
+        "taperOut": 0.2,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.8,
+            0.95,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "flow": {
+          "base": 0.55,
+          "pressure": [
+            0.7,
+            0.9,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.airbrush.bold",
+      "name": "Airbrush Bold",
+      "version": 1,
+      "category": "AIRBRUSH",
+      "tags": [
+        "airbrush",
+        "bold"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.5999999999999999,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.05,
+        "alpha": 0.35
+      },
+      "path": {
+        "spacing": 0.045,
+        "minSpacingPx": 0.5,
+        "taperIn": 0.08,
+        "taperOut": 0.2,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.8,
+            0.95,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "flow": {
+          "base": 0.55,
+          "pressure": [
+            0.7,
+            0.9,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.airbrush.dry",
+      "name": "Airbrush Dry",
+      "version": 1,
+      "category": "AIRBRUSH",
+      "tags": [
+        "airbrush",
+        "dry"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.7,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.05,
+        "alpha": 0.35
+      },
+      "path": {
+        "spacing": 0.045,
+        "minSpacingPx": 0.5,
+        "taperIn": 0.08,
+        "taperOut": 0.2,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.8,
+            0.95,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "flow": {
+          "base": 0.55,
+          "pressure": [
+            0.7,
+            0.9,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.airbrush.wet",
+      "name": "Airbrush Wet",
+      "version": 1,
+      "category": "AIRBRUSH",
+      "tags": [
+        "airbrush",
+        "wet"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.7999999999999998,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.05,
+        "alpha": 0.35
+      },
+      "path": {
+        "spacing": 0.045,
+        "minSpacingPx": 0.5,
+        "taperIn": 0.08,
+        "taperOut": 0.2,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.8,
+            0.95,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "flow": {
+          "base": 0.55,
+          "pressure": [
+            0.7,
+            0.9,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.airbrush.chisel",
+      "name": "Airbrush Chisel",
+      "version": 1,
+      "category": "AIRBRUSH",
+      "tags": [
+        "airbrush",
+        "chisel"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.9,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.05,
+        "alpha": 0.35
+      },
+      "path": {
+        "spacing": 0.045,
+        "minSpacingPx": 0.5,
+        "taperIn": 0.08,
+        "taperOut": 0.2,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.8,
+            0.95,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "flow": {
+          "base": 0.55,
+          "pressure": [
+            0.7,
+            0.9,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.airbrush.tapered",
+      "name": "Airbrush Tapered",
+      "version": 1,
+      "category": "AIRBRUSH",
+      "tags": [
+        "airbrush",
+        "tapered"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 2.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.05,
+        "alpha": 0.35
+      },
+      "path": {
+        "spacing": 0.045,
+        "minSpacingPx": 0.5,
+        "taperIn": 0.08,
+        "taperOut": 0.2,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.8,
+            0.95,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "flow": {
+          "base": 0.55,
+          "pressure": [
+            0.7,
+            0.9,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.airbrush.jitter",
+      "name": "Airbrush Jitter",
+      "version": 1,
+      "category": "AIRBRUSH",
+      "tags": [
+        "airbrush",
+        "jitter"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 2.1,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.05,
+        "alpha": 0.35
+      },
+      "path": {
+        "spacing": 0.045,
+        "minSpacingPx": 0.5,
+        "taperIn": 0.08,
+        "taperOut": 0.2,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.8,
+            0.95,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "flow": {
+          "base": 0.55,
+          "pressure": [
+            0.7,
+            0.9,
+            1.0
+          ],
+          "random": 0.05
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.charcoal.fine",
+      "name": "Charcoal Fine",
+      "version": 1,
+      "category": "CHARCOAL",
+      "tags": [
+        "charcoal",
+        "fine"
+      ],
+      "tip": {
+        "shape": "POLYGON",
+        "size": 1.1,
+        "aspect": 1.2,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.25,
+        "alpha": 0.75,
+        "sides": 5
+      },
+      "path": {
+        "spacing": 0.14,
+        "minSpacingPx": 0.9,
+        "taperIn": 0.0,
+        "taperOut": 0.15,
+        "scatterRadius": 0.22,
+        "scatterCount": 2,
+        "jitterAlongPath": 0.35,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "pressure": [
+            0.6,
+            0.85,
+            1.0
+          ],
+          "random": 0.22
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 0.9
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.charcoal.soft",
+      "name": "Charcoal Soft",
+      "version": 1,
+      "category": "CHARCOAL",
+      "tags": [
+        "charcoal",
+        "soft"
+      ],
+      "tip": {
+        "shape": "POLYGON",
+        "size": 1.1,
+        "aspect": 1.2,
+        "angle": 12.0,
+        "roundness": 1.0,
+        "hardness": 0.25,
+        "alpha": 0.75,
+        "sides": 6
+      },
+      "path": {
+        "spacing": 0.14,
+        "minSpacingPx": 0.9,
+        "taperIn": 0.0,
+        "taperOut": 0.15,
+        "scatterRadius": 0.22,
+        "scatterCount": 2,
+        "jitterAlongPath": 0.35,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "pressure": [
+            0.6,
+            0.85,
+            1.0
+          ],
+          "random": 0.22
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 0.9
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.charcoal.bold",
+      "name": "Charcoal Bold",
+      "version": 1,
+      "category": "CHARCOAL",
+      "tags": [
+        "charcoal",
+        "bold"
+      ],
+      "tip": {
+        "shape": "POLYGON",
+        "size": 1.1,
+        "aspect": 1.2,
+        "angle": 24.0,
+        "roundness": 1.0,
+        "hardness": 0.25,
+        "alpha": 0.75,
+        "sides": 7
+      },
+      "path": {
+        "spacing": 0.14,
+        "minSpacingPx": 0.9,
+        "taperIn": 0.0,
+        "taperOut": 0.15,
+        "scatterRadius": 0.22,
+        "scatterCount": 2,
+        "jitterAlongPath": 0.35,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "pressure": [
+            0.6,
+            0.85,
+            1.0
+          ],
+          "random": 0.22
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 0.9
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.charcoal.dry",
+      "name": "Charcoal Dry",
+      "version": 1,
+      "category": "CHARCOAL",
+      "tags": [
+        "charcoal",
+        "dry"
+      ],
+      "tip": {
+        "shape": "POLYGON",
+        "size": 1.1,
+        "aspect": 1.2,
+        "angle": 36.0,
+        "roundness": 1.0,
+        "hardness": 0.25,
+        "alpha": 0.75,
+        "sides": 8
+      },
+      "path": {
+        "spacing": 0.14,
+        "minSpacingPx": 0.9,
+        "taperIn": 0.0,
+        "taperOut": 0.15,
+        "scatterRadius": 0.22,
+        "scatterCount": 2,
+        "jitterAlongPath": 0.35,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "pressure": [
+            0.6,
+            0.85,
+            1.0
+          ],
+          "random": 0.22
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 0.9
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.charcoal.wet",
+      "name": "Charcoal Wet",
+      "version": 1,
+      "category": "CHARCOAL",
+      "tags": [
+        "charcoal",
+        "wet"
+      ],
+      "tip": {
+        "shape": "POLYGON",
+        "size": 1.1,
+        "aspect": 1.2,
+        "angle": 48.0,
+        "roundness": 1.0,
+        "hardness": 0.25,
+        "alpha": 0.75,
+        "sides": 5
+      },
+      "path": {
+        "spacing": 0.14,
+        "minSpacingPx": 0.9,
+        "taperIn": 0.0,
+        "taperOut": 0.15,
+        "scatterRadius": 0.22,
+        "scatterCount": 2,
+        "jitterAlongPath": 0.35,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "pressure": [
+            0.6,
+            0.85,
+            1.0
+          ],
+          "random": 0.22
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 0.9
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.charcoal.chisel",
+      "name": "Charcoal Chisel",
+      "version": 1,
+      "category": "CHARCOAL",
+      "tags": [
+        "charcoal",
+        "chisel"
+      ],
+      "tip": {
+        "shape": "POLYGON",
+        "size": 1.1,
+        "aspect": 1.2,
+        "angle": 60.0,
+        "roundness": 1.0,
+        "hardness": 0.25,
+        "alpha": 0.75,
+        "sides": 6
+      },
+      "path": {
+        "spacing": 0.14,
+        "minSpacingPx": 0.9,
+        "taperIn": 0.0,
+        "taperOut": 0.15,
+        "scatterRadius": 0.22,
+        "scatterCount": 2,
+        "jitterAlongPath": 0.35,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "pressure": [
+            0.6,
+            0.85,
+            1.0
+          ],
+          "random": 0.22
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 0.9
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.charcoal.tapered",
+      "name": "Charcoal Tapered",
+      "version": 1,
+      "category": "CHARCOAL",
+      "tags": [
+        "charcoal",
+        "tapered"
+      ],
+      "tip": {
+        "shape": "POLYGON",
+        "size": 1.1,
+        "aspect": 1.2,
+        "angle": 72.0,
+        "roundness": 1.0,
+        "hardness": 0.25,
+        "alpha": 0.75,
+        "sides": 7
+      },
+      "path": {
+        "spacing": 0.14,
+        "minSpacingPx": 0.9,
+        "taperIn": 0.0,
+        "taperOut": 0.15,
+        "scatterRadius": 0.22,
+        "scatterCount": 2,
+        "jitterAlongPath": 0.35,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "pressure": [
+            0.6,
+            0.85,
+            1.0
+          ],
+          "random": 0.22
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 0.9
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.charcoal.jitter",
+      "name": "Charcoal Jitter",
+      "version": 1,
+      "category": "CHARCOAL",
+      "tags": [
+        "charcoal",
+        "jitter"
+      ],
+      "tip": {
+        "shape": "POLYGON",
+        "size": 1.1,
+        "aspect": 1.2,
+        "angle": 84.0,
+        "roundness": 1.0,
+        "hardness": 0.25,
+        "alpha": 0.75,
+        "sides": 8
+      },
+      "path": {
+        "spacing": 0.14,
+        "minSpacingPx": 0.9,
+        "taperIn": 0.0,
+        "taperOut": 0.15,
+        "scatterRadius": 0.22,
+        "scatterCount": 2,
+        "jitterAlongPath": 0.35,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "pressure": [
+            0.6,
+            0.85,
+            1.0
+          ],
+          "random": 0.22
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 0.9
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.texture.fine",
+      "name": "Texture Fine",
+      "version": 1,
+      "category": "TEXTURE",
+      "tags": [
+        "texture",
+        "fine"
+      ],
+      "tip": {
+        "shape": "RECT",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 0.2,
+        "hardness": 0.85,
+        "alpha": 0.7
+      },
+      "path": {
+        "spacing": 0.22,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.1,
+        "scatterRadius": 0.3,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.4,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "random": 0.25
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 1.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.texture.soft",
+      "name": "Texture Soft",
+      "version": 1,
+      "category": "TEXTURE",
+      "tags": [
+        "texture",
+        "soft"
+      ],
+      "tip": {
+        "shape": "RECT",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 0.2,
+        "hardness": 0.85,
+        "alpha": 0.7
+      },
+      "path": {
+        "spacing": 0.22,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.1,
+        "scatterRadius": 0.3,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.4,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "random": 0.25
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 1.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.texture.bold",
+      "name": "Texture Bold",
+      "version": 1,
+      "category": "TEXTURE",
+      "tags": [
+        "texture",
+        "bold"
+      ],
+      "tip": {
+        "shape": "RECT",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 0.2,
+        "hardness": 0.85,
+        "alpha": 0.7
+      },
+      "path": {
+        "spacing": 0.22,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.1,
+        "scatterRadius": 0.3,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.4,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "random": 0.25
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 1.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.texture.dry",
+      "name": "Texture Dry",
+      "version": 1,
+      "category": "TEXTURE",
+      "tags": [
+        "texture",
+        "dry"
+      ],
+      "tip": {
+        "shape": "STAR",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 0.55,
+        "hardness": 0.85,
+        "alpha": 0.7,
+        "points": 7
+      },
+      "path": {
+        "spacing": 0.22,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.1,
+        "scatterRadius": 0.3,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.4,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "random": 0.25
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 1.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.texture.wet",
+      "name": "Texture Wet",
+      "version": 1,
+      "category": "TEXTURE",
+      "tags": [
+        "texture",
+        "wet"
+      ],
+      "tip": {
+        "shape": "RECT",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 0.2,
+        "hardness": 0.85,
+        "alpha": 0.7
+      },
+      "path": {
+        "spacing": 0.22,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.1,
+        "scatterRadius": 0.3,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.4,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "random": 0.25
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 1.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.texture.chisel",
+      "name": "Texture Chisel",
+      "version": 1,
+      "category": "TEXTURE",
+      "tags": [
+        "texture",
+        "chisel"
+      ],
+      "tip": {
+        "shape": "RECT",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 0.2,
+        "hardness": 0.85,
+        "alpha": 0.7
+      },
+      "path": {
+        "spacing": 0.22,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.1,
+        "scatterRadius": 0.3,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.4,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "random": 0.25
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 1.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.texture.tapered",
+      "name": "Texture Tapered",
+      "version": 1,
+      "category": "TEXTURE",
+      "tags": [
+        "texture",
+        "tapered"
+      ],
+      "tip": {
+        "shape": "RECT",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 0.2,
+        "hardness": 0.85,
+        "alpha": 0.7
+      },
+      "path": {
+        "spacing": 0.22,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.1,
+        "scatterRadius": 0.3,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.4,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "random": 0.25
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 1.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.texture.jitter",
+      "name": "Texture Jitter",
+      "version": 1,
+      "category": "TEXTURE",
+      "tags": [
+        "texture",
+        "jitter"
+      ],
+      "tip": {
+        "shape": "STAR",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 0.55,
+        "hardness": 0.85,
+        "alpha": 0.7,
+        "points": 6
+      },
+      "path": {
+        "spacing": 0.22,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.0,
+        "taperOut": 0.1,
+        "scatterRadius": 0.3,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.4,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 0.95,
+          "random": 0.25
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 1.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.fx.fine",
+      "name": "FX Fine",
+      "version": 1,
+      "category": "FX",
+      "tags": [
+        "fx",
+        "fine"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.6,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.02,
+        "alpha": 0.3
+      },
+      "path": {
+        "spacing": 0.07,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.1,
+        "taperOut": 0.25,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.85,
+            1.0
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.6,
+          "pressure": [
+            0.8,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {
+        "hueJitter": 0.0,
+        "valueJitter": 0.05
+      },
+      "texture": {},
+      "composite": {
+        "blend": "ADD",
+        "flow": 0.9
+      }
+    },
+    {
+      "id": "builtin.fx.soft",
+      "name": "FX Soft",
+      "version": 1,
+      "category": "FX",
+      "tags": [
+        "fx",
+        "soft"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.6,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.02,
+        "alpha": 0.3
+      },
+      "path": {
+        "spacing": 0.07,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.1,
+        "taperOut": 0.25,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.85,
+            1.0
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.6,
+          "pressure": [
+            0.8,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {
+        "hueJitter": 0.08,
+        "valueJitter": 0.05
+      },
+      "texture": {},
+      "composite": {
+        "blend": "SCREEN",
+        "flow": 0.9
+      }
+    },
+    {
+      "id": "builtin.fx.bold",
+      "name": "FX Bold",
+      "version": 1,
+      "category": "FX",
+      "tags": [
+        "fx",
+        "bold"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.6,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.02,
+        "alpha": 0.3
+      },
+      "path": {
+        "spacing": 0.07,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.1,
+        "taperOut": 0.25,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.85,
+            1.0
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.6,
+          "pressure": [
+            0.8,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {
+        "hueJitter": 0.16,
+        "valueJitter": 0.05
+      },
+      "texture": {},
+      "composite": {
+        "blend": "ADD",
+        "flow": 0.9
+      }
+    },
+    {
+      "id": "builtin.fx.dry",
+      "name": "FX Dry",
+      "version": 1,
+      "category": "FX",
+      "tags": [
+        "fx",
+        "dry"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.6,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.02,
+        "alpha": 0.3
+      },
+      "path": {
+        "spacing": 0.07,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.1,
+        "taperOut": 0.25,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.85,
+            1.0
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.6,
+          "pressure": [
+            0.8,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {
+        "hueJitter": 0.24,
+        "valueJitter": 0.05
+      },
+      "texture": {},
+      "composite": {
+        "blend": "SCREEN",
+        "flow": 0.9
+      }
+    },
+    {
+      "id": "builtin.fx.wet",
+      "name": "FX Wet",
+      "version": 1,
+      "category": "FX",
+      "tags": [
+        "fx",
+        "wet"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.6,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.02,
+        "alpha": 0.3
+      },
+      "path": {
+        "spacing": 0.07,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.1,
+        "taperOut": 0.25,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.85,
+            1.0
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.6,
+          "pressure": [
+            0.8,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {
+        "hueJitter": 0.32,
+        "valueJitter": 0.05
+      },
+      "texture": {},
+      "composite": {
+        "blend": "ADD",
+        "flow": 0.9
+      }
+    },
+    {
+      "id": "builtin.fx.chisel",
+      "name": "FX Chisel",
+      "version": 1,
+      "category": "FX",
+      "tags": [
+        "fx",
+        "chisel"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.6,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.02,
+        "alpha": 0.3
+      },
+      "path": {
+        "spacing": 0.07,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.1,
+        "taperOut": 0.25,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.85,
+            1.0
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.6,
+          "pressure": [
+            0.8,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {
+        "hueJitter": 0.4,
+        "valueJitter": 0.05
+      },
+      "texture": {},
+      "composite": {
+        "blend": "SCREEN",
+        "flow": 0.9
+      }
+    },
+    {
+      "id": "builtin.fx.tapered",
+      "name": "FX Tapered",
+      "version": 1,
+      "category": "FX",
+      "tags": [
+        "fx",
+        "tapered"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.6,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.02,
+        "alpha": 0.3
+      },
+      "path": {
+        "spacing": 0.07,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.1,
+        "taperOut": 0.25,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.85,
+            1.0
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.6,
+          "pressure": [
+            0.8,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {
+        "hueJitter": 0.48,
+        "valueJitter": 0.05
+      },
+      "texture": {},
+      "composite": {
+        "blend": "ADD",
+        "flow": 0.9
+      }
+    },
+    {
+      "id": "builtin.fx.jitter",
+      "name": "FX Jitter",
+      "version": 1,
+      "category": "FX",
+      "tags": [
+        "fx",
+        "jitter"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.6,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.02,
+        "alpha": 0.3
+      },
+      "path": {
+        "spacing": 0.07,
+        "minSpacingPx": 0.6,
+        "taperIn": 0.1,
+        "taperOut": 0.25,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.85,
+            1.0
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.6,
+          "pressure": [
+            0.8,
+            1.0
+          ],
+          "random": 0.1
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {
+        "hueJitter": 0.56,
+        "valueJitter": 0.05
+      },
+      "texture": {},
+      "composite": {
+        "blend": "SCREEN",
+        "flow": 0.9
+      }
+    },
+    {
+      "id": "builtin.legacy.pen",
+      "name": "Pen (legacy)",
+      "version": 1,
+      "category": "INK",
+      "tags": [
+        "legacy",
+        "pen"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 1.0,
+        "alpha": 1.0
+      },
+      "path": {
+        "spacing": 0.18,
+        "minSpacingPx": 0.75,
+        "taperIn": 0.0,
+        "taperOut": 0.0,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.55,
+            0.9,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.legacy.marker",
+      "name": "Marker (legacy)",
+      "version": 1,
+      "category": "MARKER",
+      "tags": [
+        "legacy",
+        "marker"
+      ],
+      "tip": {
+        "shape": "ROUNDED_RECT",
+        "size": 1.05,
+        "aspect": 1.6,
+        "angle": 30.0,
+        "roundness": 0.2,
+        "hardness": 0.9,
+        "alpha": 0.9
+      },
+      "path": {
+        "spacing": 0.1,
+        "minSpacingPx": 0.75,
+        "taperIn": 0.0,
+        "taperOut": 0.0,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.55,
+            0.9,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.legacy.calligraphy",
+      "name": "Calligraphy (legacy)",
+      "version": 1,
+      "category": "INK",
+      "tags": [
+        "legacy",
+        "calligraphy"
+      ],
+      "tip": {
+        "shape": "ROUNDED_RECT",
+        "size": 1.1,
+        "aspect": 3.0,
+        "angle": 42.0,
+        "roundness": 0.1,
+        "hardness": 0.95,
+        "alpha": 1.0
+      },
+      "path": {
+        "spacing": 0.05,
+        "minSpacingPx": 0.75,
+        "taperIn": 0.0,
+        "taperOut": 0.0,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.55,
+            0.9,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.legacy.spray",
+      "name": "Spray (legacy)",
+      "version": 1,
+      "category": "AIRBRUSH",
+      "tags": [
+        "legacy",
+        "spray"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 0.35,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.4,
+        "alpha": 0.7
+      },
+      "path": {
+        "spacing": 0.12,
+        "minSpacingPx": 0.5,
+        "taperIn": 0.0,
+        "taperOut": 0.0,
+        "scatterRadius": 0.9,
+        "scatterCount": 6,
+        "jitterAlongPath": 0.6,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.55,
+            0.9,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.legacy.glow",
+      "name": "Glow (legacy)",
+      "version": 1,
+      "category": "FX",
+      "tags": [
+        "legacy",
+        "glow"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.5,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.03,
+        "alpha": 0.35
+      },
+      "path": {
+        "spacing": 0.08,
+        "minSpacingPx": 0.75,
+        "taperIn": 0.0,
+        "taperOut": 0.0,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.55,
+            0.9,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.legacy.gradient",
+      "name": "Gradient (legacy)",
+      "version": 1,
+      "category": "PAINT",
+      "tags": [
+        "legacy",
+        "gradient"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.6,
+        "alpha": 1.0
+      },
+      "path": {
+        "spacing": 0.12,
+        "minSpacingPx": 0.75,
+        "taperIn": 0.0,
+        "taperOut": 0.0,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.55,
+            0.9,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {
+        "gradientEndArgb": 4292552567
+      },
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.legacy.dashed",
+      "name": "Dashed (legacy)",
+      "version": 1,
+      "category": "INK",
+      "tags": [
+        "legacy",
+        "dashed"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.85,
+        "alpha": 1.0
+      },
+      "path": {
+        "spacing": 0.9,
+        "minSpacingPx": 0.75,
+        "taperIn": 0.0,
+        "taperOut": 0.0,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.55,
+            0.9,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      }
+    },
+    {
+      "id": "builtin.legacy.eraser",
+      "name": "Eraser (legacy)",
+      "version": 1,
+      "category": "INK",
+      "tags": [
+        "legacy",
+        "eraser"
+      ],
+      "tip": {
+        "shape": "CIRCLE",
+        "size": 1.0,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 1.0,
+        "alpha": 1.0
+      },
+      "path": {
+        "spacing": 0.18,
+        "minSpacingPx": 0.75,
+        "taperIn": 0.0,
+        "taperOut": 0.0,
+        "scatterRadius": 0.0,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.0,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.55,
+            0.9,
+            1.0
+          ]
+        },
+        "flow": {
+          "base": 1.0
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 1.0
+      },
+      "eraser": true
+    },
+    {
+      "id": "builtin.texture.chalk",
+      "name": "Organic Chalk",
+      "version": 1,
+      "category": "TEXTURE",
+      "tags": [
+        "chalk",
+        "organic",
+        "texture"
+      ],
+      "tip": {
+        "shape": "TEXTURE",
+        "size": 1.1,
+        "aspect": 1.0,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.25,
+        "alpha": 0.85,
+        "mask": "chalk"
+      },
+      "path": {
+        "spacing": 0.22,
+        "minSpacingPx": 1.2,
+        "taperIn": 0.08,
+        "taperOut": 0.15,
+        "scatterRadius": 0.18,
+        "scatterCount": 2,
+        "jitterAlongPath": 0.12,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.6,
+            0.85,
+            1.0
+          ],
+          "random": 0.15
+        },
+        "flow": {
+          "base": 0.7,
+          "pressure": [
+            0.5,
+            0.8,
+            1.0
+          ],
+          "random": 0.12
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 0.2
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {
+        "valueJitter": 0.08
+      },
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 0.85
+      }
+    },
+    {
+      "id": "builtin.texture.charcoal",
+      "name": "Organic Charcoal",
+      "version": 1,
+      "category": "CHARCOAL",
+      "tags": [
+        "charcoal",
+        "organic",
+        "smudge"
+      ],
+      "tip": {
+        "shape": "TEXTURE",
+        "size": 1.25,
+        "aspect": 1.15,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.15,
+        "alpha": 0.78,
+        "mask": "charcoal"
+      },
+      "path": {
+        "spacing": 0.16,
+        "minSpacingPx": 1.0,
+        "taperIn": 0.05,
+        "taperOut": 0.12,
+        "scatterRadius": 0.28,
+        "scatterCount": 3,
+        "jitterAlongPath": 0.18,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.4,
+            0.75,
+            1.05
+          ],
+          "velocity": [
+            1.0,
+            0.85,
+            0.7
+          ],
+          "random": 0.22
+        },
+        "flow": {
+          "base": 0.65,
+          "random": 0.18
+        },
+        "opacity": {
+          "base": 0.95
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 0.35
+        },
+        "scatter": {
+          "base": 1.2
+        }
+      },
+      "color": {
+        "valueJitter": 0.12
+      },
+      "texture": {},
+      "composite": {
+        "blend": "MULTIPLY",
+        "flow": 0.75
+      }
+    },
+    {
+      "id": "builtin.texture.watercolor",
+      "name": "Organic Watercolor",
+      "version": 1,
+      "category": "PAINT",
+      "tags": [
+        "watercolor",
+        "organic",
+        "soft"
+      ],
+      "tip": {
+        "shape": "TEXTURE",
+        "size": 1.4,
+        "aspect": 1.05,
+        "angle": 0.0,
+        "roundness": 1.0,
+        "hardness": 0.08,
+        "alpha": 0.55,
+        "mask": "watercolor"
+      },
+      "path": {
+        "spacing": 0.28,
+        "minSpacingPx": 1.5,
+        "taperIn": 0.12,
+        "taperOut": 0.22,
+        "scatterRadius": 0.35,
+        "scatterCount": 2,
+        "jitterAlongPath": 0.15,
+        "rotateToStroke": false
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.7,
+            0.9,
+            1.1
+          ],
+          "random": 0.1
+        },
+        "flow": {
+          "base": 0.45,
+          "pressure": [
+            0.4,
+            0.7,
+            0.9
+          ]
+        },
+        "opacity": {
+          "base": 0.8
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.4
+        }
+      },
+      "color": {
+        "hueJitter": 0.04,
+        "saturationJitter": 0.06
+      },
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 0.5,
+        "buildup": true
+      }
+    },
+    {
+      "id": "builtin.texture.pastel",
+      "name": "Organic Pastel",
+      "version": 1,
+      "category": "TEXTURE",
+      "tags": [
+        "pastel",
+        "organic",
+        "soft"
+      ],
+      "tip": {
+        "shape": "TEXTURE",
+        "size": 1.15,
+        "aspect": 1.3,
+        "angle": 15.0,
+        "roundness": 1.0,
+        "hardness": 0.35,
+        "alpha": 0.82,
+        "mask": "pastel"
+      },
+      "path": {
+        "spacing": 0.14,
+        "minSpacingPx": 0.9,
+        "taperIn": 0.04,
+        "taperOut": 0.1,
+        "scatterRadius": 0.12,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.08,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.65,
+            0.88,
+            1.0
+          ],
+          "random": 0.08
+        },
+        "flow": {
+          "base": 0.78
+        },
+        "opacity": {
+          "base": 1.0
+        },
+        "angle": {
+          "base": 0.0,
+          "random": 0.15
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 0.9
+      }
+    },
+    {
+      "id": "builtin.texture.drybrush",
+      "name": "Organic Dry Brush",
+      "version": 1,
+      "category": "PAINT",
+      "tags": [
+        "dry",
+        "organic",
+        "texture"
+      ],
+      "tip": {
+        "shape": "TEXTURE",
+        "size": 1.0,
+        "aspect": 1.8,
+        "angle": 25.0,
+        "roundness": 1.0,
+        "hardness": 0.45,
+        "alpha": 0.7,
+        "mask": "drybrush"
+      },
+      "path": {
+        "spacing": 0.1,
+        "minSpacingPx": 0.8,
+        "taperIn": 0.0,
+        "taperOut": 0.18,
+        "scatterRadius": 0.08,
+        "scatterCount": 1,
+        "jitterAlongPath": 0.05,
+        "rotateToStroke": true
+      },
+      "dynamics": {
+        "size": {
+          "base": 1.0,
+          "pressure": [
+            0.5,
+            0.8,
+            1.0
+          ],
+          "velocity": [
+            1.0,
+            0.7,
+            0.5
+          ]
+        },
+        "flow": {
+          "base": 0.6,
+          "random": 0.2
+        },
+        "opacity": {
+          "base": 0.9
+        },
+        "angle": {
+          "base": 0.0
+        },
+        "scatter": {
+          "base": 1.0
+        }
+      },
+      "color": {},
+      "texture": {},
+      "composite": {
+        "blend": "NORMAL",
+        "flow": 0.65
+      }
+    }
+  ]
 }

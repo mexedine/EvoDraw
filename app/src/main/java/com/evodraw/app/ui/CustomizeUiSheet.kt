@@ -64,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import com.evodraw.app.R
 
 private val documentPresets = listOf(
+                                        96f to R.string.guide_density_relax,
     Triple(R.string.doc_a4_300, 2480, 3508),
     Triple(R.string.doc_a4_150, 1240, 1754),
     Triple(R.string.doc_square, 2048, 2048),
@@ -99,7 +100,8 @@ fun CustomizeUiSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var activeTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf(stringResource(R.string.tab_look), stringResource(R.string.tab_canvas), stringResource(R.string.tab_sound))
+    val tabs = listOf(
+                                        96f to R.string.guide_density_relax,stringResource(R.string.tab_look), stringResource(R.string.tab_canvas), stringResource(R.string.tab_sound))
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -318,6 +320,7 @@ fun CustomizeUiSheet(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     val accentSwatches = listOf(
+                                        96f to R.string.guide_density_relax,
                                         0xFF4F46E5L, 0xFF0EA5E9L, 0xFF10B981L,
                                         0xFFF59E0BL, 0xFFEC4899L, 0xFFEF4444L
                                     )
@@ -392,6 +395,7 @@ fun CustomizeUiSheet(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     listOf(
+                                        96f to R.string.guide_density_relax,
                                         0.9f to R.string.text_scale_small,
                                         1.0f to R.string.text_scale_default,
                                         1.1f to R.string.text_scale_large
@@ -435,6 +439,7 @@ fun CustomizeUiSheet(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     listOf(
+                                        96f to R.string.guide_density_relax,
                                         72f to R.string.guide_density_coarse,
                                         48f to R.string.guide_density_default,
                                         24f to R.string.guide_density_dense
@@ -639,6 +644,7 @@ fun CustomizeUiSheet(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 val paperColors = listOf(
+                                        96f to R.string.guide_density_relax,
                                     0xFFFFFFFFL, 0xFFFDF6E3L, 0xFFEFF6FFL,
                                     0xFF1E293BL, 0xFF090812L, 0xFF000000L
                                 )

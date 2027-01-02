@@ -276,6 +276,7 @@
     <string name="text_scale_large">Malaki</string>
     <string name="guide_density">Density ng mga gabay</string>
     <string name="guide_density_coarse">Malayo</string>
+    <string name="guide_density_relax">Maluwag</string>
     <string name="guide_density_default">Default</string>
     <string name="guide_density_dense">Masiksik</string>
     <string name="how_to_use">Paano gamitin ang EvoDraw</string>

@@ -145,6 +145,15 @@ fun BrushMakerSheet(
             SliderRow("Angle", draft.tip.angleDeg, -90f, 90f) { draft = draft.copy(tip = draft.tip.copy(angleDeg = it)) }
             SliderRow("Roundness", draft.tip.roundness, 0f, 1f) { draft = draft.copy(tip = draft.tip.copy(roundness = it)) }
             SliderRow("Tip alpha", draft.tip.alpha, 0.05f, 1f) { draft = draft.copy(tip = draft.tip.copy(alpha = it)) }
+            if (draft.tip.shape == TipShape.TEXTURE) {
+                Text("Mask", style = MaterialTheme.typography.labelLarge)
+                val masks = listOf("default", "chalk", "charcoal", "watercolor", "pastel", "drybrush", "inkwash", "paper", "canvas")
+                ChipRow(
+                    options = masks,
+                    selected = draft.tip.maskId ?: "default",
+                    onSelect = { mask -> draft = draft.copy(tip = draft.tip.copy(maskId = mask)) }
+                )
+            }
             if (draft.tip.shape == TipShape.POLYGON) {
                 SliderRow("Sides", draft.tip.polygonSides.toFloat(), 3f, 12f) {
                     draft = draft.copy(tip = draft.tip.copy(polygonSides = it.roundToInt()))

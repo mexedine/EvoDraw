@@ -275,6 +275,7 @@
     <string name="text_scale_default">Default</string>
     <string name="text_scale_large">Large</string>
     <string name="guide_density">Guide density</string>
+    <string name="guide_density_relax">Relax</string>
     <string name="guide_density_coarse">Coarse</string>
     <string name="guide_density_default">Default</string>
     <string name="guide_density_dense">Dense</string>

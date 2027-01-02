@@ -299,30 +299,19 @@ object EvoBitmapRenderer {
                     )
                     canvas.restoreToCount(save)
                 } else if (tip.hasMask) {
-                    // Draw textured tip using the alpha mask as a shader
-                    val maskPaint = Paint(paint).apply {
-                        val mask = tip.maskBitmap!!
-                        val shader = android.graphics.BitmapShader(
-                            mask,
-                            android.graphics.Shader.TileMode.CLAMP,
-                            android.graphics.Shader.TileMode.CLAMP
-                        )
-                        val matrix = Matrix().apply {
-                            // Scale mask to fit tip bounds
-                            val scaleX = (tip.rx * 2f) / mask.width.toFloat()
-                            val scaleY = (tip.ry * 2f) / mask.height.toFloat()
-                            setScale(scaleX * tip.maskScale, scaleY * tip.maskScale)
-                            postRotate(tip.angleDeg, tip.cx, tip.cy)
-                            postTranslate(tip.cx - tip.rx, tip.cy - tip.ry)
-                        }
-                        shader.setLocalMatrix(matrix)
-                    }
+                    // Draw textured tip: first draw the color, then mask with DST_IN
                     val save = canvas.save()
                     canvas.rotate(tip.angleDeg, tip.cx, tip.cy)
-                    canvas.drawOval(
-                        RectF(tip.cx - tip.rx, tip.cy - tip.ry, tip.cx + tip.rx, tip.cy + tip.ry),
-                        maskPaint
-                    )
+                    val bounds = RectF(tip.cx - tip.rx, tip.cy - tip.ry, tip.cx + tip.rx, tip.cy + tip.ry)
+                    // First draw the solid color
+                    canvas.drawOval(bounds, paint)
+                    // Then apply the mask as alpha (DstIn keeps the color only where the mask is opaque)
+                    val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+                    }
+                    val mask = tip.maskBitmap!!
+                    val dst = RectF(bounds)
+                    canvas.drawBitmap(mask, null, dst, maskPaint)
                     canvas.restoreToCount(save)
                 } else {
                     val path = Path().apply {

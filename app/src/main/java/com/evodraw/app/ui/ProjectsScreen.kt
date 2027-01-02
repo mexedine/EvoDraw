@@ -88,7 +88,9 @@ private val canvasPresets = listOf(
     CanvasPreset("landscape", "Landscape", 1920, 1080, "Wide illustration"),
     CanvasPreset("wallpaper", "Wallpaper", 1440, 2560, "Tall backgrounds"),
     CanvasPreset("comic", "Comic page", 1600, 2400, "Panels and pages"),
-    CanvasPreset("photo", "Photo", 1600, 1200, "4:3 composition")
+    CanvasPreset("photo", "Photo", 1600, 1200, "4:3 composition"),
+    CanvasPreset("relax", "Relax Canvas", 1200, 1600, "Soft, stress-free drawing size"),
+    CanvasPreset("sketchbook", "Sketchbook", 1000, 1400, "Natural notebook feel")
 )
 
 /**

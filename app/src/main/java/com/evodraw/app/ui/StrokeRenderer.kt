@@ -140,7 +140,10 @@ private fun DrawScope.drawEngineStamps(context: Context, stroke: DrawStroke, spe
         for (dab in StampPainter.dabs(context, stroke, spec, stamp)) {
             val color = Color(dab.colorArgb.toInt()).copy(alpha = (dab.alpha * strokeAlpha).coerceIn(0f, 1f))
             val tip = dab.draw
-            if (tip.isEllipse) {
+            if (tip.hasMask) {
+                // Textured tip: stamp the color through the alpha mask
+                drawTextureTip(tip, color, blend)
+            } else if (tip.isEllipse) {
                 rotate(degrees = tip.angleDeg, pivot = Offset(tip.cx, tip.cy)) {
                     drawOval(
                         color = color,
@@ -149,9 +152,6 @@ private fun DrawScope.drawEngineStamps(context: Context, stroke: DrawStroke, spe
                         blendMode = blend
                     )
                 }
-            } else if (tip.hasMask) {
-                // Draw textured tip using the alpha mask
-                drawTextureTip(tip, color, blend)
             } else {
                 val path = Path().apply {
                     moveTo(tip.xs[0], tip.ys[0])
@@ -164,32 +164,33 @@ private fun DrawScope.drawEngineStamps(context: Context, stroke: DrawStroke, spe
     }
 }
 
-/** Draws a textured tip by tiling/stretching the alpha mask. */
+/** Draws a textured tip by filling the tip bounds with color, then masking with the alpha bitmap. */
 private fun DrawScope.drawTextureTip(
     tip: StampGeometry.TipDraw,
     color: Color,
     blendMode: BlendMode
 ) {
     tip.maskBitmap?.let { mask ->
-        // Create a bitmap shader from the mask
-        val shader = ShaderBrush(
-            android.graphics.BitmapShader(
-                mask,
-                android.graphics.Shader.TileMode.CLAMP,
-                android.graphics.Shader.TileMode.CLAMP
-            )
-        )
         val rect = androidx.compose.ui.geometry.Rect(
             left = tip.cx - tip.rx,
             top = tip.cy - tip.ry,
             right = tip.cx + tip.rx,
             bottom = tip.cy + tip.ry
         )
+        // Draw the solid color first
         drawRect(
-            brush = shader,
+            color = color,
             topLeft = rect.topLeft,
             size = rect.size,
             blendMode = blendMode
+        )
+        // Then apply the mask as alpha (DstIn keeps the color only where the mask is opaque)
+        val maskImage = mask.asImageBitmap()
+        drawImage(
+            image = maskImage,
+            dstOffset = androidx.compose.ui.unit.IntOffset(rect.left.toInt(), rect.top.toInt()),
+            dstSize = androidx.compose.ui.unit.IntSize(rect.width.toInt(), rect.height.toInt()),
+            blendMode = BlendMode.DstIn
         )
     }
 }

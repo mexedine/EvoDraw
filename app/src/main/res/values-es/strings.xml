@@ -276,6 +276,7 @@
     <string name="text_scale_large">Grande</string>
     <string name="guide_density">Densidad de guías</string>
     <string name="guide_density_coarse">Anchas</string>
+    <string name="guide_density_relax">Relajado</string>
     <string name="guide_density_default">Normal</string>
     <string name="guide_density_dense">Densas</string>
     <string name="how_to_use">Cómo usar EvoDraw</string>
