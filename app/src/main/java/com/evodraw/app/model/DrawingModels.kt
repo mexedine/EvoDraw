@@ -201,7 +201,9 @@ data class EvoProjectData(
     // Format v3+: optional reference image, downscaled JPEG as base64
     val backgroundImageBase64: String? = null,
     // Format v5+: the brush snapshots this document references, embedded so the file stands alone
-    val brushes: List<BrushSpec> = emptyList()
+    val brushes: List<BrushSpec> = emptyList(),
+    // Format v6+: where the reference image sits inside the document (move/scale/rotate)
+    val imageTransform: ImageTransform = ImageTransform.IDENTITY
 ) {
     /** All strokes across all layers (convenience for v1/v2-style consumers). */
     val strokes: List<DrawStroke> get() = layers.flatMap { it.strokes }

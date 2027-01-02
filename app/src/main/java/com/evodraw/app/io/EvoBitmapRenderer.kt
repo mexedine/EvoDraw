@@ -22,6 +22,8 @@ import com.evodraw.app.model.brush.BrushStamper
 import com.evodraw.app.model.brush.StampBlend
 import com.evodraw.app.model.brush.StampPainter
 import com.evodraw.app.model.CanvasPattern
+import com.evodraw.app.model.ImagePlacement
+import com.evodraw.app.model.ImageTransform
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.Layer
 import com.evodraw.app.model.ShapeTool
@@ -62,6 +64,7 @@ object EvoBitmapRenderer {
         canvasPattern: CanvasPattern,
         backgroundBitmap: Bitmap?,
         backgroundImageAlpha: Float,
+        imageTransform: ImageTransform = ImageTransform.IDENTITY,
         includeBackground: Boolean = true,
         maxEdgePx: Int = 2048,
         guideSpacingPx: Float = 48f,
@@ -89,23 +92,31 @@ object EvoBitmapRenderer {
         if (includeBackground) {
             drawPatternToCanvas(canvas, bgInt, canvasPattern, safeW.toFloat(), safeH.toFloat(), guideSpacingPx)
             if (backgroundBitmap != null && !backgroundBitmap.isRecycled) {
-                val imgScale = min(
-                    safeW.toFloat() / backgroundBitmap.width.toFloat(),
-                    safeH.toFloat() / backgroundBitmap.height.toFloat()
+                val placement = ImagePlacement.placement(
+                    safeW.toFloat(), safeH.toFloat(),
+                    backgroundBitmap.width, backgroundBitmap.height, imageTransform
                 )
-                val dstW = backgroundBitmap.width * imgScale
-                val dstH = backgroundBitmap.height * imgScale
-                val left = (safeW - dstW) / 2f
-                val top = (safeH - dstH) / 2f
-                val imgPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-                    alpha = (backgroundImageAlpha.coerceIn(0.05f, 1f) * 255).roundToInt()
+                if (placement != null) {
+                    val imgPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                        alpha = (backgroundImageAlpha.coerceIn(0.05f, 1f) * 255).roundToInt()
+                    }
+                    val save = canvas.save()
+                    if (placement.rotationDeg != 0f) {
+                        canvas.rotate(placement.rotationDeg, placement.centerX, placement.centerY)
+                    }
+                    canvas.drawBitmap(
+                        backgroundBitmap,
+                        null,
+                        RectF(
+                            placement.left,
+                            placement.top,
+                            placement.left + placement.width,
+                            placement.top + placement.height
+                        ),
+                        imgPaint
+                    )
+                    canvas.restoreToCount(save)
                 }
-                canvas.drawBitmap(
-                    backgroundBitmap,
-                    null,
-                    RectF(left, top, left + dstW, top + dstH),
-                    imgPaint
-                )
             }
         }
 

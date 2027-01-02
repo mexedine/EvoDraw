@@ -19,6 +19,12 @@ import com.evodraw.app.data.PreferencesRepository
 import com.evodraw.app.io.EvoBitmapRenderer
 import com.evodraw.app.io.EvoFileManager
 import com.evodraw.app.io.EvoProjectSerializer
+import com.evodraw.app.data.ColorBrand
+import com.evodraw.app.data.ColorBrandStore
+import com.evodraw.app.model.CanvasAnglePreset
+import com.evodraw.app.model.ImagePalette
+import com.evodraw.app.model.ImagePlacement
+import com.evodraw.app.model.ImageTransform
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.brush.BrushRegistry
 import com.evodraw.app.model.brush.BrushSpec
@@ -122,7 +128,15 @@ data class DrawingUiState(
     // Projects home screen shown instead of the canvas until the user picks a drawing
     val homeVisible: Boolean = true,
     // Bumped on system memory pressure; the canvas observes it to drop its render cache
-    val memoryPressureTick: Int = 0
+    val memoryPressureTick: Int = 0,
+    // Reference image placement (format v6): move/scale/rotate the imported picture freely
+    val referenceTransform: ImageTransform = ImageTransform.IDENTITY,
+    // True while fingers grab the reference image instead of drawing on it
+    val referenceEditing: Boolean = false,
+    // View-only paper tilt; strokes and exports stay axis-aligned
+    val canvasAngleDeg: Float = 0f,
+    // User-saved colour bundles, usable app-wide
+    val colorBrands: List<ColorBrand> = emptyList()
 ) {
     val activeLayer: Layer? get() = layers.firstOrNull { it.id == activeLayerId }
     /** Strokes of the active layer (what the canvas draws/commits into). */
@@ -145,6 +159,7 @@ class DrawingViewModel @JvmOverloads constructor(
     private val maxDocumentPoints: Int = DEFAULT_MAX_DOCUMENT_POINTS
 ) : AndroidViewModel(application) {
     private val prefsRepo = PreferencesRepository(application)
+    private val brandStore = ColorBrandStore.forDirectory(application.filesDir)
     private val autoSaveRepo = AutoSaveRepository(application)
 
     /** Built-in catalog + user brushes; the picker and the maker both talk to this. */
@@ -185,6 +200,7 @@ class DrawingViewModel @JvmOverloads constructor(
     private val _uiState = MutableStateFlow(
         DrawingUiState(
             recentColors = initialColors,
+            colorBrands = brandStore.list(),
             recentBrushIds = initialRecentBrushes,
             selectedColorArgb = initialColors.firstOrNull() ?: 0xFF111827L,
             uiCustomization = initialUi,
@@ -959,6 +975,7 @@ class DrawingViewModel @JvmOverloads constructor(
                 layers = newLayers,
                 activeLayerId = newLayers.last().id,
                 backgroundBitmap = bgBitmap ?: it.backgroundBitmap,
+                referenceTransform = project.imageTransform,
                 uiCustomization = updatedUi,
                 canUndo = history.canUndo,
                 canRedo = history.canRedo
@@ -982,7 +999,8 @@ class DrawingViewModel @JvmOverloads constructor(
             canvasWidth = state.documentSize.width,
             canvasHeight = state.documentSize.height,
             // Embed the reference image (downscaled) so projects keep it across save/reopen
-            backgroundImageBase64 = backgroundImageBase64
+            backgroundImageBase64 = backgroundImageBase64,
+            imageTransform = state.referenceTransform
         )
 
     /**
@@ -1348,6 +1366,7 @@ class DrawingViewModel @JvmOverloads constructor(
             canvasPattern = state.uiCustomization.canvasPattern,
             backgroundBitmap = state.backgroundBitmap,
             backgroundImageAlpha = state.backgroundImageAlpha,
+            imageTransform = state.referenceTransform,
             includeBackground = true,
             maxEdgePx = maxOf(docW, docH),
             guideSpacingPx = state.uiCustomization.guideSpacingPx
@@ -1720,8 +1739,207 @@ class DrawingViewModel @JvmOverloads constructor(
         super.onCleared()
     }
 
+    // ---- Reference image placement (v6) ----
+
+    fun setReferenceEditing(enabled: Boolean) {
+        _uiState.update { it.copy(referenceEditing = enabled && it.backgroundBitmap != null) }
+    }
+
+    fun setReferenceTransform(transform: ImageTransform) {
+        _uiState.update { it.copy(referenceTransform = transform.sanitized()) }
+        scheduleAutoSave()
+    }
+
+    fun moveReferenceBy(dx: Float, dy: Float) {
+        _uiState.update { it.copy(referenceTransform = it.referenceTransform.translated(dx, dy)) }
+        scheduleAutoSave()
+    }
+
+    fun scaleReferenceBy(factor: Float) {
+        _uiState.update { it.copy(referenceTransform = it.referenceTransform.scaledBy(factor)) }
+        scheduleAutoSave()
+    }
+
+    fun rotateReferenceBy(deltaDeg: Float) {
+        _uiState.update { it.copy(referenceTransform = it.referenceTransform.rotatedBy(deltaDeg)) }
+        scheduleAutoSave()
+    }
+
+    fun resetReferenceTransform() {
+        _uiState.update { it.copy(referenceTransform = ImageTransform.IDENTITY) }
+        scheduleAutoSave()
+    }
+
+    /** Ink colour under a document-space point of the reference image, or null when nothing is there. */
+    fun colorFromReferenceAt(docX: Float, docY: Float): Long? {
+        val state = _uiState.value
+        val bitmap = state.backgroundBitmap ?: return null
+        if (bitmap.isRecycled) return null
+        val placement = ImagePlacement.placement(
+            state.documentSize.width.toFloat(),
+            state.documentSize.height.toFloat(),
+            bitmap.width,
+            bitmap.height,
+            state.referenceTransform
+        ) ?: return null
+        if (placement.width <= 0f || placement.height <= 0f) return null
+        val (rx, ry) = ViewportMath.unrotateAround(
+            docX, docY, placement.centerX, placement.centerY, placement.rotationDeg
+        )
+        val u = (rx - placement.left) / placement.width
+        val v = (ry - placement.top) / placement.height
+        if (u < 0f || u > 1f || v < 0f || v > 1f) return null
+        val px = (u * (bitmap.width - 1)).roundToInt().coerceIn(0, bitmap.width - 1)
+        val py = (v * (bitmap.height - 1)).roundToInt().coerceIn(0, bitmap.height - 1)
+        val argb = bitmap.getPixel(px, py)
+        val alpha = (argb ushr 24) and 0xFF
+        return if (alpha < 8) null else argb.toLong() and 0xFFFFFFFFL
+    }
+
+    // ---- Canvas angle (view-only paper tilt) ----
+
+    fun setCanvasAngle(degrees: Float) {
+        _uiState.update { it.copy(canvasAngleDeg = CanvasAnglePreset.normalize(degrees)) }
+    }
+
+    fun rotateCanvasBy(deltaDegrees: Float) {
+        setCanvasAngle(_uiState.value.canvasAngleDeg + deltaDegrees)
+    }
+
+    fun resetCanvasAngle() = setCanvasAngle(0f)
+
+    // ---- Layers: identity and destructive edits ----
+
+    fun renameLayer(id: Long, name: String) {
+        val trimmed = name.trim().take(MAX_LAYER_NAME)
+        if (trimmed.isEmpty()) return
+        val state = _uiState.value
+        val layer = state.layers.firstOrNull { it.id == id } ?: return
+        if (layer.name == trimmed) return
+        history.push(snapshotOf(state))
+        _uiState.update {
+            it.copy(
+                layers = it.layers.map { l -> if (l.id == id) l.copy(name = trimmed) else l },
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        scheduleAutoSave()
+    }
+
+    fun mergeLayerDown(id: Long) {
+        val state = _uiState.value
+        val index = state.layers.indexOfFirst { it.id == id }
+        if (index <= 0) return
+        history.push(snapshotOf(state))
+        val upper = state.layers[index]
+        val lower = state.layers[index - 1]
+        val merged = lower.copy(
+            strokes = lower.strokes + upper.strokes,
+            texts = lower.texts + upper.texts
+        )
+        val layers = state.layers.toMutableList().apply {
+            removeAt(index)
+            this[index - 1] = merged
+        }
+        _uiState.update {
+            it.copy(
+                layers = layers,
+                activeLayerId = merged.id,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        scheduleAutoSave()
+    }
+
+    fun clearLayer(id: Long) {
+        val state = _uiState.value
+        val layer = state.layers.firstOrNull { it.id == id } ?: return
+        if (layer.strokes.isEmpty() && layer.texts.isEmpty()) return
+        history.push(snapshotOf(state))
+        val clearedIds = layer.strokes.mapTo(mutableSetOf()) { it.id }
+        _uiState.update {
+            it.copy(
+                layers = it.layers.map { l ->
+                    if (l.id == id) l.copy(strokes = emptyList(), texts = emptyList()) else l
+                },
+                selectedStrokeIds = it.selectedStrokeIds - clearedIds,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo
+            )
+        }
+        scheduleAutoSave()
+    }
+
+    // ---- Colour brands (user palettes) ----
+
+    fun refreshColorBrands() {
+        _uiState.update { it.copy(colorBrands = brandStore.list()) }
+    }
+
+    fun saveColorBrand(name: String, colors: List<Long>): ColorBrand? {
+        val clean = colors.map { it and 0xFFFFFFFFL }.distinct()
+        if (clean.isEmpty()) return null
+        val brand = brandStore.save(
+            ColorBrand(
+                id = ColorBrand.newId(),
+                name = name,
+                colors = clean,
+                createdMs = System.currentTimeMillis()
+            )
+        )
+        refreshColorBrands()
+        return brand
+    }
+
+    fun deleteColorBrand(id: String) {
+        brandStore.delete(id)
+        refreshColorBrands()
+    }
+
+    /** Saves a brand lifted from the reference image's palette. */
+    fun saveBrandFromReference(name: String, maxColors: Int = 8, onSaved: (ColorBrand?) -> Unit = {}) {
+        val bitmap = _uiState.value.backgroundBitmap
+        if (bitmap == null || bitmap.isRecycled) {
+            onSaved(null)
+            return
+        }
+        viewModelScope.launch {
+            val colors = withContext(ioDispatcher) { sampleReferencePalette(bitmap, maxColors) }
+            onSaved(if (colors.isEmpty()) null else saveColorBrand(name, colors))
+        }
+    }
+
+    private fun sampleReferencePalette(bitmap: Bitmap, maxColors: Int): List<Long> {
+        val maxEdge = 160
+        val factor = minOf(1f, maxEdge / maxOf(bitmap.width, bitmap.height).toFloat())
+        val w = maxOf(1, (bitmap.width * factor).roundToInt())
+        val h = maxOf(1, (bitmap.height * factor).roundToInt())
+        val small = if (w == bitmap.width && h == bitmap.height) {
+            bitmap
+        } else {
+            Bitmap.createScaledBitmap(bitmap, w, h, true)
+        }
+        val pixels = IntArray(w * h)
+        small.getPixels(pixels, 0, w, 0, 0, w, h)
+        if (small !== bitmap) small.recycle()
+        return ImagePalette.extract(pixels, maxColors)
+    }
+
+    /** Loads a saved palette as the recent swatches and selects its first colour. */
+    fun applyColorPalette(colors: List<Long>) {
+        if (colors.isEmpty()) return
+        val merged = (colors + _uiState.value.recentColors).distinct().take(MAX_RECENT_COLORS)
+        prefsRepo.saveRecentColors(merged)
+        _uiState.update { it.copy(recentColors = merged, selectedColorArgb = colors.first()) }
+        scheduleAutoSave()
+    }
+
     companion object {
         private const val MAX_HISTORY = 60
+        private const val MAX_LAYER_NAME = 40
+        private const val MAX_RECENT_COLORS = 8
         private const val MAX_POINTS_PER_STROKE = 20_000
         private const val AUTO_SAVE_DELAY_MS = 300L
         const val MIN_ZOOM = 0.4f

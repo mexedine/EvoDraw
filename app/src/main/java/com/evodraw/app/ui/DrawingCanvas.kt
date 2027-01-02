@@ -85,6 +85,7 @@ fun DrawingCanvas(
     guideSpacingPx: Float = 48f,
     backgroundBitmap: Bitmap?,
     backgroundImageAlpha: Float,
+    imageTransform: com.evodraw.app.model.ImageTransform = com.evodraw.app.model.ImageTransform.IDENTITY,
     zoom: Float,
     panOffset: Offset,
     viewSize: IntSize,
@@ -461,20 +462,35 @@ fun DrawingCanvas(
                 )
 
                 if (imageBitmap != null) {
-                    val imgScale = minOf(
-                        docW / imageBitmap.width.toFloat(),
-                        docH / imageBitmap.height.toFloat()
+                    val placement = com.evodraw.app.model.ImagePlacement.placement(
+                        docW, docH, imageBitmap.width, imageBitmap.height, imageTransform
                     )
-                    val dstW = (imageBitmap.width * imgScale).roundToInt().coerceAtLeast(1)
-                    val dstH = (imageBitmap.height * imgScale).roundToInt().coerceAtLeast(1)
-                    val dstX = ((docW - dstW) / 2f).roundToInt()
-                    val dstY = ((docH - dstH) / 2f).roundToInt()
-                    drawImage(
-                        image = imageBitmap,
-                        dstOffset = IntOffset(dstX, dstY),
-                        dstSize = IntSize(dstW, dstH),
-                        alpha = backgroundImageAlpha.coerceIn(0.05f, 1f)
-                    )
+                    if (placement != null) {
+                        val dstW = placement.width.roundToInt().coerceAtLeast(1)
+                        val dstH = placement.height.roundToInt().coerceAtLeast(1)
+                        if (placement.rotationDeg == 0f) {
+                            drawImage(
+                                image = imageBitmap,
+                                dstOffset = IntOffset(placement.left.roundToInt(), placement.top.roundToInt()),
+                                dstSize = IntSize(dstW, dstH),
+                                alpha = backgroundImageAlpha.coerceIn(0.05f, 1f)
+                            )
+                        } else {
+                            withTransform({
+                                rotate(
+                                    degrees = placement.rotationDeg,
+                                    pivot = Offset(placement.centerX, placement.centerY)
+                                )
+                            }) {
+                                drawImage(
+                                    image = imageBitmap,
+                                    dstOffset = IntOffset(placement.left.roundToInt(), placement.top.roundToInt()),
+                                    dstSize = IntSize(dstW, dstH),
+                                    alpha = backgroundImageAlpha.coerceIn(0.05f, 1f)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
