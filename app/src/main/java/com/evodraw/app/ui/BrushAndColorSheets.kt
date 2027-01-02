@@ -104,7 +104,9 @@ fun BrushStudioSheet(
     gradientColorArgb: Long,
     recentColors: List<Long>,
     recentBrushIds: List<String>,
+    favoriteBrushIds: List<String>,
     onAddRecentBrush: (String) -> Unit,
+    onToggleFavoriteBrush: (String) -> Unit,
     canvasBgColor: Color,
     canvasPattern: CanvasPattern,
     onSelectBrush: (BrushType) -> Unit,
@@ -134,6 +136,46 @@ fun BrushStudioSheet(
                 title = stringResource(R.string.brush_tool_studio),
                 subtitle = stringResource(R.string.studio_subtitle_brush)
             )
+
+            val currentFavoriteBrush = libraryBrushes.firstOrNull { it.id == selectedBrushId }
+            val availableFavoriteBrushes = favoriteBrushIds.mapNotNull { favoriteId ->
+                libraryBrushes.firstOrNull { it.id == favoriteId }
+            }
+            if (currentFavoriteBrush != null || availableFavoriteBrushes.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.favorites), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        if (currentFavoriteBrush != null) {
+                            TextButton(onClick = { onToggleFavoriteBrush(currentFavoriteBrush.id) }) {
+                                Icon(Icons.Rounded.Star, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(
+                                    if (currentFavoriteBrush.id in favoriteBrushIds) R.string.remove_favorite
+                                    else R.string.favorite_current_brush
+                                ))
+                            }
+                        }
+                    }
+                    if (availableFavoriteBrushes.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            availableFavoriteBrushes.forEach { spec ->
+                                FilterChip(
+                                    selected = selectedBrushId == spec.id,
+                                    onClick = {
+                                        onSelectLibraryBrush(spec.id)
+                                        onAddRecentBrush(spec.id)
+                                    },
+                                    label = { Text(spec.name) },
+                                    leadingIcon = { Icon(Icons.Rounded.Star, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
             // Live Stroke Preview
             Surface(
@@ -499,9 +541,11 @@ fun BrushStudioSheet(
 fun ColorStudioSheet(
     selectedBrushColorArgb: Long,
     recentColors: List<Long>,
+    favoriteColors: List<Long>,
     canvasBackgroundArgb: Long,
     uiAccentArgb: Long,
     onSelectBrushColor: (Long) -> Unit,
+    onToggleFavoriteColor: (Long) -> Unit,
     onSelectCanvasColor: (Long) -> Unit,
     onSelectAccentColor: (Long) -> Unit,
     onDismiss: () -> Unit,
@@ -646,6 +690,42 @@ fun ColorStudioSheet(
                                 },
                                 modifier = Modifier.size(42.dp)
                             )
+                        }
+                    }
+                }
+            }
+
+            if (targetTab == 0) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.favorites), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { onToggleFavoriteColor(selectedBrushColorArgb) }) {
+                            Icon(Icons.Rounded.Star, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(
+                                if (selectedBrushColorArgb in favoriteColors) R.string.remove_favorite
+                                else R.string.favorite_current_color
+                            ))
+                        }
+                    }
+                    if (favoriteColors.isNotEmpty()) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.horizontalScroll(rememberScrollState())
+                        ) {
+                            favoriteColors.forEach { color ->
+                                val hex = String.format("#%06X", color.toInt() and 0xFFFFFF)
+                                ColorSwatchCircle(
+                                    color = Color(color.toInt()),
+                                    selected = color == selectedBrushColorArgb,
+                                    contentDescription = stringResource(R.string.color_swatch_description, hex),
+                                    onClick = {
+                                        onHapticTap()
+                                        syncFromColor(color)
+                                        applyColor(color)
+                                    }
+                                )
+                            }
                         }
                     }
                 }

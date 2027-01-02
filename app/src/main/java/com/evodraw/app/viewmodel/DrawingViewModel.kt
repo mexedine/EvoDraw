@@ -102,6 +102,8 @@ data class DrawingUiState(
     val brushAlpha: Float = 1f,
     val recentColors: List<Long> = PreferencesRepository.DEFAULT_SWATCHES,
     val recentBrushIds: List<String> = emptyList(),
+    val favoriteColors: List<Long> = emptyList(),
+    val favoriteBrushIds: List<String> = emptyList(),
     val uiCustomization: UiCustomization = UiCustomization(),
     val soundSettings: SoundAndTouchSettings = SoundAndTouchSettings(),
     val printOptions: PrintOptions = PrintOptions(),
@@ -182,12 +184,16 @@ class DrawingViewModel @JvmOverloads constructor(
     }
     private val initialColors = prefsRepo.loadRecentColors()
     private val initialRecentBrushes = prefsRepo.loadRecentBrushes()
+    private val initialFavoriteColors = prefsRepo.loadFavoriteColors()
+    private val initialFavoriteBrushes = prefsRepo.loadFavoriteBrushes()
     private val initialDocSize = prefsRepo.loadDocumentSize()
 
     private val _uiState = MutableStateFlow(
         DrawingUiState(
             recentColors = initialColors,
             recentBrushIds = initialRecentBrushes,
+            favoriteColors = initialFavoriteColors,
+            favoriteBrushIds = initialFavoriteBrushes,
             selectedColorArgb = initialColors.firstOrNull() ?: 0xFF111827L,
             uiCustomization = initialUi,
             soundSettings = initialSound,
@@ -667,6 +673,23 @@ class DrawingViewModel @JvmOverloads constructor(
         }
     }
 
+    fun toggleFavoriteBrush(brushId: String) {
+        if (brushId.isBlank()) return
+        val updated = _uiState.value.favoriteBrushIds.let { current ->
+            if (brushId in current) current - brushId else (current + brushId).takeLast(MAX_FAVORITE_ITEMS)
+        }
+        prefsRepo.saveFavoriteBrushes(updated)
+        _uiState.update { it.copy(favoriteBrushIds = updated) }
+    }
+
+    fun toggleFavoriteColor(colorArgb: Long) {
+        val updated = _uiState.value.favoriteColors.let { current ->
+            if (colorArgb in current) current - colorArgb else (current + colorArgb).takeLast(MAX_FAVORITE_ITEMS)
+        }
+        prefsRepo.saveFavoriteColors(updated)
+        _uiState.update { it.copy(favoriteColors = updated) }
+    }
+
     fun saveCustomBrush(spec: BrushSpec) {
         viewModelScope.launch {
             val result = brushRepository.save(spec)
@@ -680,6 +703,12 @@ class DrawingViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             brushRepository.delete(id)
             refreshBrushGeneration()
+            val favorites = _uiState.value.favoriteBrushIds
+            if (id in favorites) {
+                val updatedFavorites = favorites - id
+                prefsRepo.saveFavoriteBrushes(updatedFavorites)
+                _uiState.update { it.copy(favoriteBrushIds = updatedFavorites) }
+            }
             if (_uiState.value.selectedBrushId == id) selectLibraryBrush(null)
         }
     }
@@ -1729,6 +1758,7 @@ class DrawingViewModel @JvmOverloads constructor(
     }
 
     companion object {
+        private const val MAX_FAVORITE_ITEMS = 24
         private const val MAX_HISTORY = 60
         private const val MAX_POINTS_PER_STROKE = 20_000
         private const val AUTO_SAVE_DELAY_MS = 300L

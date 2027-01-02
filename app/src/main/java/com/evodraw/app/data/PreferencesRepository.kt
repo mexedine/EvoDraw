@@ -114,6 +114,37 @@ class PreferencesRepository(context: Context) {
     }
 
     // Recently used brushes (max 5, MRU order)
+    fun loadFavoriteColors(): List<Long> =
+        prefs.getString(KEY_FAVORITE_COLORS, null)
+            ?.split(",")
+            ?.mapNotNull { it.trim().toLongOrNull() }
+            ?.distinct()
+            ?.take(MAX_FAVORITE_ITEMS)
+            ?: emptyList()
+
+    fun saveFavoriteColors(colors: List<Long>) {
+        prefs.edit()
+            .putString(KEY_FAVORITE_COLORS, colors.distinct().take(MAX_FAVORITE_ITEMS).joinToString(","))
+            .apply()
+    }
+
+    fun loadFavoriteBrushes(): List<String> =
+        prefs.getString(KEY_FAVORITE_BRUSHES, null)
+            ?.split(",")
+            ?.filter { it.isNotBlank() }
+            ?.distinct()
+            ?.take(MAX_FAVORITE_ITEMS)
+            ?: emptyList()
+
+    fun saveFavoriteBrushes(brushIds: List<String>) {
+        prefs.edit()
+            .putString(
+                KEY_FAVORITE_BRUSHES,
+                brushIds.filter { it.isNotBlank() }.distinct().take(MAX_FAVORITE_ITEMS).joinToString(",")
+            )
+            .apply()
+    }
+
     fun loadRecentBrushes(): List<String> {
         val raw = prefs.getString(KEY_RECENT_BRUSHES, null) ?: return emptyList()
         return raw.split(",").filter { it.isNotBlank() }.take(5)
@@ -156,6 +187,8 @@ class PreferencesRepository(context: Context) {
         private const val KEY_VOLUME = "sound_volume"
         private const val KEY_RECENT_COLORS = "recent_colors"
         private const val KEY_RECENT_BRUSHES = "recent_brushes"
+        private const val KEY_FAVORITE_COLORS = "favorite_colors"
+        private const val KEY_FAVORITE_BRUSHES = "favorite_brushes"
         private const val KEY_DOC_WIDTH = "doc_width"
         private const val KEY_DOC_HEIGHT = "doc_height"
         private const val KEY_SEEN_ONBOARDING = "seen_onboarding"
@@ -166,6 +199,7 @@ class PreferencesRepository(context: Context) {
         private const val KEY_ONION_SKIN = "onion_skin_enabled"
         private const val KEY_ONION_OPACITY = "onion_skin_opacity"
         private const val KEY_LAYER_OPACITY = "layer_opacity"
+        private const val MAX_FAVORITE_ITEMS = 24
         private const val DEFAULT_DOC_WIDTH = 1080
         private const val DEFAULT_DOC_HEIGHT = 1920
 

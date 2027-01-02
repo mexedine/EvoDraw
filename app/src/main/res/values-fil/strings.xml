@@ -111,6 +111,10 @@
     <string name="zoom_percent">%1$s%%</string>
     <string name="canvas_rotation_degrees">%1$d°</string>
     <string name="reset_canvas_rotation">I-reset ang pag-ikot ng canvas</string>
+    <string name="favorites">Mga Paborito</string>
+    <string name="favorite_current_brush">Idagdag ang kasalukuyang brush sa mga paborito</string>
+    <string name="favorite_current_color">Idagdag ang kasalukuyang kulay sa mga paborito</string>
+    <string name="remove_favorite">Alisin sa mga paborito</string>
     <string name="restored_last_drawing">Na-restore ang huling drawing mo</string>
     <string name="document_size">Laki ng dokumento</string>
     <string name="document_size_current">Kasalukuyan: %1$d × %2$d px — ganyan ang resolution ng mga export at print</string>
