@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.sp
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.EvoFontOption
@@ -103,15 +105,12 @@ fun CustomizeUiSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            StudioSheetHeader(
+        Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.9f)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                StudioSheetHeader(
                 icon = Icons.Rounded.Palette,
                 title = stringResource(R.string.studio_customization),
                 subtitle = stringResource(R.string.studio_subtitle_customize)
@@ -121,7 +120,7 @@ fun CustomizeUiSheet(
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().testTag("settings-tabs")
             ) {
                 Row(
                     modifier = Modifier.padding(4.dp),
@@ -156,6 +155,16 @@ fun CustomizeUiSheet(
                 }
             }
 
+            }
+
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 32.dp)
+                    .testTag("settings-content"),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
             when (activeTab) {
                 0 -> {
                     // Theme Grid (2 columns)
@@ -868,6 +877,8 @@ fun CustomizeUiSheet(
             }
         }
         Spacer(Modifier.height(24.dp))
+            }
+        }
     }
 }
 
