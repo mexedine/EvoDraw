@@ -810,10 +810,11 @@ fun ColorStudioSheet(
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         drawRect(brush = Brush.horizontalGradient(listOf(Color.White, hueColor)))
                         drawRect(brush = Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
-                        val cx = sat * size.width
-                        val cy = (1f - value) * size.height
-                        drawCircle(Color.Black.copy(alpha = 0.72f), radius = 13f, center = Offset(cx, cy), style = Stroke(width = 2f))
-                        drawCircle(Color.White, radius = 9f, center = Offset(cx, cy), style = Stroke(width = 3f))
+                        val outerR = 13f
+                        val cx = (sat * size.width).coerceIn(outerR + 2f, size.width - outerR - 2f)
+                        val cy = ((1f - value) * size.height).coerceIn(outerR + 2f, size.height - outerR - 2f)
+                        drawCircle(Color.Black.copy(alpha = 0.72f), radius = outerR, center = Offset(cx, cy), style = Stroke(width = 2.5f))
+                        drawCircle(Color.White, radius = 9.5f, center = Offset(cx, cy), style = Stroke(width = 3f))
                     }
                 }
 
@@ -823,7 +824,7 @@ fun ColorStudioSheet(
                     Text("${hue.roundToInt()}°", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(30.dp).clip(CircleShape)
+                    modifier = Modifier.fillMaxWidth().height(40.dp).clip(CircleShape)
                         .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), CircleShape)
                         .semantics { contentDescription = hueDescription }
                         .pointerInput(sat, value) {
@@ -847,9 +848,10 @@ fun ColorStudioSheet(
                     }
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         drawRect(brush = Brush.horizontalGradient(rainbow))
-                        val markerX = (hue / 360f) * size.width
-                        drawCircle(Color.Black.copy(alpha = 0.7f), radius = 10f, center = Offset(markerX, size.height / 2f), style = Stroke(width = 2f))
-                        drawCircle(Color.White, radius = 7f, center = Offset(markerX, size.height / 2f), style = Stroke(width = 3f))
+                        val outerR = 13f
+                        val markerX = ((hue / 360f) * size.width).coerceIn(outerR + 3f, size.width - outerR - 3f)
+                        drawCircle(Color.Black.copy(alpha = 0.7f), radius = outerR, center = Offset(markerX, size.height / 2f), style = Stroke(width = 2.5f))
+                        drawCircle(Color.White, radius = 9.5f, center = Offset(markerX, size.height / 2f), style = Stroke(width = 3f))
                     }
                 }
 
@@ -877,6 +879,9 @@ fun ColorStudioSheet(
                             }
                         },
                         label = { Text(stringResource(R.string.hex_color)) },
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                        ),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )

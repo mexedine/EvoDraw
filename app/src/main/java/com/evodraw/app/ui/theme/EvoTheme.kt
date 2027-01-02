@@ -472,75 +472,83 @@ private fun Color.luminanceApprox(): Float {
 
 fun buildEvoTypography(fontOption: EvoFontOption, textScale: Float = 1f): Typography {
     val scale = textScale.coerceIn(0.85f, 1.25f)
-    val family = when (fontOption) {
+    val headingFamily = when (fontOption) {
         EvoFontOption.SANS -> FontFamily.SansSerif
         EvoFontOption.SERIF -> FontFamily.Serif
         EvoFontOption.MONO -> FontFamily.Monospace
         EvoFontOption.DISPLAY -> FontFamily.Cursive
     }
-    val letterSpacing = when (fontOption) {
-        EvoFontOption.SANS -> 0.sp
+    val bodyFamily = when (fontOption) {
+        EvoFontOption.DISPLAY -> FontFamily.SansSerif
+        else -> headingFamily
+    }
+    val headingLetterSpacing = when (fontOption) {
+        EvoFontOption.SANS -> (-0.2).sp
         EvoFontOption.SERIF -> 0.2.sp
         EvoFontOption.MONO -> (-0.3).sp
         EvoFontOption.DISPLAY -> 0.4.sp
     }
+    val bodyLetterSpacing = when (fontOption) {
+        EvoFontOption.MONO -> (-0.2).sp
+        else -> 0.sp
+    }
 
     return Typography(
         titleLarge = TextStyle(
-            fontFamily = family,
+            fontFamily = headingFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = (20f * scale).sp,
-            lineHeight = (26f * scale).sp,
-            letterSpacing = letterSpacing
+            fontSize = (22f * scale).sp,
+            lineHeight = (28f * scale).sp,
+            letterSpacing = headingLetterSpacing
         ),
         titleMedium = TextStyle(
-            fontFamily = family,
+            fontFamily = headingFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = (16f * scale).sp,
+            fontSize = (17f * scale).sp,
             lineHeight = (22f * scale).sp,
-            letterSpacing = letterSpacing
+            letterSpacing = headingLetterSpacing
         ),
         titleSmall = TextStyle(
-            fontFamily = family,
+            fontFamily = bodyFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = (14f * scale).sp,
             lineHeight = (18f * scale).sp,
-            letterSpacing = letterSpacing
+            letterSpacing = bodyLetterSpacing
         ),
         bodyLarge = TextStyle(
-            fontFamily = family,
+            fontFamily = bodyFamily,
             fontWeight = FontWeight.Normal,
             fontSize = (15f * scale).sp,
             lineHeight = (22f * scale).sp,
-            letterSpacing = letterSpacing
+            letterSpacing = bodyLetterSpacing
         ),
         bodyMedium = TextStyle(
-            fontFamily = family,
+            fontFamily = bodyFamily,
             fontWeight = FontWeight.Normal,
             fontSize = (13f * scale).sp,
             lineHeight = (18f * scale).sp,
-            letterSpacing = letterSpacing
+            letterSpacing = bodyLetterSpacing
         ),
         labelLarge = TextStyle(
-            fontFamily = family,
+            fontFamily = bodyFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = (12f * scale).sp,
             lineHeight = (16f * scale).sp,
-            letterSpacing = letterSpacing
+            letterSpacing = bodyLetterSpacing
         ),
         labelMedium = TextStyle(
-            fontFamily = family,
+            fontFamily = bodyFamily,
             fontWeight = FontWeight.Medium,
             fontSize = (11f * scale).sp,
             lineHeight = (14f * scale).sp,
-            letterSpacing = letterSpacing
+            letterSpacing = bodyLetterSpacing
         ),
         labelSmall = TextStyle(
-            fontFamily = family,
+            fontFamily = bodyFamily,
             fontWeight = FontWeight.Medium,
             fontSize = (10f * scale).sp,
             lineHeight = (12f * scale).sp,
-            letterSpacing = letterSpacing
+            letterSpacing = bodyLetterSpacing
         )
     )
 }
