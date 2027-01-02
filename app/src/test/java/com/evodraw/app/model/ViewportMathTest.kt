@@ -131,4 +131,59 @@ class ViewportMathTest {
         assertEquals(35f, result.rotationDegrees, 0.0001f)
     }
 
+    @Test
+    fun documentAndScreenMappingRoundTripsAcrossRotations() {
+        val angles = listOf(0f, 23.5f, 90f, -135f, 179f)
+        val points = listOf(
+            0f to 0f,
+            320.25f to 760.75f,
+            999f to 1599f
+        )
+
+        for (angle in angles) {
+            for ((x, y) in points) {
+                val screen = ViewportMath.documentToScreen(
+                    x = x,
+                    y = y,
+                    viewWidth = 800,
+                    viewHeight = 1200,
+                    documentWidth = 1000,
+                    documentHeight = 1600,
+                    totalScale = 0.42f,
+                    panX = 37f,
+                    panY = -22f,
+                    rotationDegrees = angle
+                )
+                val document = ViewportMath.screenToDocument(
+                    x = screen.x,
+                    y = screen.y,
+                    viewWidth = 800,
+                    viewHeight = 1200,
+                    documentWidth = 1000,
+                    documentHeight = 1600,
+                    totalScale = 0.42f,
+                    panX = 37f,
+                    panY = -22f,
+                    rotationDegrees = angle
+                )
+                assertEquals("x at $angle degrees", x, document.x, 0.01f)
+                assertEquals("y at $angle degrees", y, document.y, 0.01f)
+            }
+        }
+    }
+
+    @Test
+    fun centeredDocumentMappingMatchesExpectedOffsetAtZeroRotation() {
+        val point = ViewportMath.documentToScreen(
+            x = 100f, y = 300f,
+            viewWidth = 1000, viewHeight = 800,
+            documentWidth = 400, documentHeight = 400,
+            totalScale = 1.5f, panX = 0f, panY = 0f,
+            rotationDegrees = 0f
+        )
+        assertEquals(350f, point.x, 0.0001f)
+        assertEquals(550f, point.y, 0.0001f)
+    }
+
+
 }
