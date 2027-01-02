@@ -522,4 +522,7 @@
     <string name="brush_maker_curve_linear">Lineal</string>
     <string name="brush_maker_curve_inverse">Inversa</string>
     <string name="brush_maker_curve_ease">Progresiva</string>
+    <string name="brush_library_results">Mostrando %1$d de %2$d pinceles</string>
+    <string name="brush_search_hint">Buscar por nombre o etiqueta</string>
+    <string name="brush_search_empty">No hay pinceles coincidentes. Prueba otra búsqueda o categoría.</string>
 </resources>

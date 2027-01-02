@@ -522,4 +522,7 @@
     <string name="brush_maker_curve_linear">Linear</string>
     <string name="brush_maker_curve_inverse">Inverse</string>
     <string name="brush_maker_curve_ease">Ease</string>
+    <string name="brush_library_results">Showing %1$d of %2$d brushes</string>
+    <string name="brush_search_hint">Search by brush name or tag</string>
+    <string name="brush_search_empty">No brushes match. Try another search or category.</string>
 </resources>

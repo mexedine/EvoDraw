@@ -552,10 +552,13 @@ internal fun toggleWorkspaceSymmetry(current: SymmetryMode): SymmetryMode =
 internal fun WorkspaceFocusDock(
     canUndo: Boolean,
     canRedo: Boolean,
+    largeTouchTargets: Boolean = false,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     onRestore: () -> Unit
 ) {
+    val targetSize = if (largeTouchTargets) 48 else 44
+    val iconSize = if (largeTouchTargets) 24 else 22
     val shape = RoundedCornerShape(26.dp)
     Surface(
         modifier = Modifier.border(
@@ -573,17 +576,37 @@ internal fun WorkspaceFocusDock(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onUndo, enabled = canUndo, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.undo))
+            IconButton(onClick = onUndo, enabled = canUndo, modifier = Modifier.size(targetSize.dp)) {
+                Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.undo), modifier = Modifier.size(iconSize.dp))
             }
-            IconButton(onClick = onRedo, enabled = canRedo, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.Redo, contentDescription = stringResource(R.string.redo))
+            IconButton(onClick = onRedo, enabled = canRedo, modifier = Modifier.size(targetSize.dp)) {
+                Icon(Icons.AutoMirrored.Rounded.Redo, contentDescription = stringResource(R.string.redo), modifier = Modifier.size(iconSize.dp))
             }
-            IconButton(onClick = onRestore, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.FullscreenExit, contentDescription = stringResource(R.string.show_interface))
+            IconButton(onClick = onRestore, modifier = Modifier.size(targetSize.dp)) {
+                Icon(Icons.Rounded.FullscreenExit, contentDescription = stringResource(R.string.show_interface), modifier = Modifier.size(iconSize.dp))
             }
         }
     }
+}
+
+
+@Composable
+internal fun WorkspaceFocusRecoveryDock(
+    canUndo: Boolean,
+    canRedo: Boolean,
+    largeTouchTargets: Boolean = false,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
+    onRestore: () -> Unit
+) {
+    WorkspaceFocusDock(
+        canUndo = canUndo,
+        canRedo = canRedo,
+        largeTouchTargets = largeTouchTargets,
+        onUndo = onUndo,
+        onRedo = onRedo,
+        onRestore = onRestore
+    )
 }
 
 // --- Helper composables ---

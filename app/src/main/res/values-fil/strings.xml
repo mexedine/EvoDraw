@@ -522,4 +522,7 @@
     <string name="brush_maker_curve_linear">Linear</string>
     <string name="brush_maker_curve_inverse">Baliktad</string>
     <string name="brush_maker_curve_ease">Ease</string>
+    <string name="brush_library_results">Ipinapakita ang %1$d sa %2$d na brush</string>
+    <string name="brush_search_hint">Maghanap ayon sa pangalan o tag</string>
+    <string name="brush_search_empty">Walang tugmang brush. Subukan ang ibang paghahanap o kategorya.</string>
 </resources>

@@ -44,6 +44,8 @@ import androidx.compose.material.icons.rounded.HorizontalRule
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
@@ -63,6 +65,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,7 +83,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.evodraw.app.model.BrushType
+import com.evodraw.app.model.brush.BrushCategory
 import com.evodraw.app.model.brush.BrushSpec
+import com.evodraw.app.model.brush.TipShape
 import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.DrawStroke
 import com.evodraw.app.model.ShapeTool
@@ -119,6 +124,15 @@ fun BrushStudioSheet(
     onHapticTap: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var brushSearchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedBrushCategory by rememberSaveable { mutableStateOf("ALL") }
+    val filteredLibraryBrushes = remember(libraryBrushes, brushSearchQuery, selectedBrushCategory) {
+        filterBrushLibrary(
+            brushes = libraryBrushes,
+            query = brushSearchQuery,
+            category = BrushCategory.entries.firstOrNull { it.name == selectedBrushCategory }
+        )
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -178,45 +192,111 @@ fun BrushStudioSheet(
                 }
             }
 
-            // Live Stroke Preview
+            // Active brush hero: identify the selected brush before showing its live mark.
+            val activeLibraryBrush = libraryBrushes.firstOrNull { it.id == selectedBrushId }
+            val activeBrushName = activeLibraryBrush?.name ?: stringResource(selectedBrush.label)
+            val activeCategoryLabel = activeLibraryBrush?.category?.let { brushCategoryLabel(it) }
+                ?: R.string.brush_category_classic
+            val previewContext = LocalContext.current
             Surface(
-                shape = RoundedCornerShape(18.dp),
-                tonalElevation = 2.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(104.dp)
-                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+                ),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        drawCanvasPattern(canvasBgColor, canvasPattern, size.width, size.height)
-                    }
-                    val context = LocalContext.current
-                    Canvas(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                    ) {
-                        val samplePoints = listOf(
-                            StrokePoint(size.width * 0.12f, size.height * 0.66f),
-                            StrokePoint(size.width * 0.34f, size.height * 0.24f),
-                            StrokePoint(size.width * 0.62f, size.height * 0.72f),
-                            StrokePoint(size.width * 0.88f, size.height * 0.34f)
-                        )
-                        drawEvoStroke(
-                            context,
-                            DrawStroke(
-                                id = 0L,
-                                points = samplePoints,
-                                colorArgb = selectedColorArgb,
-                                strokeWidth = brushSize,
-                                alpha = brushAlpha,
-                                brushType = selectedBrush,
-                                shapeTool = selectedShapeTool,
-                                spraySeed = 12345,
-                                gradientColorArgb = if (selectedBrush == BrushType.GRADIENT) gradientColorArgb else null,
-                                brushId = selectedBrushId
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                stringResource(R.string.brush_active),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            Text(activeBrushName, style = MaterialTheme.typography.titleMedium)
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                stringResource(activeCategoryLabel),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = canvasBgColor,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.18f)
+                        ),
+                        modifier = Modifier.fillMaxWidth().height(132.dp)
+                    ) {
+                        Box(Modifier.fillMaxSize()) {
+                            Canvas(Modifier.fillMaxSize()) {
+                                drawCanvasPattern(canvasBgColor, canvasPattern, size.width, size.height)
+                            }
+                            Canvas(
+                                modifier = Modifier.fillMaxSize()
+                                    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                            ) {
+                                val samplePoints = listOf(
+                                    StrokePoint(size.width * 0.08f, size.height * 0.72f),
+                                    StrokePoint(size.width * 0.18f, size.height * 0.34f),
+                                    StrokePoint(size.width * 0.32f, size.height * 0.25f),
+                                    StrokePoint(size.width * 0.45f, size.height * 0.49f),
+                                    StrokePoint(size.width * 0.57f, size.height * 0.76f),
+                                    StrokePoint(size.width * 0.70f, size.height * 0.70f),
+                                    StrokePoint(size.width * 0.82f, size.height * 0.30f),
+                                    StrokePoint(size.width * 0.93f, size.height * 0.40f)
+                                )
+                                drawEvoStroke(
+                                    previewContext,
+                                    DrawStroke(
+                                        id = 0L,
+                                        points = samplePoints,
+                                        colorArgb = selectedColorArgb,
+                                        strokeWidth = brushSize,
+                                        alpha = brushAlpha,
+                                        brushType = selectedBrush,
+                                        shapeTool = selectedShapeTool,
+                                        spraySeed = 12345,
+                                        gradientColorArgb = if (selectedBrush == BrushType.GRADIENT) gradientColorArgb else null,
+                                        brushId = selectedBrushId
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            Modifier.size(14.dp).clip(CircleShape)
+                                .background(Color(selectedColorArgb.toInt()))
+                                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), CircleShape)
+                        )
+                        Text(
+                            stringResource(R.string.brush_size_px, brushSize.roundToInt()),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.brush_alpha_percent, (brushAlpha * 100).roundToInt()),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -249,64 +329,176 @@ fun BrushStudioSheet(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.brush_library), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Text(libraryBrushes.size.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelMedium)
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(R.string.brush_library), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.brush_library_results, filteredLibraryBrushes.size, libraryBrushes.size),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     FilterChip(
                         selected = selectedBrushId == null,
                         onClick = { onSelectLibraryBrush(null) },
                         label = { Text(stringResource(R.string.brush_library_legacy)) }
                     )
-                    for (spec in libraryBrushes) {
-                        val selected = selectedBrushId == spec.id
-                        val favorite = spec.id in favoriteBrushIds
-                        Surface(
-                            modifier = Modifier.width(150.dp).border(
-                                1.dp,
-                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.22f),
-                                RoundedCornerShape(18.dp)
-                            ).clip(RoundedCornerShape(18.dp)).clickable {
-                                onSelectLibraryBrush(spec.id)
-                                onAddRecentBrush(spec.id)
-                            },
-                            shape = RoundedCornerShape(18.dp),
-                            color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
-                            tonalElevation = if (selected) 2.dp else 0.dp
+                }
+                OutlinedTextField(
+                    value = brushSearchQuery,
+                    onValueChange = { brushSearchQuery = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.brush_search_hint)) },
+                    leadingIcon = { Icon(Icons.Rounded.Palette, contentDescription = null) }
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = selectedBrushCategory == "ALL",
+                        onClick = { selectedBrushCategory = "ALL" },
+                        label = { Text(stringResource(R.string.brush_category_all)) }
+                    )
+                    BrushCategory.entries.forEach { category ->
+                        FilterChip(
+                            selected = selectedBrushCategory == category.name,
+                            onClick = { selectedBrushCategory = category.name },
+                            label = { Text(stringResource(brushCategoryLabel(category))) }
+                        )
+                    }
+                }
+                if (filteredLibraryBrushes.isEmpty()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            Icon(
+                                Icons.Rounded.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(28.dp)
+                            )
+                            Text(
+                                stringResource(R.string.brush_search_empty),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        filteredLibraryBrushes.forEach { spec ->
+                            val selected = selectedBrushId == spec.id
+                            val favorite = spec.id in favoriteBrushIds
+                            Surface(
+                                modifier = Modifier.width(150.dp)
+                                    .border(
+                                        1.5.dp,
+                                        if (selected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.outline.copy(alpha = 0.20f),
+                                        RoundedCornerShape(18.dp)
+                                    )
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .clickable {
+                                        onSelectLibraryBrush(spec.id)
+                                        onAddRecentBrush(spec.id)
+                                    },
+                                shape = RoundedCornerShape(18.dp),
+                                color = if (selected) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
+                                tonalElevation = if (selected) 2.dp else 0.dp
                             ) {
-                                Icon(Icons.Rounded.Brush, contentDescription = null,
-                                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(19.dp))
-                                Text(spec.name, modifier = Modifier.weight(1f).padding(horizontal = 7.dp),
-                                    style = MaterialTheme.typography.labelMedium, maxLines = 2)
-                                IconButton(onClick = { onToggleFavoriteBrush(spec.id) }, modifier = Modifier.size(32.dp)) {
-                                    Icon(Icons.Rounded.Star, contentDescription = stringResource(
-                                        if (favorite) R.string.remove_favorite else R.string.favorite_current_brush
-                                    ), tint = if (favorite) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                                        modifier = Modifier.size(18.dp))
+                                Column(
+                                    modifier = Modifier.padding(start = 10.dp, end = 5.dp, top = 10.dp, bottom = 9.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Surface(
+                                            shape = RoundedCornerShape(11.dp),
+                                            color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                                else MaterialTheme.colorScheme.surface.copy(alpha = 0.70f),
+                                            modifier = Modifier.size(34.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    brushTipIcon(spec.tip.shape),
+                                                    contentDescription = null,
+                                                    tint = if (selected) MaterialTheme.colorScheme.primary
+                                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(19.dp)
+                                                )
+                                            }
+                                        }
+                                        Spacer(Modifier.weight(1f))
+                                        IconButton(
+                                            onClick = { onToggleFavoriteBrush(spec.id) },
+                                            modifier = Modifier.size(36.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.Star,
+                                                contentDescription = stringResource(
+                                                    if (favorite) R.string.remove_favorite else R.string.favorite_current_brush
+                                                ),
+                                                tint = if (favorite) MaterialTheme.colorScheme.primary
+                                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.50f),
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        spec.name,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                                            else MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2
+                                    )
+                                    Text(
+                                        stringResource(brushCategoryLabel(spec.category)),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
                                 }
                             }
                         }
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onCreateBrush) { Text(stringResource(R.string.brush_maker_new)) }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = onCreateBrush,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.brush_maker_new))
+                }
                 val current = libraryBrushes.firstOrNull { it.id == selectedBrushId }
                 if (current != null) {
-                    TextButton(onClick = { onEditBrush(current) }) { Text(stringResource(R.string.brush_maker_edit)) }
+                    OutlinedButton(
+                        onClick = { onEditBrush(current) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.brush_maker_edit))
+                    }
                 }
             }
 
@@ -568,6 +760,40 @@ fun BrushStudioSheet(
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+
+internal fun filterBrushLibrary(
+    brushes: List<BrushSpec>,
+    query: String,
+    category: BrushCategory?
+): List<BrushSpec> {
+    val normalizedQuery = query.trim()
+    return brushes.filter { brush ->
+        (category == null || brush.category == category) &&
+            (normalizedQuery.isBlank() ||
+                brush.name.contains(normalizedQuery, ignoreCase = true) ||
+                brush.tags.any { it.contains(normalizedQuery, ignoreCase = true) })
+    }
+}
+
+private fun brushCategoryLabel(category: BrushCategory): Int = when (category) {
+    BrushCategory.INK -> R.string.brush_category_ink
+    BrushCategory.PENCIL -> R.string.brush_category_pencil
+    BrushCategory.MARKER -> R.string.brush_category_marker
+    BrushCategory.PAINT -> R.string.brush_category_paint
+    BrushCategory.AIRBRUSH -> R.string.brush_category_airbrush
+    BrushCategory.CHARCOAL -> R.string.brush_category_charcoal
+    BrushCategory.TEXTURE -> R.string.brush_category_texture
+    BrushCategory.FX -> R.string.brush_category_fx
+}
+
+private fun brushTipIcon(shape: TipShape): ImageVector = when (shape) {
+    TipShape.CIRCLE, TipShape.ELLIPSE -> Icons.Rounded.Circle
+    TipShape.RECT, TipShape.ROUNDED_RECT -> Icons.Rounded.CropSquare
+    TipShape.POLYGON -> Icons.Rounded.Hexagon
+    TipShape.STAR -> Icons.Rounded.Star
+    TipShape.TEXTURE -> Icons.Rounded.AutoAwesome
+}
+
 @Composable
 fun ColorStudioSheet(
     selectedBrushColorArgb: Long,
