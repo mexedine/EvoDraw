@@ -552,10 +552,10 @@ internal fun toggleWorkspaceSymmetry(current: SymmetryMode): SymmetryMode =
 internal fun WorkspaceFocusDock(
     canUndo: Boolean,
     canRedo: Boolean,
-    largeTouchTargets: Boolean = false,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
-    onRestore: () -> Unit
+    onRestore: () -> Unit,
+    largeTouchTargets: Boolean = false
 ) {
     val targetSize = if (largeTouchTargets) 48 else 44
     val iconSize = if (largeTouchTargets) 24 else 22
