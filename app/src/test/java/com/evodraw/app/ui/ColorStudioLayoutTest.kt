@@ -12,6 +12,9 @@ import com.evodraw.app.model.ShapeTool
 import com.evodraw.app.model.UiCustomization
 import com.evodraw.app.model.SoundAndTouchSettings
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.onNodeWithTag
 import com.evodraw.app.ui.theme.EvoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -179,6 +182,44 @@ class ColorStudioLayoutTest {
             }
         }
         composeRule.onNodeWithText("Save, share, or bring work into the canvas.").assertIsDisplayed()
+    }
+
+    @Test
+    fun settingsTabsStayVisibleWhileTheSelectedSectionScrolls() {
+        composeRule.setContent {
+            EvoTheme {
+                CustomizeUiSheet(
+                    uiCustomization = UiCustomization(),
+                    soundSettings = SoundAndTouchSettings(),
+                    documentSize = IntSize(1080, 1920),
+                    onSelectTheme = {},
+                    onSelectFont = {},
+                    onToggleCustomAccent = {},
+                    onSelectAccentColor = {},
+                    onSelectCanvasBg = {},
+                    onSelectCanvasPattern = {},
+                    onSelectDocumentSize = {},
+                    onToggleCompactBars = {},
+                    onToggleSnap = {},
+                    onSelectSymmetry = {},
+                    onUpdateUiCustomization = {},
+                    onUpdateSoundSettings = {},
+                    onOpenColorMixer = {},
+                    onTestSound = {},
+                    onShowOnboarding = {},
+                    appVersion = "test",
+                    onCheckForUpdates = {},
+                    onHapticTap = {},
+                    onDismiss = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("settings-tabs").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings-content").performTouchInput { swipeUp() }
+        composeRule.onNodeWithTag("settings-tabs").assertIsDisplayed()
+        composeRule.onNodeWithText("Canvas").performClick()
+        composeRule.onNodeWithTag("settings-tabs").assertIsDisplayed()
     }
 
 }
