@@ -76,4 +76,59 @@ class ViewportMathTest {
         assertEquals(0f, ViewportMath.centerOffsetX(1080, 1080, 1f), 0.0001f)
         assertEquals(30f, ViewportMath.centerOffsetX(1140, 1080, 1f), 0.0001f)
     }
+
+    @Test
+    fun centroidAnchorStaysStableDuringCombinedZoomPanAndRotation() {
+        val cx = 400f
+        val cy = 300f
+        val oldZoom = 2f
+        val panX = 28f
+        val panY = -17f
+        val oldRotation = 24f
+        val centroidX = 530f
+        val centroidY = 390f
+        val panDX = -11f
+        val panDY = 7f
+        val previousX = centroidX - panDX
+        val previousY = centroidY - panDY
+
+        val result = ViewportMath.transformAt(
+            oldZoom, panX, panY, oldRotation, 1.35f, 31f,
+            panDX, panDY, centroidX, centroidY, cx, cy, true, min, max
+        )
+        val r0 = Math.toRadians((-oldRotation).toDouble())
+        val c0 = kotlin.math.cos(r0).toFloat()
+        val s0 = kotlin.math.sin(r0).toFloat()
+        val dx = (previousX - cx - panX) / oldZoom
+        val dy = (previousY - cy - panY) / oldZoom
+        val localX = dx * c0 - dy * s0
+        val localY = dx * s0 + dy * c0
+        val r1 = Math.toRadians(result.rotationDegrees.toDouble())
+        val c1 = kotlin.math.cos(r1).toFloat()
+        val s1 = kotlin.math.sin(r1).toFloat()
+        val rotatedX = localX * result.zoom * c1 - localY * result.zoom * s1
+        val rotatedY = localX * result.zoom * s1 + localY * result.zoom * c1
+        assertEquals(centroidX, cx + result.panX + rotatedX, 0.02f)
+        assertEquals(centroidY, cy + result.panY + rotatedY, 0.02f)
+        assertEquals(55f, result.rotationDegrees, 0.0001f)
+    }
+
+    @Test
+    fun rotationWrapsIntoStableAngleRange() {
+        assertEquals(-179f, ViewportMath.normalizeRotation(181f), 0.0001f)
+        assertEquals(179f, ViewportMath.normalizeRotation(-181f), 0.0001f)
+        assertEquals(0f, ViewportMath.normalizeRotation(720f), 0.0001f)
+    }
+
+    @Test
+    fun transformWithoutCentroidStillPansAndRotatesAroundViewCenter() {
+        val result = ViewportMath.transformAt(
+            2f, 10f, 20f, 15f, 1f, 20f,
+            5f, -6f, 0f, 0f, 100f, 100f, false, min, max
+        )
+        assertEquals(15f, result.panX, 0.0001f)
+        assertEquals(14f, result.panY, 0.0001f)
+        assertEquals(35f, result.rotationDegrees, 0.0001f)
+    }
+
 }

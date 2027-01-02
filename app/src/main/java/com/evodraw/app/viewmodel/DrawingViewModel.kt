@@ -109,6 +109,8 @@ data class DrawingUiState(
     val backgroundImageAlpha: Float = 0.85f,
     val zoom: Float = 1f,
     val panOffset: Offset = Offset.Zero,
+    // Viewport-only rotation: strokes, document pixels, and exported artwork remain unrotated.
+    val rotationDegrees: Float = 0f,
     val canvasSize: IntSize = IntSize(1080, 1920),
     // Document size in px — the coordinate space strokes live in and exports render at
     val documentSize: IntSize = IntSize(1080, 1920),
@@ -827,41 +829,38 @@ class DrawingViewModel @JvmOverloads constructor(
         _uiState.update { it.copy(printOptions = transform(it.printOptions)) }
     }
 
-    // The gesture math works in "total scale" (fit-scale * user zoom) and effective
-    // pan (centering offset + user pan); state keeps the user-facing values.
+    // Viewport pan is measured from the view center, so zoom and rotation share one pivot.
     private fun baseScaleOf(state: DrawingUiState): Float = ViewportMath.fitScale(
         state.canvasSize.width, state.canvasSize.height,
         state.documentSize.width, state.documentSize.height
     )
 
-    private fun baseOffsetOf(state: DrawingUiState): Offset {
-        val base = baseScaleOf(state)
-        return Offset(
-            ViewportMath.centerOffsetX(state.canvasSize.width, state.documentSize.width, base),
-            ViewportMath.centerOffsetY(state.canvasSize.height, state.documentSize.height, base)
-        )
-    }
-
-    fun applyTransformGesture(zoomDelta: Float, panDelta: Offset, centroid: Offset) {
+    fun applyTransformGesture(
+        zoomDelta: Float, panDelta: Offset, rotationDeltaDegrees: Float, centroid: Offset
+    ) {
         _uiState.update { state ->
             val base = baseScaleOf(state)
-            val off = baseOffsetOf(state)
-            val result = ViewportMath.zoomAt(
+            val result = ViewportMath.transformAt(
                 oldZoom = base * state.zoom,
-                panX = off.x + state.panOffset.x,
-                panY = off.y + state.panOffset.y,
+                panX = state.panOffset.x,
+                panY = state.panOffset.y,
+                rotationDegrees = state.rotationDegrees,
                 zoomDelta = zoomDelta,
+                rotationDeltaDegrees = rotationDeltaDegrees,
                 panDX = panDelta.x,
                 panDY = panDelta.y,
                 centroidX = centroid.x,
                 centroidY = centroid.y,
+                viewCenterX = state.canvasSize.width / 2f,
+                viewCenterY = state.canvasSize.height / 2f,
                 hasCentroid = centroid != Offset.Unspecified,
                 minZoom = base * MIN_ZOOM,
                 maxZoom = base * MAX_ZOOM
             )
             state.copy(
                 zoom = result.zoom / base,
-                panOffset = Offset(result.panX - off.x, result.panY - off.y)
+                panOffset = Offset(result.panX, result.panY),
+                rotationDegrees = result.rotationDegrees
             )
         }
     }
@@ -870,32 +869,35 @@ class DrawingViewModel @JvmOverloads constructor(
         soundEngine.playTouchPress()
         _uiState.update { state ->
             val base = baseScaleOf(state)
-            val off = baseOffsetOf(state)
-            val centerX = state.canvasSize.width / 2f
-            val centerY = state.canvasSize.height / 2f
-            val result = ViewportMath.zoomAt(
+            val cx = state.canvasSize.width / 2f
+            val cy = state.canvasSize.height / 2f
+            val result = ViewportMath.transformAt(
                 oldZoom = base * state.zoom,
-                panX = off.x + state.panOffset.x,
-                panY = off.y + state.panOffset.y,
+                panX = state.panOffset.x,
+                panY = state.panOffset.y,
+                rotationDegrees = state.rotationDegrees,
                 zoomDelta = factor,
+                rotationDeltaDegrees = 0f,
                 panDX = 0f,
                 panDY = 0f,
-                centroidX = centerX,
-                centroidY = centerY,
+                centroidX = cx,
+                centroidY = cy,
+                viewCenterX = cx,
+                viewCenterY = cy,
                 hasCentroid = true,
                 minZoom = base * MIN_ZOOM,
                 maxZoom = base * MAX_ZOOM
             )
             state.copy(
                 zoom = result.zoom / base,
-                panOffset = Offset(result.panX - off.x, result.panY - off.y)
+                panOffset = Offset(result.panX, result.panY)
             )
         }
     }
 
     fun resetViewport() {
         soundEngine.playTouchPress()
-        _uiState.update { it.copy(zoom = 1f, panOffset = Offset.Zero) }
+        _uiState.update { it.copy(zoom = 1f, panOffset = Offset.Zero, rotationDegrees = 0f) }
     }
 
     fun setImportedBackgroundBitmap(bitmap: Bitmap?) {

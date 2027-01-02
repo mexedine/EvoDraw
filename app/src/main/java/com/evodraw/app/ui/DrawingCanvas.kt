@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.luminance
@@ -63,12 +65,61 @@ import com.evodraw.app.model.symmetricStrokeVariants
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 import kotlin.math.roundToInt
 
 /** Which selection handle a pointer grabbed (scale corners / rotate). */
 private enum class SelectionHandle { TOP_LEFT, TOP_RIGHT, BOTTOM_RIGHT, BOTTOM_LEFT, ROTATE }
+
+
+/** Rotates a vector in screen/document space without changing its origin. */
+private fun rotateOffset(point: Offset, degrees: Float): Offset {
+    val radians = Math.toRadians(degrees.toDouble())
+    val c = cos(radians).toFloat()
+    val s = sin(radians).toFloat()
+    return Offset(point.x * c - point.y * s, point.x * s + point.y * c)
+}
+
+private fun documentToScreen(
+    point: Offset, viewSize: IntSize, documentSize: IntSize,
+    totalScale: Float, panOffset: Offset, rotationDegrees: Float
+): Offset {
+    val dc = Offset(documentSize.width / 2f, documentSize.height / 2f)
+    val vc = Offset(viewSize.width / 2f, viewSize.height / 2f)
+    return vc + panOffset + rotateOffset((point - dc) * totalScale, rotationDegrees)
+}
+
+private fun screenToDocument(
+    point: Offset, viewSize: IntSize, documentSize: IntSize,
+    totalScale: Float, panOffset: Offset, rotationDegrees: Float
+): Offset {
+    val dc = Offset(documentSize.width / 2f, documentSize.height / 2f)
+    val vc = Offset(viewSize.width / 2f, viewSize.height / 2f)
+    val safeScale = totalScale.coerceAtLeast(0.0001f)
+    val fromCenter = Offset(
+        (point.x - vc.x - panOffset.x) / safeScale,
+        (point.y - vc.y - panOffset.y) / safeScale
+    )
+    return dc + rotateOffset(fromCenter, -rotationDegrees)
+}
+
+/** Shared transform for paper, ink, selection overlays, and the page boundary. */
+private inline fun DrawScope.withDocumentTransform(
+    documentSize: IntSize, panOffset: Offset, totalScale: Float,
+    rotationDegrees: Float, block: DrawScope.() -> Unit
+) {
+    val dc = Offset(documentSize.width / 2f, documentSize.height / 2f)
+    withTransform({
+        translate(left = size.width / 2f + panOffset.x, top = size.height / 2f + panOffset.y)
+        rotate(degrees = rotationDegrees, pivot = Offset.Zero)
+        scale(scaleX = totalScale, scaleY = totalScale, pivot = Offset.Zero)
+        translate(left = -dc.x, top = -dc.y)
+    }, block)
+}
 
 /** Maps a layer [BlendMode] to a compose draw blend mode for the live canvas blit. */
 private fun BlendMode.toComposeBlendMode(): ComposeBlendMode = when (this) {
@@ -92,6 +143,7 @@ fun DrawingCanvas(
     backgroundImageAlpha: Float,
     zoom: Float,
     panOffset: Offset,
+    rotationDegrees: Float = 0f,
     viewSize: IntSize,
     documentSize: IntSize,
     touchRipple: TouchRippleEvent?,
@@ -102,7 +154,7 @@ fun DrawingCanvas(
     onStrokeMove: (Offset, Float, Float) -> Unit,
     onStrokeEnd: () -> Unit,
     onStrokeCancel: () -> Unit,
-    onTransformGesture: (zoomDelta: Float, panDelta: Offset, centroid: Offset) -> Unit,
+    onTransformGesture: (zoomDelta: Float, panDelta: Offset, rotationDeltaDegrees: Float, centroid: Offset) -> Unit,
     // Selection mode: marquee drag / tap-select / move, reported in document coordinates
     drawMode: DrawMode = DrawMode.DRAW,
     selectionColor: Color = Color(0xFF5B5CE2),
@@ -135,6 +187,7 @@ fun DrawingCanvas(
     val imageBitmap = remember(backgroundBitmap) { backgroundBitmap?.asImageBitmap() }
     val currentZoom by rememberUpdatedState(zoom)
     val currentPan by rememberUpdatedState(panOffset)
+    val currentRotation by rememberUpdatedState(rotationDegrees)
     val currentDrawMode by rememberUpdatedState(drawMode)
     val currentSelectionBounds by rememberUpdatedState(selectionBounds)
     val currentViewSize by rememberUpdatedState(viewSize)
@@ -220,19 +273,12 @@ fun DrawingCanvas(
                         barrelSecondaryPressed = isStylus && downButtons.isPressed(14)
                     )
 
-                    // screen = doc * (baseScale * zoom) + (baseOffset + pan)
                     fun screenToCanvas(pos: Offset): Offset {
-                        val base = ViewportMath.fitScale(
+                        val total = ViewportMath.fitScale(
                             currentViewSize.width, currentViewSize.height,
                             currentDocSize.width, currentDocSize.height
-                        )
-                        val offX = ViewportMath.centerOffsetX(currentViewSize.width, currentDocSize.width, base)
-                        val offY = ViewportMath.centerOffsetY(currentViewSize.height, currentDocSize.height, base)
-                        val total = base * currentZoom
-                        return Offset(
-                            (pos.x - offX - currentPan.x) / total,
-                            (pos.y - offY - currentPan.y) / total
-                        )
+                        ) * currentZoom
+                        return screenToDocument(pos, currentViewSize, currentDocSize, total, currentPan, currentRotation)
                     }
 
                     var lastCanvasPos = screenToCanvas(firstDown.position)
@@ -241,19 +287,12 @@ fun DrawingCanvas(
                     val texting = currentDrawMode == DrawMode.TEXT
                     val picking = currentDrawMode == DrawMode.EYEDROPPER
 
-                    // screen = doc * (base*zoom) + off + pan  (inverse of screenToCanvas)
                     fun canvasToScreen(pos: Offset): Offset {
-                        val base = ViewportMath.fitScale(
+                        val total = ViewportMath.fitScale(
                             currentViewSize.width, currentViewSize.height,
                             currentDocSize.width, currentDocSize.height
-                        )
-                        val offX = ViewportMath.centerOffsetX(currentViewSize.width, currentDocSize.width, base)
-                        val offY = ViewportMath.centerOffsetY(currentViewSize.height, currentDocSize.height, base)
-                        val total = base * currentZoom
-                        return Offset(
-                            pos.x * total + offX + currentPan.x,
-                            pos.y * total + offY + currentPan.y
-                        )
+                        ) * currentZoom
+                        return documentToScreen(pos, currentViewSize, currentDocSize, total, currentPan, currentRotation)
                     }
 
                     // In select mode with an active selection, corner handles scale and the
@@ -353,9 +392,10 @@ fun DrawingCanvas(
                             }
                             val zoomChange = event.calculateZoom()
                             val panChange = event.calculatePan()
+                            val rotationChange = event.calculateRotation()
                             val centroid = event.calculateCentroid(useCurrent = true)
-                            if (zoomChange != 1f || panChange != Offset.Zero) {
-                                onTransformGesture(zoomChange, panChange, centroid)
+                            if (zoomChange != 1f || panChange != Offset.Zero || abs(rotationChange) > 0.01f) {
+                                onTransformGesture(zoomChange, panChange, rotationChange, centroid)
                             }
                             event.changes.forEach { it.consume() }
                         } else if (!isMultitouchGesture) {
@@ -441,18 +481,13 @@ fun DrawingCanvas(
     ) {
         // Layer 1: Paper background, pattern, and optional imported background/reference image
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val base = ViewportMath.fitScale(
+            val totalScale = ViewportMath.fitScale(
                 size.width.toInt(), size.height.toInt(),
                 documentSize.width, documentSize.height
-            )
-            val offX = ViewportMath.centerOffsetX(size.width.toInt(), documentSize.width, base)
-            val offY = ViewportMath.centerOffsetY(size.height.toInt(), documentSize.height, base)
+            ) * zoom
             val docW = documentSize.width.toFloat()
             val docH = documentSize.height.toFloat()
-            withTransform({
-                translate(left = offX + panOffset.x, top = offY + panOffset.y)
-                scale(scaleX = base * zoom, scaleY = base * zoom, pivot = Offset.Zero)
-            }) {
+            withDocumentTransform(documentSize, panOffset, totalScale, rotationDegrees) {
                 // Cached paper+pattern bitmap (document resolution), drawn in doc space
                 patternBitmap.value?.let { pb ->
                     drawImage(
@@ -490,16 +525,11 @@ fun DrawingCanvas(
         val bitmaps = layerBitmaps.value
         if (bitmaps.isNotEmpty()) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val base = ViewportMath.fitScale(
+                val totalScale = ViewportMath.fitScale(
                     size.width.toInt(), size.height.toInt(),
                     documentSize.width, documentSize.height
-                )
-                val offX = ViewportMath.centerOffsetX(size.width.toInt(), documentSize.width, base)
-                val offY = ViewportMath.centerOffsetY(size.height.toInt(), documentSize.height, base)
-                withTransform({
-                    translate(left = offX + panOffset.x, top = offY + panOffset.y)
-                    scale(scaleX = base * zoom, scaleY = base * zoom, pivot = Offset.Zero)
-                }) {
+                ) * zoom
+                withDocumentTransform(documentSize, panOffset, totalScale, rotationDegrees) {
                     for (layer in layers) {
                         if (!layer.visible) continue
                         val bmp = bitmaps[layer.id] ?: continue
@@ -535,16 +565,11 @@ fun DrawingCanvas(
                     .fillMaxSize()
                     .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
             ) {
-                val base = ViewportMath.fitScale(
+                val totalScale = ViewportMath.fitScale(
                     size.width.toInt(), size.height.toInt(),
                     documentSize.width, documentSize.height
-                )
-                val offX = ViewportMath.centerOffsetX(size.width.toInt(), documentSize.width, base)
-                val offY = ViewportMath.centerOffsetY(size.height.toInt(), documentSize.height, base)
-                withTransform({
-                    translate(left = offX + panOffset.x, top = offY + panOffset.y)
-                    scale(scaleX = base * zoom, scaleY = base * zoom, pivot = Offset.Zero)
-                }) {
+                ) * zoom
+                withDocumentTransform(documentSize, panOffset, totalScale, rotationDegrees) {
                     for (stroke in previewStrokes) {
                         for (variant in symmetricStrokeVariants(
                             stroke, symmetryMode,
@@ -560,18 +585,13 @@ fun DrawingCanvas(
         // Selection overlay (select mode only — never part of exports)
         if (drawMode == DrawMode.SELECT && (selectionBounds != null || selectionRect != null)) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val base = ViewportMath.fitScale(
+                val totalScale = ViewportMath.fitScale(
                     size.width.toInt(), size.height.toInt(),
                     documentSize.width, documentSize.height
-                )
-                val offX = ViewportMath.centerOffsetX(size.width.toInt(), documentSize.width, base)
-                val offY = ViewportMath.centerOffsetY(size.height.toInt(), documentSize.height, base)
-                withTransform({
-                    translate(left = offX + panOffset.x, top = offY + panOffset.y)
-                    scale(scaleX = base * zoom, scaleY = base * zoom, pivot = Offset.Zero)
-                }) {
+                ) * zoom
+                withDocumentTransform(documentSize, panOffset, totalScale, rotationDegrees) {
                     val dash = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
-                    val lineW = 2.5f / (base * zoom)
+                    val lineW = 2.5f / totalScale
                     fun drawMarquee(b: Bounds, fillAlpha: Float) {
                         drawRect(
                             color = selectionColor.copy(alpha = fillAlpha),
@@ -592,9 +612,9 @@ fun DrawingCanvas(
                 // Transform handles in screen space (constant tap size at any zoom),
                 // drawn outside the document transform on purpose
                 selectionBounds?.let { b ->
-                    fun c2s(p: Offset): Offset = Offset(
-                        p.x * base * zoom + offX + panOffset.x,
-                        p.y * base * zoom + offY + panOffset.y
+                    fun c2s(p: Offset): Offset = documentToScreen(
+                        p, IntSize(size.width.toInt(), size.height.toInt()), documentSize,
+                        totalScale, panOffset, rotationDegrees
                     )
                     val tl = c2s(Offset(b.minX, b.minY))
                     val tr = c2s(Offset(b.maxX, b.minY))
@@ -621,16 +641,15 @@ fun DrawingCanvas(
         // Layer 3: Touch-press visual ripple overlay
         if (touchRippleEnabled && touchRipple != null && rippleProgress.value < 1f) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val base = ViewportMath.fitScale(
+                val totalScale = ViewportMath.fitScale(
                     size.width.toInt(), size.height.toInt(),
                     documentSize.width, documentSize.height
-                )
-                val offX = ViewportMath.centerOffsetX(size.width.toInt(), documentSize.width, base)
-                val offY = ViewportMath.centerOffsetY(size.height.toInt(), documentSize.height, base)
+                ) * zoom
                 val p = rippleProgress.value
-                val screenPos = Offset(
-                    touchRipple.x * base * zoom + offX + panOffset.x,
-                    touchRipple.y * base * zoom + offY + panOffset.y
+                val screenPos = documentToScreen(
+                    Offset(touchRipple.x, touchRipple.y),
+                    IntSize(size.width.toInt(), size.height.toInt()),
+                    documentSize, totalScale, panOffset, rotationDegrees
                 )
                 val rippleColor = Color(touchRipple.colorArgb.toInt()).copy(alpha = (1f - p) * 0.45f)
                 drawCircle(
@@ -648,23 +667,17 @@ fun DrawingCanvas(
                 .fillMaxSize()
                 .testTag("document-boundary")
         ) {
-            val base = ViewportMath.fitScale(
+            val totalScale = (ViewportMath.fitScale(
                 size.width.toInt(), size.height.toInt(),
                 documentSize.width, documentSize.height
-            )
-            val offX = ViewportMath.centerOffsetX(size.width.toInt(), documentSize.width, base)
-            val offY = ViewportMath.centerOffsetY(size.height.toInt(), documentSize.height, base)
-            val totalScale = (base * zoom).coerceAtLeast(0.0001f)
+            ) * zoom).coerceAtLeast(0.0001f)
             val edgeColor = if (canvasBackgroundColor.luminance() > 0.5f) {
                 Color.Black.copy(alpha = 0.52f)
             } else {
                 Color.White.copy(alpha = 0.72f)
             }
 
-            withTransform({
-                translate(left = offX + panOffset.x, top = offY + panOffset.y)
-                scale(scaleX = totalScale, scaleY = totalScale, pivot = Offset.Zero)
-            }) {
+            withDocumentTransform(documentSize, panOffset, totalScale, rotationDegrees) {
                 val documentBounds = Size(documentSize.width.toFloat(), documentSize.height.toFloat())
                 // A soft outer edge separates the sheet from the surrounding workspace.
                 drawRect(
