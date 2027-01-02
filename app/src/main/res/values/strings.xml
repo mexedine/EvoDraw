@@ -349,4 +349,17 @@
     <string name="psd_document_subtitle">Keeps every layer for editing in Photoshop-compatible apps</string>
     <string name="exported_psd_successfully">Exported layered PSD successfully</string>
     <string name="psd_export_failed">PSD export failed: %1$s</string>
+    <string name="studio_subtitle_color">Choose a working color for ink, paper, or interface accents.</string>
+    <string name="studio_subtitle_brush">Dial in a stroke before it reaches the canvas.</string>
+    <string name="studio_subtitle_customize">Tune the workspace to match your flow.</string>
+    <string name="studio_subtitle_layers">Keep artwork organized and in control.</string>
+    <string name="studio_subtitle_export">Save, share, or bring work into the canvas.</string>
+    <string name="color_selection">Current color</string>
+    <string name="palette_core">Core</string>
+    <string name="palette_bright">Bright</string>
+    <string name="palette_soft">Soft</string>
+    <string name="palette_deep">Deep</string>
+    <string name="color_mixer_hint">Drag across the field to change saturation and brightness.</string>
+    <string name="color_picker_saturation_brightness">Saturation and brightness</string>
+    <string name="color_swatch_description">Color swatch %1$s</string>
 </resources>

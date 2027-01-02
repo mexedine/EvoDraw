@@ -349,4 +349,17 @@
     <string name="psd_document_subtitle">Pinananatili ang bawat layer para sa pag-edit sa mga app na compatible sa Photoshop</string>
     <string name="exported_psd_successfully">Matagumpay na na-export ang layered PSD</string>
     <string name="psd_export_failed">Nabigo ang pag-export ng PSD: %1$s</string>
+    <string name="studio_subtitle_color">Pumili ng kulay para sa tinta, papel ng canvas, o accent ng interface.</string>
+    <string name="studio_subtitle_brush">Ayusin ang stroke bago ito iguhit sa canvas.</string>
+    <string name="studio_subtitle_customize">Iayon ang workspace sa paraan ng paggamit mo.</string>
+    <string name="studio_subtitle_layers">Panatilihing maayos at kontrolado ang artwork.</string>
+    <string name="studio_subtitle_export">I-save, i-share, o mag-import sa canvas.</string>
+    <string name="color_selection">Kasalukuyang kulay</string>
+    <string name="palette_core">Basic</string>
+    <string name="palette_bright">Matingkad</string>
+    <string name="palette_soft">Banayad</string>
+    <string name="palette_deep">Malalim</string>
+    <string name="color_mixer_hint">I-drag sa area para baguhin ang saturation at brightness.</string>
+    <string name="color_picker_saturation_brightness">Saturation at brightness</string>
+    <string name="color_swatch_description">Swatch ng kulay %1$s</string>
 </resources>

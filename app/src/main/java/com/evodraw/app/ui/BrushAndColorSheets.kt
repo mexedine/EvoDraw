@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.CropSquare
 import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.material.icons.rounded.HorizontalRule
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -74,6 +75,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.evodraw.app.model.BrushType
 import com.evodraw.app.model.brush.BrushSpec
@@ -126,7 +129,11 @@ fun BrushStudioSheet(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Text(stringResource(R.string.brush_tool_studio), style = MaterialTheme.typography.titleLarge)
+            StudioSheetHeader(
+                icon = Icons.Rounded.Brush,
+                title = stringResource(R.string.brush_tool_studio),
+                subtitle = stringResource(R.string.studio_subtitle_brush)
+            )
 
             // Live Stroke Preview
             Surface(
@@ -502,22 +509,19 @@ fun ColorStudioSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var targetTab by remember { mutableIntStateOf(0) }
+    var paletteGroup by remember { mutableIntStateOf(0) }
 
     val activeColorArgb = when (targetTab) {
         0 -> selectedBrushColorArgb
         1 -> canvasBackgroundArgb
         else -> uiAccentArgb
     }
-
     val initialHsv = remember(targetTab, activeColorArgb) {
-        val hsv = FloatArray(3)
-        AndroidColor.colorToHSV(activeColorArgb.toInt(), hsv)
-        hsv
+        FloatArray(3).also { AndroidColor.colorToHSV(activeColorArgb.toInt(), it) }
     }
-
-    var hue by remember(targetTab) { mutableFloatStateOf(initialHsv[0]) }
-    var sat by remember(targetTab) { mutableFloatStateOf(initialHsv[1]) }
-    var value by remember(targetTab) { mutableFloatStateOf(initialHsv[2]) }
+    var hue by remember(targetTab, activeColorArgb) { mutableFloatStateOf(initialHsv[0]) }
+    var sat by remember(targetTab, activeColorArgb) { mutableFloatStateOf(initialHsv[1]) }
+    var value by remember(targetTab, activeColorArgb) { mutableFloatStateOf(initialHsv[2]) }
     var hexText by remember(targetTab, activeColorArgb) {
         mutableStateOf(String.format("#%06X", activeColorArgb.toInt() and 0xFFFFFF))
     }
@@ -530,9 +534,18 @@ fun ColorStudioSheet(
         }
     }
 
+    fun syncFromColor(argb: Long) {
+        val hsv = FloatArray(3)
+        AndroidColor.colorToHSV(argb.toInt(), hsv)
+        hue = hsv[0]
+        sat = hsv[1]
+        value = hsv[2]
+        hexText = String.format("#%06X", argb.toInt() and 0xFFFFFF)
+    }
+
     fun applyHsv(h: Float, s: Float, v: Float) {
-        val intColor = AndroidColor.HSVToColor(floatArrayOf(h, s, v))
-        val argb = (intColor.toLong() and 0xFFFFFFFFL) or 0xFF000000L
+        val colorInt = AndroidColor.HSVToColor(floatArrayOf(h, s, v))
+        val argb = colorInt.toLong() and 0xFFFFFFFFL
         hexText = String.format("#%06X", argb.toInt() and 0xFFFFFF)
         applyColor(argb)
     }
@@ -549,208 +562,245 @@ fun ColorStudioSheet(
             0xFF6D28D9L, 0xFF7E22CEL, 0xFF9D174DL, 0xFFBE123CL
         )
     }
+    val paletteLabels = listOf(
+        stringResource(R.string.palette_core),
+        stringResource(R.string.palette_bright),
+        stringResource(R.string.palette_soft),
+        stringResource(R.string.palette_deep)
+    )
+    val paletteColors = curatedColors.chunked(8).getOrElse(paletteGroup) { curatedColors.take(8) }
+    val saturationBrightnessDescription = stringResource(R.string.color_picker_saturation_brightness)
+    val hueDescription = stringResource(R.string.hue)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState
-    ) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp).padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(stringResource(R.string.color_studio), style = MaterialTheme.typography.titleLarge)
+            StudioSheetHeader(
+                icon = Icons.Rounded.Palette,
+                title = stringResource(R.string.color_studio),
+                subtitle = stringResource(R.string.studio_subtitle_color)
+            ) {
+                Box(
+                    modifier = Modifier.size(46.dp).clip(RoundedCornerShape(15.dp))
+                        .background(Color(activeColorArgb.toInt()))
+                        .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(15.dp))
+                )
+            }
 
-            TabRow(selectedTabIndex = targetTab) {
-                listOf(stringResource(R.string.tab_brush_ink), stringResource(R.string.tab_canvas_paper), stringResource(R.string.tab_ui_accent)).forEachIndexed { idx, label ->
-                    Tab(
-                        selected = targetTab == idx,
-                        onClick = {
-                            onHapticTap()
-                            targetTab = idx
-                        },
-                        text = { Text(label, maxLines = 1) }
+            StudioSegmentedTabs(
+                labels = listOf(
+                    stringResource(R.string.tab_brush_ink),
+                    stringResource(R.string.tab_canvas_paper),
+                    stringResource(R.string.tab_ui_accent)
+                ),
+                selectedIndex = targetTab,
+                onSelected = { index ->
+                    onHapticTap()
+                    targetTab = index
+                    paletteGroup = 0
+                }
+            )
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier.size(42.dp).clip(RoundedCornerShape(13.dp))
+                            .background(Color(activeColorArgb.toInt()))
+                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f), RoundedCornerShape(13.dp))
                     )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(stringResource(R.string.color_selection), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(hexText, style = MaterialTheme.typography.titleMedium)
+                    }
                 }
             }
 
             if (targetTab == 0 && recentColors.isNotEmpty()) {
-                Text(stringResource(R.string.recent_ink_colors), style = MaterialTheme.typography.titleSmall)
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text(stringResource(R.string.recent_ink_colors), style = MaterialTheme.typography.titleSmall)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState())
+                    ) {
+                        recentColors.forEach { color ->
+                            val hex = String.format("#%06X", color.toInt() and 0xFFFFFF)
+                            ColorSwatchCircle(
+                                color = Color(color.toInt()),
+                                selected = color == selectedBrushColorArgb,
+                                contentDescription = stringResource(R.string.color_swatch_description, hex),
+                                onClick = {
+                                    onHapticTap()
+                                    syncFromColor(color)
+                                    applyColor(color)
+                                },
+                                modifier = Modifier.size(42.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.studio_palette), style = MaterialTheme.typography.titleSmall)
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    recentColors.forEach { c ->
-                        ColorSwatchCircle(
-                            color = Color(c.toInt()),
-                            selected = c == selectedBrushColorArgb,
+                    paletteLabels.forEachIndexed { index, label ->
+                        FilterChip(
+                            selected = paletteGroup == index,
                             onClick = {
                                 onHapticTap()
-                                val hsv = FloatArray(3)
-                                AndroidColor.colorToHSV(c.toInt(), hsv)
-                                hue = hsv[0]
-                                sat = hsv[1]
-                                value = hsv[2]
-                                applyColor(c)
-                            }
+                                paletteGroup = index
+                            },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    paletteColors.forEach { color ->
+                        val hex = String.format("#%06X", color.toInt() and 0xFFFFFF)
+                        ColorSwatchCircle(
+                            color = Color(color.toInt()),
+                            selected = color == activeColorArgb,
+                            contentDescription = stringResource(R.string.color_swatch_description, hex),
+                            onClick = {
+                                onHapticTap()
+                                syncFromColor(color)
+                                applyColor(color)
+                            },
+                            modifier = Modifier.size(46.dp)
                         )
                     }
                 }
             }
 
-            Text(stringResource(R.string.studio_palette), style = MaterialTheme.typography.titleSmall)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Column(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f))
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
+                    .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                curatedColors.forEach { c ->
-                    ColorSwatchCircle(
-                        color = Color(c.toInt()),
-                        selected = c == activeColorArgb,
-                        onClick = {
-                            onHapticTap()
-                            val hsv = FloatArray(3)
-                            AndroidColor.colorToHSV(c.toInt(), hsv)
-                            hue = hsv[0]
-                            sat = hsv[1]
-                            value = hsv[2]
-                            applyColor(c)
-                        }
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(stringResource(R.string.custom_color_mixer), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.color_mixer_hint), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-            }
 
-            Text(stringResource(R.string.custom_color_mixer), style = MaterialTheme.typography.titleSmall)
-
-            // 2D Saturation / Value Picker Pad
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(140.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
-                    .pointerInput(hue) {
-                        detectTapGestures { offset ->
-                            val newSat = (offset.x / size.width).coerceIn(0f, 1f)
-                            val newVal = 1f - (offset.y / size.height).coerceIn(0f, 1f)
-                            sat = newSat
-                            value = newVal
-                            applyHsv(hue, newSat, newVal)
-                        }
-                    }
-                    .pointerInput(hue) {
-                        detectDragGestures { change, _ ->
-                            change.consume()
-                            val newSat = (change.position.x / size.width).coerceIn(0f, 1f)
-                            val newVal = 1f - (change.position.y / size.height).coerceIn(0f, 1f)
-                            sat = newSat
-                            value = newVal
-                            applyHsv(hue, newSat, newVal)
-                        }
-                    }
-            ) {
-                val hueColor = Color(AndroidColor.HSVToColor(floatArrayOf(hue, 1f, 1f)))
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawRect(
-                        brush = Brush.horizontalGradient(listOf(Color.White, hueColor))
-                    )
-                    drawRect(
-                        brush = Brush.verticalGradient(listOf(Color.Transparent, Color.Black))
-                    )
-                    val cx = sat * size.width
-                    val cy = (1f - value) * size.height
-                    drawCircle(
-                        color = Color.White,
-                        radius = 12f,
-                        center = Offset(cx, cy),
-                        style = Stroke(width = 3.5f)
-                    )
-                    drawCircle(
-                        color = Color.Black,
-                        radius = 14f,
-                        center = Offset(cx, cy),
-                        style = Stroke(width = 1.5f)
-                    )
-                }
-            }
-
-            // Hue rainbow bar
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(28.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
-                    .pointerInput(sat, value) {
-                        detectTapGestures { offset ->
-                            val newHue = ((offset.x / size.width).coerceIn(0f, 1f)) * 360f
-                            hue = newHue
-                            applyHsv(newHue, sat, value)
-                        }
-                    }
-                    .pointerInput(sat, value) {
-                        detectDragGestures { change, _ ->
-                            change.consume()
-                            val newHue = ((change.position.x / size.width).coerceIn(0f, 1f)) * 360f
-                            hue = newHue
-                            applyHsv(newHue, sat, value)
-                        }
-                    }
-            ) {
-                val rainbow = remember {
-                    listOf(
-                        Color.Red, Color.Yellow, Color.Green,
-                        Color.Cyan, Color.Blue, Color.Magenta, Color.Red
-                    )
-                }
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawRect(brush = Brush.horizontalGradient(rainbow))
-                    val x = (hue / 360f) * size.width
-                    drawCircle(
-                        color = Color.White,
-                        radius = 11f,
-                        center = Offset(x, size.height / 2f),
-                        style = Stroke(width = 3.5f)
-                    )
-                }
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
                 Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(activeColorArgb.toInt()))
-                        .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
-                )
-                OutlinedTextField(
-                    value = hexText,
-                    onValueChange = { input ->
-                        hexText = input.uppercase().take(7)
-                        val clean = hexText.removePrefix("#")
-                        if (clean.length == 6) {
-                            clean.toLongOrNull(16)?.let { rgb ->
-                                val argb = 0xFF000000L or rgb
-                                val hsv = FloatArray(3)
-                                AndroidColor.colorToHSV(argb.toInt(), hsv)
-                                hue = hsv[0]
-                                sat = hsv[1]
-                                value = hsv[2]
-                                applyColor(argb)
+                    modifier = Modifier.fillMaxWidth().height(156.dp).clip(RoundedCornerShape(16.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                        .semantics { contentDescription = saturationBrightnessDescription }
+                        .pointerInput(hue) {
+                            detectTapGestures { offset ->
+                                val newSat = (offset.x / size.width).coerceIn(0f, 1f)
+                                val newValue = 1f - (offset.y / size.height).coerceIn(0f, 1f)
+                                sat = newSat
+                                value = newValue
+                                applyHsv(hue, newSat, newValue)
                             }
                         }
-                    },
-                    label = { Text(stringResource(R.string.hex_color)) },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
+                        .pointerInput(hue) {
+                            detectDragGestures { change, _ ->
+                                change.consume()
+                                val newSat = (change.position.x / size.width).coerceIn(0f, 1f)
+                                val newValue = 1f - (change.position.y / size.height).coerceIn(0f, 1f)
+                                sat = newSat
+                                value = newValue
+                                applyHsv(hue, newSat, newValue)
+                            }
+                        }
+                ) {
+                    val hueColor = Color(AndroidColor.HSVToColor(floatArrayOf(hue, 1f, 1f)))
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawRect(brush = Brush.horizontalGradient(listOf(Color.White, hueColor)))
+                        drawRect(brush = Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
+                        val cx = sat * size.width
+                        val cy = (1f - value) * size.height
+                        drawCircle(Color.Black.copy(alpha = 0.72f), radius = 13f, center = Offset(cx, cy), style = Stroke(width = 2f))
+                        drawCircle(Color.White, radius = 9f, center = Offset(cx, cy), style = Stroke(width = 3f))
+                    }
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.hue), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.weight(1f))
+                    Text("${hue.roundToInt()}°", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(30.dp).clip(CircleShape)
+                        .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), CircleShape)
+                        .semantics { contentDescription = hueDescription }
+                        .pointerInput(sat, value) {
+                            detectTapGestures { offset ->
+                                val newHue = (offset.x / size.width).coerceIn(0f, 1f) * 360f
+                                hue = newHue
+                                applyHsv(newHue, sat, value)
+                            }
+                        }
+                        .pointerInput(sat, value) {
+                            detectDragGestures { change, _ ->
+                                change.consume()
+                                val newHue = (change.position.x / size.width).coerceIn(0f, 1f) * 360f
+                                hue = newHue
+                                applyHsv(newHue, sat, value)
+                            }
+                        }
+                ) {
+                    val rainbow = remember {
+                        listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)
+                    }
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawRect(brush = Brush.horizontalGradient(rainbow))
+                        val markerX = (hue / 360f) * size.width
+                        drawCircle(Color.Black.copy(alpha = 0.7f), radius = 10f, center = Offset(markerX, size.height / 2f), style = Stroke(width = 2f))
+                        drawCircle(Color.White, radius = 7f, center = Offset(markerX, size.height / 2f), style = Stroke(width = 3f))
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))
+                            .background(Color(activeColorArgb.toInt()))
+                            .border(1.5.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+                    )
+                    OutlinedTextField(
+                        value = hexText,
+                        onValueChange = { input ->
+                            hexText = input.uppercase().take(7)
+                            val clean = hexText.removePrefix("#")
+                            if (clean.length == 6) {
+                                clean.toLongOrNull(16)?.let { rgb ->
+                                    val argb = 0xFF000000L or rgb
+                                    syncFromColor(argb)
+                                    applyColor(argb)
+                                }
+                            }
+                        },
+                        label = { Text(stringResource(R.string.hex_color)) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
     }
@@ -760,6 +810,7 @@ fun ColorStudioSheet(
 fun ColorSwatchCircle(
     color: Color,
     selected: Boolean,
+    contentDescription: String? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -771,6 +822,7 @@ fun ColorSwatchCircle(
             .clip(CircleShape)
             .background(color)
             .border(if (selected) 3.dp else 1.dp, borderColor, CircleShape)
+            .semantics { contentDescription?.let { this.contentDescription = it } }
             .clickable(onClick = onClick)
     ) {
         if (selected) {

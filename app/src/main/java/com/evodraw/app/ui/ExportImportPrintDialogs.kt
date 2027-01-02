@@ -98,7 +98,11 @@ fun ExportImportSheet(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Text(stringResource(R.string.export_import), style = MaterialTheme.typography.titleLarge)
+            StudioSheetHeader(
+                icon = Icons.Rounded.SaveAlt,
+                title = stringResource(R.string.export_import),
+                subtitle = stringResource(R.string.studio_subtitle_export)
+            )
 
             // Quick primary actions
             Row(

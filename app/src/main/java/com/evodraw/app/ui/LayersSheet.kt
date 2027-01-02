@@ -98,7 +98,11 @@ fun LayersSheet(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(stringResource(R.string.layers), style = MaterialTheme.typography.titleLarge)
+            StudioSheetHeader(
+                icon = Icons.Rounded.Layers,
+                title = stringResource(R.string.layers),
+                subtitle = stringResource(R.string.studio_subtitle_layers)
+            )
 
             // Topmost layer first (layers are stored bottom-to-top)
             layers.reversed().forEachIndexed { displayIndex, layer ->

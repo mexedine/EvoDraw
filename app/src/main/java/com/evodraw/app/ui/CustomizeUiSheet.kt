@@ -111,7 +111,11 @@ fun CustomizeUiSheet(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Text(stringResource(R.string.studio_customization), style = MaterialTheme.typography.titleLarge)
+            StudioSheetHeader(
+                icon = Icons.Rounded.Palette,
+                title = stringResource(R.string.studio_customization),
+                subtitle = stringResource(R.string.studio_subtitle_customize)
+            )
 
             // Spacious segmented tab selector
             Surface(
