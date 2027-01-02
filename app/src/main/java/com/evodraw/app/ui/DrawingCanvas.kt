@@ -67,9 +67,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.atan2
-import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.sin
 import kotlin.math.roundToInt
 
 /** Which selection handle a pointer grabbed (scale corners / rotate). */
