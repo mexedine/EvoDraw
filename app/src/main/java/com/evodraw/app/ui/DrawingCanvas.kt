@@ -67,44 +67,35 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.atan2
-import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.sin
 import kotlin.math.roundToInt
 
 /** Which selection handle a pointer grabbed (scale corners / rotate). */
 private enum class SelectionHandle { TOP_LEFT, TOP_RIGHT, BOTTOM_RIGHT, BOTTOM_LEFT, ROTATE }
 
 
-/** Rotates a vector in screen/document space without changing its origin. */
-private fun rotateOffset(point: Offset, degrees: Float): Offset {
-    val radians = Math.toRadians(degrees.toDouble())
-    val c = cos(radians).toFloat()
-    val s = sin(radians).toFloat()
-    return Offset(point.x * c - point.y * s, point.x * s + point.y * c)
-}
-
 private fun documentToScreen(
     point: Offset, viewSize: IntSize, documentSize: IntSize,
     totalScale: Float, panOffset: Offset, rotationDegrees: Float
 ): Offset {
-    val dc = Offset(documentSize.width / 2f, documentSize.height / 2f)
-    val vc = Offset(viewSize.width / 2f, viewSize.height / 2f)
-    return vc + panOffset + rotateOffset((point - dc) * totalScale, rotationDegrees)
+    val mapped = ViewportMath.documentToScreen(
+        point.x, point.y, viewSize.width, viewSize.height,
+        documentSize.width, documentSize.height, totalScale,
+        panOffset.x, panOffset.y, rotationDegrees
+    )
+    return Offset(mapped.x, mapped.y)
 }
 
 private fun screenToDocument(
     point: Offset, viewSize: IntSize, documentSize: IntSize,
     totalScale: Float, panOffset: Offset, rotationDegrees: Float
 ): Offset {
-    val dc = Offset(documentSize.width / 2f, documentSize.height / 2f)
-    val vc = Offset(viewSize.width / 2f, viewSize.height / 2f)
-    val safeScale = totalScale.coerceAtLeast(0.0001f)
-    val fromCenter = Offset(
-        (point.x - vc.x - panOffset.x) / safeScale,
-        (point.y - vc.y - panOffset.y) / safeScale
+    val mapped = ViewportMath.screenToDocument(
+        point.x, point.y, viewSize.width, viewSize.height,
+        documentSize.width, documentSize.height, totalScale,
+        panOffset.x, panOffset.y, rotationDegrees
     )
-    return dc + rotateOffset(fromCenter, -rotationDegrees)
+    return Offset(mapped.x, mapped.y)
 }
 
 /** Shared transform for paper, ink, selection overlays, and the page boundary. */

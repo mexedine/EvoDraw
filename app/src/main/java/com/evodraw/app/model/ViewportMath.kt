@@ -1,7 +1,12 @@
 package com.evodraw.app.model
 
 /**
- * Result of a viewport (zoom/pan) update.
+ * A point in a viewport coordinate space. Kept platform-neutral for unit testing.
+ */
+data class ViewportPoint(val x: Float, val y: Float)
+
+/**
+ * Result of a viewport (zoom/pan/rotation) update.
  */
 data class ZoomPan(
     val zoom: Float,
@@ -63,6 +68,45 @@ object ViewportMath {
             nextPanY = panY + panDY
         }
         return ZoomPan(nextZoom, nextPanX, nextPanY, nextRotation)
+    }
+
+    /**
+     * Maps a document-space point to the view using the same centered transform as the renderer.
+     */
+    fun documentToScreen(
+        x: Float, y: Float,
+        viewWidth: Int, viewHeight: Int,
+        documentWidth: Int, documentHeight: Int,
+        totalScale: Float, panX: Float, panY: Float,
+        rotationDegrees: Float
+    ): ViewportPoint {
+        val dx = (x - documentWidth / 2f) * totalScale
+        val dy = (y - documentHeight / 2f) * totalScale
+        val rotated = rotate(dx, dy, rotationDegrees)
+        return ViewportPoint(
+            viewWidth / 2f + panX + rotated.first,
+            viewHeight / 2f + panY + rotated.second
+        )
+    }
+
+    /**
+     * Inverse of [documentToScreen], used to map touch positions back into document space.
+     */
+    fun screenToDocument(
+        x: Float, y: Float,
+        viewWidth: Int, viewHeight: Int,
+        documentWidth: Int, documentHeight: Int,
+        totalScale: Float, panX: Float, panY: Float,
+        rotationDegrees: Float
+    ): ViewportPoint {
+        val safeScale = totalScale.coerceAtLeast(0.0001f)
+        val dx = (x - viewWidth / 2f - panX) / safeScale
+        val dy = (y - viewHeight / 2f - panY) / safeScale
+        val local = rotate(dx, dy, -rotationDegrees)
+        return ViewportPoint(
+            documentWidth / 2f + local.first,
+            documentHeight / 2f + local.second
+        )
     }
 
     fun normalizeRotation(degrees: Float): Float {

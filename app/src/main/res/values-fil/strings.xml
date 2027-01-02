@@ -109,6 +109,8 @@
     <string name="zoom_in">Mag-zoom in</string>
     <string name="zoom_out">Mag-zoom out</string>
     <string name="zoom_percent">%1$s%%</string>
+    <string name="canvas_rotation_degrees">%1$d°</string>
+    <string name="reset_canvas_rotation">I-reset ang pag-ikot ng canvas</string>
     <string name="restored_last_drawing">Na-restore ang huling drawing mo</string>
     <string name="document_size">Laki ng dokumento</string>
     <string name="document_size_current">Kasalukuyan: %1$d × %2$d px — ganyan ang resolution ng mga export at print</string>

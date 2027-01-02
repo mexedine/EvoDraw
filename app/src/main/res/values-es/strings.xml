@@ -109,6 +109,8 @@
     <string name="zoom_in">Acercar</string>
     <string name="zoom_out">Alejar</string>
     <string name="zoom_percent">%1$s%%</string>
+    <string name="canvas_rotation_degrees">%1$d°</string>
+    <string name="reset_canvas_rotation">Restablecer rotación del lienzo</string>
     <string name="restored_last_drawing">Se restauró tu último dibujo</string>
     <string name="document_size">Tamaño del documento</string>
     <string name="document_size_current">Actual: %1$d × %2$d px — las exportaciones e impresiones se renderizan a esta resolución</string>
