@@ -80,4 +80,24 @@ class PreferencesRepositoryTest {
         rawPrefs().edit().putString("recent_colors", "garbage").commit()
         assertEquals(PreferencesRepository.DEFAULT_SWATCHES, repo.loadRecentColors())
     }
+    @Test
+    fun favoriteColorsRoundTripDeduplicatesAndCapsAtTwentyFour() {
+        val colors = (0L until 30L).toList()
+        repo.saveFavoriteColors(colors + 4L)
+        assertEquals((0L until 24L).toList(), repo.loadFavoriteColors())
+
+        rawPrefs().edit().putString("favorite_colors", "12,garbage,12,,18").commit()
+        assertEquals(listOf(12L, 18L), repo.loadFavoriteColors())
+    }
+
+    @Test
+    fun favoriteBrushesRoundTripDeduplicatesAndIgnoresBlankEntries() {
+        val ids = (0 until 30).map { "brush-$it" }
+        repo.saveFavoriteBrushes(ids + "brush-4" + "")
+        assertEquals(ids.take(24), repo.loadFavoriteBrushes())
+
+        rawPrefs().edit().putString("favorite_brushes", "ink, ,ink,marker").commit()
+        assertEquals(listOf("ink", "marker"), repo.loadFavoriteBrushes())
+    }
+
 }

@@ -111,6 +111,10 @@
     <string name="zoom_percent">%1$s%%</string>
     <string name="canvas_rotation_degrees">%1$d°</string>
     <string name="reset_canvas_rotation">Restablecer rotación del lienzo</string>
+    <string name="favorites">Favoritos</string>
+    <string name="favorite_current_brush">Añadir pincel actual a favoritos</string>
+    <string name="favorite_current_color">Añadir color actual a favoritos</string>
+    <string name="remove_favorite">Quitar de favoritos</string>
     <string name="restored_last_drawing">Se restauró tu último dibujo</string>
     <string name="document_size">Tamaño del documento</string>
     <string name="document_size_current">Actual: %1$d × %2$d px — las exportaciones e impresiones se renderizan a esta resolución</string>
