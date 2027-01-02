@@ -349,4 +349,17 @@
     <string name="psd_document_subtitle">Conserva cada capa para editar en apps compatibles con Photoshop</string>
     <string name="exported_psd_successfully">PSD en capas exportado correctamente</string>
     <string name="psd_export_failed">Error al exportar PSD: %1$s</string>
+    <string name="studio_subtitle_color">Elige un color para la tinta, el papel o los acentos de la interfaz.</string>
+    <string name="studio_subtitle_brush">Ajusta el trazo antes de llevarlo al lienzo.</string>
+    <string name="studio_subtitle_customize">Adapta el espacio de trabajo a tu ritmo.</string>
+    <string name="studio_subtitle_layers">Mantén tu obra organizada y bajo control.</string>
+    <string name="studio_subtitle_export">Guarda, comparte o importa contenido al lienzo.</string>
+    <string name="color_selection">Color actual</string>
+    <string name="palette_core">Básicos</string>
+    <string name="palette_bright">Vivos</string>
+    <string name="palette_soft">Suaves</string>
+    <string name="palette_deep">Profundos</string>
+    <string name="color_mixer_hint">Arrastra por el área para cambiar la saturación y el brillo.</string>
+    <string name="color_picker_saturation_brightness">Saturación y brillo</string>
+    <string name="color_swatch_description">Muestra de color %1$s</string>
 </resources>
