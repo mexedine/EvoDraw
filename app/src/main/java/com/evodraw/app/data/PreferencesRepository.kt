@@ -18,7 +18,7 @@ class PreferencesRepository(context: Context) {
         val patternName = prefs.getString(KEY_CANVAS_PATTERN, CanvasPattern.SOLID.name)
 
         return UiCustomization(
-            themePreset = enumValueOrDefault(presetName, EvoThemePreset.STUDIO_LIGHT),
+            themePreset = enumValueOrDefault(presetName, EvoThemePreset.AMBER_NOIR),
             fontOption = enumValueOrDefault(fontName, EvoFontOption.SANS),
             useCustomAccent = prefs.getBoolean(KEY_USE_CUSTOM_ACCENT, false),
             customAccentArgb = prefs.getLong(KEY_CUSTOM_ACCENT, 0xFF5B5CE2L),

@@ -123,7 +123,7 @@ data class DrawStroke(
 )
 
 data class UiCustomization(
-    val themePreset: EvoThemePreset = EvoThemePreset.STUDIO_LIGHT,
+    val themePreset: EvoThemePreset = EvoThemePreset.AMBER_NOIR,
     val fontOption: EvoFontOption = EvoFontOption.SANS,
     val useCustomAccent: Boolean = false,
     val customAccentArgb: Long = 0xFF5B5CE2L,

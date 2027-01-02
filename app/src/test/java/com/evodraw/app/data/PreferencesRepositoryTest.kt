@@ -63,7 +63,7 @@ class PreferencesRepositoryTest {
     @Test
     fun corruptedEnumFallsBackToDefault() {
         rawPrefs().edit().putString("theme_preset", "NOPE").commit()
-        assertEquals(EvoThemePreset.STUDIO_LIGHT, repo.loadUiCustomization().themePreset)
+        assertEquals(EvoThemePreset.AMBER_NOIR, repo.loadUiCustomization().themePreset)
     }
 
     @Test
