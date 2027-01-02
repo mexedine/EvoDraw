@@ -109,6 +109,7 @@ data class DrawingUiState(
     val backgroundImageAlpha: Float = 0.85f,
     val zoom: Float = 1f,
     val panOffset: Offset = Offset.Zero,
+    // Viewport-only rotation: strokes, document pixels, and exported artwork remain unrotated.
     val rotationDegrees: Float = 0f,
     val canvasSize: IntSize = IntSize(1080, 1920),
     // Document size in px — the coordinate space strokes live in and exports render at
