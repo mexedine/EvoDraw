@@ -87,6 +87,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -724,7 +725,29 @@ fun DrawingScreen(
             }
 
             EvoDrawWorkspaceChrome(
-                state = state,
+                state = WorkspaceChromeState(
+                    uiCustomization = state.uiCustomization,
+                    canUndo = state.canUndo,
+                    canRedo = state.canRedo,
+                    drawMode = state.drawMode,
+                    selectedBrush = state.selectedBrush,
+                    selectedBrushId = state.selectedBrushId,
+                    lastNonEraserBrush = state.lastNonEraserBrush,
+                    selectedShapeToolName = state.selectedShapeTool.name,
+                    brushSize = state.brushSize,
+                    selectedColorArgb = state.selectedColorArgb,
+                    brushAlpha = state.brushAlpha,
+                    recentColors = state.recentColors,
+                    favoriteColors = state.favoriteColors,
+                    recentBrushIds = state.recentBrushIds,
+                    favoriteBrushIds = state.favoriteBrushIds,
+                    libraryBrushes = libraryBrushes,
+                    activeLayerId = state.activeLayerId,
+                    documentSize = state.documentSize,
+                    rotationDegrees = state.rotationDegrees
+                ),
+                zoomState = rememberUpdatedState(state.zoom),
+                layerState = rememberUpdatedState(state.layers),
                 viewModel = viewModel,
                 onBack = { viewModel.showHome() },
                 onExport = { showExportImportSheet = true },

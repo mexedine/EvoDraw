@@ -8,6 +8,8 @@ import com.evodraw.app.model.EvoThemePreset
 import com.evodraw.app.model.SoundAndTouchSettings
 import com.evodraw.app.model.SymmetryMode
 import com.evodraw.app.model.UiCustomization
+import com.evodraw.app.model.WorkspaceQuickAction
+import com.evodraw.app.model.DEFAULT_WORKSPACE_QUICK_ACTIONS
 
 class PreferencesRepository(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -26,6 +28,7 @@ class PreferencesRepository(context: Context) {
             canvasPattern = enumValueOrDefault(patternName, CanvasPattern.SOLID),
             compactFloatingBars = prefs.getBoolean(KEY_COMPACT_BARS, false),
             largeTouchTargets = prefs.getBoolean(KEY_LARGE_TOUCH, false),
+            quickAccessActions = loadQuickAccessActions(),
             textScale = prefs.getFloat(KEY_TEXT_SCALE, 1f).coerceIn(0.85f, 1.25f),
             guideSpacingPx = prefs.getFloat(KEY_GUIDE_SPACING, 48f).coerceIn(16f, 96f),
             snapEnabled = prefs.getBoolean(KEY_SNAP, false),
@@ -48,6 +51,7 @@ class PreferencesRepository(context: Context) {
             .putString(KEY_CANVAS_PATTERN, ui.canvasPattern.name)
             .putBoolean(KEY_COMPACT_BARS, ui.compactFloatingBars)
             .putBoolean(KEY_LARGE_TOUCH, ui.largeTouchTargets)
+            .putString(KEY_QUICK_ACCESS_ACTIONS, ui.quickAccessActions.distinct().take(7).joinToString(",") { it.name })
             .putFloat(KEY_TEXT_SCALE, ui.textScale)
             .putFloat(KEY_GUIDE_SPACING, ui.guideSpacingPx)
             .putBoolean(KEY_SNAP, ui.snapEnabled)
@@ -158,6 +162,12 @@ class PreferencesRepository(context: Context) {
             .apply()
     }
 
+    private fun loadQuickAccessActions(): List<WorkspaceQuickAction> {
+        val raw = prefs.getString(KEY_QUICK_ACCESS_ACTIONS, null) ?: return DEFAULT_WORKSPACE_QUICK_ACTIONS
+        val parsed = raw.split(",").mapNotNull { runCatching { enumValueOf<WorkspaceQuickAction>(it) }.getOrNull() }.distinct().take(7)
+        return if (parsed.size >= 3) parsed else DEFAULT_WORKSPACE_QUICK_ACTIONS
+    }
+
     private inline fun <reified T : Enum<T>> enumValueOrDefault(name: String?, default: T): T {
         if (name == null) return default
         return try {
@@ -187,6 +197,7 @@ class PreferencesRepository(context: Context) {
         private const val KEY_VOLUME = "sound_volume"
         private const val KEY_RECENT_COLORS = "recent_colors"
         private const val KEY_RECENT_BRUSHES = "recent_brushes"
+        private const val KEY_QUICK_ACCESS_ACTIONS = "quick_access_actions"
         private const val KEY_FAVORITE_COLORS = "favorite_colors"
         private const val KEY_FAVORITE_BRUSHES = "favorite_brushes"
         private const val KEY_DOC_WIDTH = "doc_width"

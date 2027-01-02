@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -58,6 +59,7 @@ import com.evodraw.app.model.EvoThemePreset
 import com.evodraw.app.model.SoundAndTouchSettings
 import com.evodraw.app.model.SymmetryMode
 import com.evodraw.app.model.UiCustomization
+import com.evodraw.app.model.WorkspaceQuickAction
 import com.evodraw.app.ui.theme.presetDefaultAccent
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
@@ -812,6 +814,23 @@ fun CustomizeUiSheet(
                 }
             }
 
+        Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.quick_access_actions), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.quick_access_actions_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WorkspaceQuickAction.entries.forEach { action ->
+                        val selected = action in uiCustomization.quickAccessActions
+                        FilterChip(selected = selected, onClick = {
+                            val current = uiCustomization.quickAccessActions
+                            val updated = if (selected) { if (current.size > 3) current - action else current } else (current + action).take(7)
+                            onUpdateUiCustomization { it.copy(quickAccessActions = updated) }
+                        }, label = { Text(stringResource(quickAccessActionLabel(action))) })
+                    }
+                }
+            }
+        }
+
         // About / updates card
         Spacer(Modifier.height(16.dp))
         Surface(
@@ -882,6 +901,16 @@ fun CustomizeUiSheet(
 }
 
 @Composable
+private fun quickAccessActionLabel(action: WorkspaceQuickAction): Int = when (action) {
+    WorkspaceQuickAction.UNDO -> R.string.undo
+    WorkspaceQuickAction.REDO -> R.string.redo
+    WorkspaceQuickAction.FIT_CANVAS -> R.string.fit_canvas
+    WorkspaceQuickAction.FLIP_CANVAS -> R.string.flip_canvas_view
+    WorkspaceQuickAction.LAYERS -> R.string.layers
+    WorkspaceQuickAction.COLOR -> R.string.color_studio
+    WorkspaceQuickAction.HIDE_INTERFACE -> R.string.hide_interface
+}
+
 private fun symmetryLabel(mode: SymmetryMode): Int = when (mode) {
     SymmetryMode.NONE -> R.string.sym_none
     SymmetryMode.MIRROR_H -> R.string.sym_mirror_h
