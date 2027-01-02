@@ -31,32 +31,44 @@ class CanvasAngleTest {
 
     @Test
     fun rotationRoundTripsThroughTheViewport() {
+        // Exercises the production pair the canvas actually renders with:
+        // documentToScreen / screenToDocument (doc-centre rotation, screen-space pan).
         val viewW = 1080
         val viewH = 1920
         val docW = 1240
         val docH = 1754
+        val totalScale = 1.7f
         for (angle in listOf(0f, 15f, 45f, -45f, 90f, 180f)) {
-            val (sx, sy) = ViewportMath.docToScreen(
-                docX = 400f, docY = 700f, viewW = viewW, viewH = viewH,
-                docW = docW, docH = docH, zoom = 1.7f, panX = -80f, panY = 45f, rotationDeg = angle
+            val screen = ViewportMath.documentToScreen(
+                x = 400f, y = 700f,
+                viewWidth = viewW, viewHeight = viewH,
+                documentWidth = docW, documentHeight = docH,
+                totalScale = totalScale, panX = -80f, panY = 45f,
+                rotationDegrees = angle
             )
-            val (dx, dy) = ViewportMath.screenToDoc(
-                screenX = sx, screenY = sy, viewW = viewW, viewH = viewH,
-                docW = docW, docH = docH, zoom = 1.7f, panX = -80f, panY = 45f, rotationDeg = angle
+            val doc = ViewportMath.screenToDocument(
+                x = screen.x, y = screen.y,
+                viewWidth = viewW, viewHeight = viewH,
+                documentWidth = docW, documentHeight = docH,
+                totalScale = totalScale, panX = -80f, panY = 45f,
+                rotationDegrees = angle
             )
-            assertEquals("x at $angle°", 400f, dx, 0.01f)
-            assertEquals("y at $angle°", 700f, dy, 0.01f)
+            assertEquals("x at $angle°", 400f, doc.x, 0.01f)
+            assertEquals("y at $angle°", 700f, doc.y, 0.01f)
         }
     }
 
     @Test
     fun quarterTurnMapsTheDocumentCentreToItself() {
-        val (x, y) = ViewportMath.docToScreen(
-            docX = 500f, docY = 500f, viewW = 1000, viewH = 1000,
-            docW = 1000, docH = 1000, zoom = 1f, panX = 0f, panY = 0f, rotationDeg = 90f
+        val screen = ViewportMath.documentToScreen(
+            x = 500f, y = 500f,
+            viewWidth = 1000, viewHeight = 1000,
+            documentWidth = 1000, documentHeight = 1000,
+            totalScale = 1f, panX = 0f, panY = 0f,
+            rotationDegrees = 90f
         )
-        assertEquals(500f, x, 0.01f)
-        assertEquals(500f, y, 0.01f)
+        assertEquals(500f, screen.x, 0.01f)
+        assertEquals(500f, screen.y, 0.01f)
     }
 
     @Test

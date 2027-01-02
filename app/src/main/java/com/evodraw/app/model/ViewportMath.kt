@@ -39,52 +39,6 @@ object ViewportMath {
         rotateAround(x, y, cx, cy, -degrees)
 
     /**
-     * Document point to screen point for a given zoom, pan and view rotation.
-     * Order: scale/zoom, pan, then rotate the whole canvas around the view center, so the
-     * rotation looks like the paper turning under a fixed pen.
-     */
-    fun docToScreen(
-        docX: Float,
-        docY: Float,
-        viewW: Int,
-        viewH: Int,
-        docW: Int,
-        docH: Int,
-        zoom: Float,
-        panX: Float,
-        panY: Float,
-        rotationDeg: Float
-    ): Pair<Float, Float> {
-        val base = fitScale(viewW, viewH, docW, docH)
-        val total = base * zoom
-        val sx = docX * total + centerOffsetX(viewW, docW, base) + panX
-        val sy = docY * total + centerOffsetY(viewH, docH, base) + panY
-        return rotateAround(sx, sy, viewW / 2f, viewH / 2f, rotationDeg)
-    }
-
-    /** Inverse of [docToScreen]: screen point back to document coordinates. */
-    fun screenToDoc(
-        screenX: Float,
-        screenY: Float,
-        viewW: Int,
-        viewH: Int,
-        docW: Int,
-        docH: Int,
-        zoom: Float,
-        panX: Float,
-        panY: Float,
-        rotationDeg: Float
-    ): Pair<Float, Float> {
-        val (rx, ry) = unrotateAround(screenX, screenY, viewW / 2f, viewH / 2f, rotationDeg)
-        val base = fitScale(viewW, viewH, docW, docH)
-        val total = base * zoom
-        if (total == 0f) return 0f to 0f
-        return ((rx - centerOffsetX(viewW, docW, base) - panX) / total) to
-            ((ry - centerOffsetY(viewH, docH, base) - panY) / total)
-    }
-
-
-    /**
      * Scale that fits a document of [docW]×[docH] inside a view of [viewW]×[viewH]
      * ("fit" mode, letterboxed). Returns 1 when any size is unknown.
      */
@@ -190,7 +144,14 @@ object ViewportMath {
      * Applies a pinch [zoomDelta] and [panDX]/[panDY] around [centroidX]/[centroidY]
      * (screen coords), keeping the canvas point under the centroid fixed on screen.
      * Without a centroid ([hasCentroid] = false) the pan is applied as-is.
+     *
+     * Legacy: ignores view rotation. The canvas uses [transformAt], which keeps zoom,
+     * pan and rotation consistent under two-finger rotation — do not build new call
+     * sites on this one.
      */
+    @Deprecated(
+        "Rotation-unaware zoom; use transformAt() which keeps zoom/pan/rotation consistent."
+    )
     fun zoomAt(
         oldZoom: Float,
         panX: Float,
