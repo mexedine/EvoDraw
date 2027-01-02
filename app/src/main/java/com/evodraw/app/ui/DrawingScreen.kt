@@ -648,6 +648,7 @@ fun DrawingScreen(
                 backgroundImageAlpha = state.backgroundImageAlpha,
                 zoom = state.zoom,
                 panOffset = state.panOffset,
+                rotationDegrees = state.rotationDegrees,
                 viewSize = state.canvasSize,
                 documentSize = state.documentSize,
                 touchRipple = state.touchRipple,
@@ -668,8 +669,8 @@ fun DrawingScreen(
                     viewModel.finishStroke()
                 },
                 onStrokeCancel = { viewModel.cancelActiveStroke() },
-                onTransformGesture = { zoomDelta, panDelta, centroid ->
-                    viewModel.applyTransformGesture(zoomDelta, panDelta, centroid)
+                onTransformGesture = { zoomDelta, panDelta, rotationDeltaDegrees, centroid ->
+                    viewModel.applyTransformGesture(zoomDelta, panDelta, rotationDeltaDegrees, centroid)
                 },
                 drawMode = state.drawMode,
                 symmetryMode = state.uiCustomization.symmetryMode,

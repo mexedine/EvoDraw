@@ -6,7 +6,8 @@ package com.evodraw.app.model
 data class ZoomPan(
     val zoom: Float,
     val panX: Float,
-    val panY: Float
+    val panY: Float,
+    val rotationDegrees: Float = 0f
 )
 
 /**
@@ -30,6 +31,53 @@ object ViewportMath {
 
     fun centerOffsetY(viewH: Int, docH: Int, scale: Float): Float =
         if (viewH <= 0 || docH <= 0) 0f else (viewH - docH * scale) / 2f
+
+    /**
+     * Applies pinch zoom, two-finger rotation, and pan around the gesture centroid.
+     * Pan is measured relative to the view center, so rotation and zoom use one pivot.
+     */
+    fun transformAt(
+        oldZoom: Float, panX: Float, panY: Float, rotationDegrees: Float,
+        zoomDelta: Float, rotationDeltaDegrees: Float,
+        panDX: Float, panDY: Float,
+        centroidX: Float, centroidY: Float,
+        viewCenterX: Float, viewCenterY: Float,
+        hasCentroid: Boolean, minZoom: Float, maxZoom: Float
+    ): ZoomPan {
+        val safeOldZoom = oldZoom.coerceAtLeast(0.0001f)
+        val nextZoom = (safeOldZoom * zoomDelta).coerceIn(minZoom, maxZoom)
+        val nextRotation = normalizeRotation(rotationDegrees + rotationDeltaDegrees)
+        val nextPanX: Float
+        val nextPanY: Float
+        if (hasCentroid) {
+            val previousX = centroidX - panDX
+            val previousY = centroidY - panDY
+            val dx = (previousX - viewCenterX - panX) / safeOldZoom
+            val dy = (previousY - viewCenterY - panY) / safeOldZoom
+            val local = rotate(dx, dy, -rotationDegrees)
+            val nextVector = rotate(local.first * nextZoom, local.second * nextZoom, nextRotation)
+            nextPanX = centroidX - viewCenterX - nextVector.first
+            nextPanY = centroidY - viewCenterY - nextVector.second
+        } else {
+            nextPanX = panX + panDX
+            nextPanY = panY + panDY
+        }
+        return ZoomPan(nextZoom, nextPanX, nextPanY, nextRotation)
+    }
+
+    fun normalizeRotation(degrees: Float): Float {
+        var result = degrees % 360f
+        if (result > 180f) result -= 360f
+        if (result <= -180f) result += 360f
+        return result
+    }
+
+    private fun rotate(x: Float, y: Float, degrees: Float): Pair<Float, Float> {
+        val radians = Math.toRadians(degrees.toDouble())
+        val c = kotlin.math.cos(radians).toFloat()
+        val s = kotlin.math.sin(radians).toFloat()
+        return (x * c - y * s) to (x * s + y * c)
+    }
 
     /**
      * Applies a pinch [zoomDelta] and [panDX]/[panDY] around [centroidX]/[centroidY]
