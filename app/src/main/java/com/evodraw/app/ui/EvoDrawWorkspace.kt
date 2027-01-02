@@ -322,17 +322,50 @@ fun EvoDrawWorkspaceChrome(
                 }
             }
 
-            // Chrome hidden: one floating button brings the interface back
-            AnimatedVisibility(!visible, Modifier.align(Alignment.TopEnd)
-                .statusBarsPadding().padding(12.dp),
-                enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
-                WSurface(shape = CircleShape) {
-                    Box(Modifier.size(if (largeTargets) 52.dp else 44.dp).clip(CircleShape).clickable { visible = true },
-                        contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.FullscreenExit, stringResource(R.string.show_interface), Modifier.size(if (largeTargets) 26.dp else 22.dp), tint = WAccent)
-                    }
-                }
-            }
+        }
+
+        // A focused recovery dock keeps editing reversible without restoring the full chrome.
+        AnimatedVisibility(
+            visible = !visible,
+            modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(12.dp),
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut()
+        ) {
+            WorkspaceFocusRecoveryDock(
+                canUndo = state.canUndo,
+                canRedo = state.canRedo,
+                largeTouchTargets = largeTargets,
+                onUndo = viewModel::undo,
+                onRedo = viewModel::redo,
+                onRestore = { visible = true }
+            )
+        }
+    }
+}
+
+@Composable
+internal fun WorkspaceFocusRecoveryDock(
+    canUndo: Boolean,
+    canRedo: Boolean,
+    largeTouchTargets: Boolean = false,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
+    onRestore: () -> Unit
+) {
+    val targetSize = if (largeTouchTargets) 48 else 44
+    val iconSize = if (largeTouchTargets) 24 else 22
+    WSurface(shape = RoundedCornerShape(28.dp)) {
+        Row(
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            WIcon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo), onUndo,
+                size = targetSize, imageSize = iconSize, enabled = canUndo)
+            WIcon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo), onRedo,
+                size = targetSize, imageSize = iconSize, enabled = canRedo)
+            WIcon(Icons.Rounded.FullscreenExit, stringResource(R.string.show_interface), onRestore,
+                size = targetSize, imageSize = iconSize)
         }
     }
 }
