@@ -331,6 +331,8 @@
     <string name="fit_canvas">Ajustar lienzo</string>
     <string name="flip_canvas_view">Voltear vista del lienzo</string>
     <string name="hide_interface">Ocultar interfaz</string>
+    <string name="quick_access_actions">Acciones rápidas</string>
+    <string name="quick_access_actions_hint">Elige las acciones que aparecen en la barra del lienzo</string>
     <string name="show_interface">Mostrar interfaz</string>
     <string name="untitled">Sin título</string>
     <string name="hue">Tono</string>

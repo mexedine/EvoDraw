@@ -331,6 +331,8 @@
     <string name="fit_canvas">Fit canvas</string>
     <string name="flip_canvas_view">Flip canvas view</string>
     <string name="hide_interface">Hide interface</string>
+    <string name="quick_access_actions">Quick access actions</string>
+    <string name="quick_access_actions_hint">Choose the actions shown on the canvas dock</string>
     <string name="show_interface">Show interface</string>
     <string name="untitled">Untitled</string>
     <string name="hue">Hue</string>

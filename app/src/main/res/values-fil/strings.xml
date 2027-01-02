@@ -331,6 +331,8 @@
     <string name="fit_canvas">I-fit ang canvas</string>
     <string name="flip_canvas_view">I-flip ang view ng canvas</string>
     <string name="hide_interface">Itago ang interface</string>
+    <string name="quick_access_actions">Mga mabilisang aksyon</string>
+    <string name="quick_access_actions_hint">Piliin ang mga aksyong ipapakita sa dock ng canvas</string>
     <string name="show_interface">Ipakita ang interface</string>
     <string name="untitled">Walang pamagat</string>
     <string name="hue">Hue</string>

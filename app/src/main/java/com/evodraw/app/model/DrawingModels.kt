@@ -58,6 +58,8 @@ enum class EvoFontOption(@StringRes val label: Int) {
     DISPLAY(R.string.font_display)
 }
 
+enum class WorkspaceQuickAction { UNDO, REDO, FIT_CANVAS, FLIP_CANVAS, LAYERS, COLOR, HIDE_INTERFACE }
+
 enum class PrintScaleMode(@StringRes val label: Int) {
     FIT(R.string.print_scale_fit),
     FILL(R.string.print_scale_fill)
@@ -132,6 +134,7 @@ data class UiCustomization(
     val compactFloatingBars: Boolean = false,
     // Usability: bigger toolbar buttons/icons (34->48dp, 18->24dp = M3 minimum target)
     val largeTouchTargets: Boolean = false,
+    val quickAccessActions: List<WorkspaceQuickAction> = DEFAULT_WORKSPACE_QUICK_ACTIONS,
     // UI text scale applied to the whole app typography (0.9 / 1.0 / 1.1)
     val textScale: Float = 1f,
     // Spacing of the canvas guide pattern in document px (24 dense / 48 default / 72 coarse)
@@ -150,6 +153,8 @@ data class UiCustomization(
     /** Opacity for newly created layers (0 = fully transparent). */
     val layerOpacity: Float = 1f
 )
+
+val DEFAULT_WORKSPACE_QUICK_ACTIONS = listOf(WorkspaceQuickAction.UNDO, WorkspaceQuickAction.REDO, WorkspaceQuickAction.FIT_CANVAS, WorkspaceQuickAction.FLIP_CANVAS, WorkspaceQuickAction.LAYERS, WorkspaceQuickAction.COLOR)
 
 data class SoundAndTouchSettings(
     val drawingSoundsEnabled: Boolean = true,

@@ -7,6 +7,7 @@ import com.evodraw.app.model.CanvasPattern
 import com.evodraw.app.model.EvoFontOption
 import com.evodraw.app.model.EvoThemePreset
 import com.evodraw.app.model.UiCustomization
+import com.evodraw.app.model.WorkspaceQuickAction
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -100,4 +101,12 @@ class PreferencesRepositoryTest {
         assertEquals(listOf("ink", "marker"), repo.loadFavoriteBrushes())
     }
 
+    @Test
+    fun quickAccessActionsRoundTripAndInvalidValuesFallBack() {
+        val actions = listOf(WorkspaceQuickAction.COLOR, WorkspaceQuickAction.FIT_CANVAS, WorkspaceQuickAction.UNDO)
+        repo.saveUiCustomization(UiCustomization(quickAccessActions = actions))
+        assertEquals(actions, repo.loadUiCustomization().quickAccessActions)
+        rawPrefs().edit().putString("quick_access_actions", "UNKNOWN,COLOR").commit()
+        assertEquals(UiCustomization().quickAccessActions, repo.loadUiCustomization().quickAccessActions)
+    }
 }
